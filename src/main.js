@@ -27,7 +27,7 @@ router.beforeEach(({ meta }) => {
 
 router.afterEach(({ meta }) => {
   const section = meta.login ? 'Login' : 'Beranda'
-  document.title = section + ' ' + roles[meta.role].label + ' | Setrika'
+  document.title = section + ' ' + roles[meta.role].label + ' | rapih.in'
 })
 
 createApp(App).use(router).mount('#app')

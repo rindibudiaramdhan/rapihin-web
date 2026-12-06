@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { roles } from './roles'
 
-const sessionKey = 'setrika.login-demo'
-export const demoPassword = 'Setrika123'
+const sessionKey = 'rapih.in.login-demo'
+export const demoPassword = 'Rapih.in123'
 
 function readRole() {
   try {

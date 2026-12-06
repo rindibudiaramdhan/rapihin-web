@@ -1,4 +1,4 @@
-# Dokumentasi Produk dan Arsitektur — Platform Layanan Setrika
+# Dokumentasi Produk dan Arsitektur — rapih.in
 
 **Status:** Draft perencanaan (4 Desember 2026)  
 **Target:** Website responsive, mobile-first; MVP berbiaya infrastruktur serendah mungkin.  
