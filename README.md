@@ -1,6 +1,6 @@
 # rapih.in
 
-Prototipe login terpisah untuk Customer, Mitra, HR, dan Admin. Setiap akun masuk ke beranda sesuai perannya.
+Prototipe login terpisah untuk Customer, Mitra, HR, dan Admin. Beranda Customer menyediakan pemesanan, status pesanan aktif, riwayat, dan panduan bantuan.
 
 ## Menjalankan
 
@@ -27,3 +27,12 @@ Buka URL login sesuai peran dari tabel. Kata sandi demo keempat akun adalah `Rap
 Coba login dengan email peran lain atau kata sandi yang salah untuk melihat pesan validasi. Coba juga akses URL beranda saat belum login. Setelah login, URL beranda peran lain mengarahkan kembali ke beranda akun yang aktif.
 
 Autentikasi disimulasikan di frontend dan sesi tersimpan di tab browser. Gunakan kredensial demo. Jika hasil build di-host, arahkan URL aplikasi ke `index.html` agar tautan login langsung dapat dimuat.
+
+## Mencoba beranda Customer
+
+1. Masuk dari `/customer/login`. Buka **Tinjau harga** pada pesanan contoh untuk melihat estimasi dan berat aktual, lalu setujui harga atau minta tinjau ulang.
+2. Setelah harga disetujui, buka **Bayar sekarang** dan pilih QRIS atau Virtual Account. Tombol **Simulasikan pembayaran** mengubah status menjadi **Sedang disetrika**.
+3. Gunakan **Pesan setrika** untuk mencoba checkout. Pesanan baru muncul dengan jadwal penjemputan. Dari riwayat, pilih **Lihat semua pesanan** dan buka salah satu detail.
+4. Untuk mencoba beranda tanpa data contoh, buka `/customer?demo=kosong` setelah login. Pesanan dari mode kosong disimpan terpisah.
+
+Pesanan dan foto tersimpan di browser. Tarif, penjadwalan, dan pembayaran hanya simulasi. Status pesanan baru belum terhubung ke Mitra atau Admin.

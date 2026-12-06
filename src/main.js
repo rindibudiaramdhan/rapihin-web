@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
+import CustomerHome from './customer/CustomerHome.vue'
 import HomePage from './HomePage.vue'
 import LoginPage from './LoginPage.vue'
 import { activeRole } from './auth'
@@ -13,7 +14,7 @@ const router = createRouter({
     { path: '/', redirect: '/customer/login' },
     ...Object.keys(roles).flatMap((role) => [
       { path: '/' + role + '/login', component: LoginPage, props: { role }, meta: { role, login: true } },
-      { path: '/' + role, component: HomePage, props: { role }, meta: { role } },
+      { path: '/' + role, component: role === 'customer' ? CustomerHome : HomePage, props: role !== 'customer' ? { role } : false, meta: { role } },
     ]),
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
