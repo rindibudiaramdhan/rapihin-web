@@ -25,9 +25,13 @@ router.beforeEach(({ meta }) => {
   if (!current && !meta.login) return '/' + meta.role + '/login'
 })
 
-router.afterEach(({ meta }) => {
+router.afterEach(({ meta }, _from, failure) => {
+  if (failure) return
   const section = meta.login ? 'Login' : 'Beranda'
   document.title = section + ' ' + roles[meta.role].label + ' | rapih.in'
+  document.documentElement.dataset.role = meta.role
+  const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()
+  document.querySelector('meta[name="theme-color"]').content = themeColor
 })
 
 createApp(App).use(router).mount('#app')
