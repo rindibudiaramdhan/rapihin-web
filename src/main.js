@@ -1,0 +1,33 @@
+import { createApp } from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
+import App from './App.vue'
+import HomePage from './HomePage.vue'
+import LoginPage from './LoginPage.vue'
+import { activeRole } from './auth'
+import { roles } from './roles'
+import './style.css'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', redirect: '/customer/login' },
+    ...Object.keys(roles).flatMap((role) => [
+      { path: '/' + role + '/login', component: LoginPage, props: { role }, meta: { role, login: true } },
+      { path: '/' + role, component: HomePage, props: { role }, meta: { role } },
+    ]),
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(({ meta }) => {
+  const current = activeRole.value
+  if (current && (meta.login || current !== meta.role)) return '/' + current
+  if (!current && !meta.login) return '/' + meta.role + '/login'
+})
+
+router.afterEach(({ meta }) => {
+  const section = meta.login ? 'Login' : 'Beranda'
+  document.title = section + ' ' + roles[meta.role].label + ' | Setrika'
+})
+
+createApp(App).use(router).mount('#app')
