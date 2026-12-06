@@ -6,7 +6,7 @@ export const roles = {
     icon: UserRound,
     headline: 'Pakaian rapi, hari lebih ringan.',
     description: 'Masuk ke akun untuk mengakses layanan setrika.',
-    name: 'Nadia Putri',
+    name: 'Rindi Budiaramdhan',
     email: 'customer@rapih.in.test',
   },
   mitra: {
@@ -14,7 +14,7 @@ export const roles = {
     icon: BriefcaseBusiness,
     headline: 'Ruang kerja untuk mitra setrika.',
     description: 'Masuk dengan akun mitra untuk mengakses ruang kerja Anda.',
-    name: 'Bima Pratama',
+    name: 'Ramadhani',
     email: 'mitra@rapih.in.test',
   },
   hr: {
@@ -22,7 +22,7 @@ export const roles = {
     icon: BadgeCheck,
     headline: 'Verifikasi calon mitra rapih.in',
     description: 'Masuk dengan akun HR untuk mengakses ruang kerja verifikasi.',
-    name: 'Dewi Rahma',
+    name: 'Sandi Yudha',
     email: 'hr@rapih.in.test',
   },
   admin: {
@@ -30,7 +30,7 @@ export const roles = {
     icon: Settings2,
     headline: 'Kelola operasional rapih.in',
     description: 'Masuk dengan akun admin untuk mengakses ruang kerja operasional.',
-    name: 'Arif Santoso',
+    name: 'Rizkia Miftah',
     email: 'admin@rapih.in.test',
   },
 }
