@@ -5,6 +5,7 @@ import {
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useApplicants } from '../applicants'
 import { signOut } from '../auth'
 import BrandMark from '../BrandMark.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
@@ -17,6 +18,7 @@ import './partner.css'
 const route = useRoute()
 const router = useRouter()
 const { orders, warning, transition } = useOrders()
+const { applicants, warning: applicantWarning, change: changeApplicant } = useApplicants()
 const partner = roles.mitra
 const availabilityKey = 'rapih.in.mitra.available'
 const available = ref(loadAvailability())
@@ -30,8 +32,13 @@ const actualWeight = ref(0)
 const handover = ref('')
 const experience = ref('')
 const checkedTopics = ref([])
-const applicantState = computed(() => Object.hasOwn(onboarding, route.query.demo) ? route.query.demo : '')
-const applicant = computed(() => onboarding[applicantState.value])
+const selectedApplicant = computed(() => applicants.value.find((item) => item.id === route.query.calon))
+const applicantState = computed(() => selectedApplicant.value?.status ?? (typeof route.query.demo === 'string' && Object.hasOwn(onboarding, route.query.demo) ? route.query.demo : ''))
+const applicant = computed(() => ({
+  ...onboarding,
+  aktif: { label: 'Training selesai', detail: 'Akun calon mitra ini sudah aktif dalam demo HR.' },
+  ditolak: { label: 'Pendaftaran ditolak', detail: 'Baca catatan HR mengenai hasil verifikasi.' },
+})[applicantState.value])
 const offers = computed(() => available.value ? orders.value.filter((order) => order.status === 'requested' && !order.declined) : [])
 const activeOrders = computed(() => orders.value.filter((order) => Object.hasOwn(tasks, order.status)))
 const completed = computed(() => orders.value.filter((order) => order.status === 'delivered').sort((a, b) => deliveryDay(b).localeCompare(deliveryDay(a))))
@@ -67,14 +74,14 @@ function toggleAvailability() {
 
 function respond(order, accept) {
   if (!available.value) return
-  const changed = transition(order.id, 'requested', accept ? { status: 'accepted' } : { declined: true })
+  const changed = transition(order.id, 'requested', accept ? { status: 'accepted' } : { declined: true }, 'Mitra')
   message.value = changed
     ? order.id + (accept ? ' diterima. Alamat dan jadwal tersedia di tugas berjalan.' : ' ditolak.')
     : 'Tawaran sudah berubah.'
 }
 
 function advance(order, status, fields = {}, expected = order.status) {
-  const changed = transition(order.id, expected, { ...fields, status })
+  const changed = transition(order.id, expected, { ...fields, status }, 'Mitra')
   message.value = changed ? order.id + ' · ' + orderStates[status].label : 'Status tugas sudah berubah. Cek kembali detailnya.'
 }
 
@@ -112,6 +119,12 @@ function saveHandover() {
 
 async function submitRevision() {
   if (!experience.value.trim()) return
+  if (selectedApplicant.value) {
+    const saved = changeApplicant(selectedApplicant.value.id, 'revisi', 'verifikasi',
+      { experience: experience.value.trim(), note: '' }, 'Mitra')
+    message.value = saved ? 'Revisi dikirim kembali ke HR.' : 'Status pengajuan sudah berubah.'
+    return
+  }
   experience.value = ''
   await router.replace({ query: { demo: 'verifikasi' } })
   message.value = 'Revisi profil dikirim untuk verifikasi dalam demo.'
@@ -119,6 +132,11 @@ async function submitRevision() {
 
 async function finishTraining() {
   if (checkedTopics.value.length !== trainingTopics.length) return
+  if (selectedApplicant.value) {
+    const saved = changeApplicant(selectedApplicant.value.id, 'training', 'aktif', { note: '' }, 'Mitra')
+    message.value = saved ? 'Training selesai. HR bisa melihat status aktif.' : 'Status pengajuan sudah berubah.'
+    return
+  }
   await router.replace('/mitra')
   message.value = 'Training selesai. Dashboard Mitra aktif siap digunakan.'
 }
@@ -153,11 +171,14 @@ async function logout() {
 
       <p v-if="message" class="partner-notice" role="status"><Check :size="17" aria-hidden="true" /> {{ message }}</p>
       <p v-if="warning" class="partner-notice warning" role="status">{{ warning }}</p>
+      <p v-if="applicantWarning && applicant" class="partner-notice warning" role="status">{{ applicantWarning }}</p>
 
       <section v-if="applicant" class="partner-panel applicant-panel" aria-labelledby="applicant-title">
         <span class="partner-icon"><GraduationCap :size="22" aria-hidden="true" /></span>
         <h2 id="applicant-title">{{ applicant.label }}</h2>
+        <p v-if="selectedApplicant" class="partner-muted">{{ selectedApplicant.name }} · {{ selectedApplicant.area }}</p>
         <p class="partner-muted">{{ applicant.detail }}</p>
+        <p v-if="selectedApplicant?.note" class="partner-muted"><strong>Catatan HR:</strong> {{ selectedApplicant.note }}</p>
         <form v-if="applicantState === 'revisi'" class="partner-form" @submit.prevent="submitRevision">
           <label>Pengalaman menyetrika<textarea v-model.trim="experience" required rows="3" maxlength="240" placeholder="Ceritakan pengalamanmu"></textarea></label>
           <button class="button primary">Kirim revisi</button>

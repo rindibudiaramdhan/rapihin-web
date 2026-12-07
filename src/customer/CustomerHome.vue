@@ -10,7 +10,7 @@ import BrandMark from '../BrandMark.vue'
 import { roles } from '../roles'
 import OrderProgress from './OrderProgress.vue'
 import {
-  blankOrder, deliveryFee, formatDate, isoDay, money, orderStates,
+  appendOrderEvent, blankOrder, deliveryFee, formatDate, isoDay, money, orderStates,
   perfumes, quote, serviceArea, serviceName, services, slots,
 } from '../orders'
 import { useOrders } from '../useOrders'
@@ -111,10 +111,12 @@ function createOrder() {
   const id = store.value.update((current) => {
     const nextNumber = Math.max(1048, ...current.map((order) => Number(order.id.split('-')[1]))) + 1
     const id = 'RPH-' + nextNumber
-    current.unshift({
+    const order = {
       ...form.value, address: form.value.address.trim(), area: serviceArea, id, status: 'requested',
       estimate: estimate.value, total: null, actual: null, photo: photo.value, method: '',
-    })
+    }
+    appendOrderEvent(order, 'Customer', 'Pesanan dibuat')
+    current.unshift(order)
     return id
   })
   message.value = 'Pesanan ' + id + ' berhasil dibuat.'
@@ -123,7 +125,7 @@ function createOrder() {
 
 function changeStatus(status, feedback, fields = {}) {
   const { id, status: current } = selectedOrder.value
-  const changed = store.value.transition(id, current, { ...fields, status })
+  const changed = store.value.transition(id, current, { ...fields, status }, 'Customer')
   message.value = changed ? feedback : 'Status pesanan sudah berubah. Cek kembali detailnya.'
   dialog.value.close()
 }

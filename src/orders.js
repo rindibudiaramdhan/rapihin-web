@@ -55,3 +55,7 @@ export function demoOrders() {
 export function serviceName(order) {
   return services.find((service) => service.id === order.serviceId)?.name || 'Layanan setrika'
 }
+
+export function appendOrderEvent(order, actor, label, note = '') {
+  order.activity = [...(order.activity ?? []), { actor, label, note, at: new Date().toISOString() }]
+}
