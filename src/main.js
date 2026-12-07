@@ -4,9 +4,12 @@ import App from './App.vue'
 import CustomerHome from './customer/CustomerHome.vue'
 import HomePage from './HomePage.vue'
 import LoginPage from './LoginPage.vue'
+import PartnerHome from './partner/PartnerHome.vue'
 import { activeRole } from './auth'
 import { roles } from './roles'
 import './style.css'
+
+const dashboards = { customer: CustomerHome, mitra: PartnerHome }
 
 const router = createRouter({
   history: createWebHistory(),
@@ -14,7 +17,7 @@ const router = createRouter({
     { path: '/', redirect: '/customer/login' },
     ...Object.keys(roles).flatMap((role) => [
       { path: '/' + role + '/login', component: LoginPage, props: { role }, meta: { role, login: true } },
-      { path: '/' + role, component: role === 'customer' ? CustomerHome : HomePage, props: role !== 'customer' ? { role } : false, meta: { role } },
+      { path: '/' + role, component: dashboards[role] ?? HomePage, props: Object.hasOwn(dashboards, role) ? false : { role }, meta: { role } },
     ]),
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

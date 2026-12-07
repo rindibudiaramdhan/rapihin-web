@@ -3,28 +3,31 @@ import {
   ArrowDown, CalendarDays, Check, CircleHelp, ClipboardList, Clock3,
   LogOut, MapPin, Package, Plus, ReceiptText, Shirt, X,
 } from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signOut } from '../auth'
 import BrandMark from '../BrandMark.vue'
 import { roles } from '../roles'
 import OrderProgress from './OrderProgress.vue'
 import {
-  blankOrder, deliveryFee, demoOrders, formatDate, isoDay, money, orderStates,
-  perfumes, quote, readOrders, serviceName, services, slots,
-} from './orders'
+  blankOrder, deliveryFee, formatDate, isoDay, money, orderStates,
+  perfumes, quote, serviceArea, serviceName, services, slots,
+} from '../orders'
+import { useOrders } from '../useOrders'
 import './customer.css'
 
-const storageKey = 'rapih.in.customer.orders'
 const route = useRoute()
 const router = useRouter()
 const customer = roles.customer
 const firstName = customer.name.split(' ')[0]
-const demo = ref(readOrders(storageKey, demoOrders()))
-const emptyDemo = ref(readOrders(storageKey + '.empty', []))
-const orders = computed(() => (route.query.demo === 'kosong' ? emptyDemo : demo).value)
+const demo = useOrders()
+const emptyDemo = useOrders(true)
+const store = computed(() => route.query.demo === 'kosong' ? emptyDemo : demo)
+const orders = computed(() => store.value.orders.value)
+const storageWarning = computed(() => store.value.warning.value)
 const activeOrders = computed(() => orders.value.filter((order) => order.status !== 'delivered'))
-const history = computed(() => orders.value.filter((order) => order.status === 'delivered'))
+const history = computed(() => orders.value.filter((order) => order.status === 'delivered')
+  .sort((a, b) => (b.deliveredDay ?? b.day).localeCompare(a.deliveredDay ?? a.day)))
 const allHistory = ref(false)
 const visibleHistory = computed(() => allHistory.value ? history.value : history.value.slice(0, 2))
 const dialog = ref(null)
@@ -37,7 +40,6 @@ const photo = ref('')
 const photoError = ref('')
 const photoBusy = ref(false)
 const message = ref('')
-const storageWarning = ref('')
 let photoRequest = 0
 
 const dialogTitle = computed(() => {
@@ -48,18 +50,6 @@ const dialogTitle = computed(() => {
   if (selectedOrder.value.status === 'payment') return 'Pembayaran pesanan'
   return 'Detail pesanan'
 })
-
-watch(demo, (value) => persist(storageKey, value), { deep: true })
-watch(emptyDemo, (value) => persist(storageKey + '.empty', value), { deep: true })
-
-function persist(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-    storageWarning.value = ''
-  } catch {
-    storageWarning.value = 'Penyimpanan browser tidak tersedia. Perubahan hanya berlaku sampai halaman dimuat ulang.'
-  }
-}
 
 async function openDialog(next, order = null) {
   if (next === 'create') {
@@ -118,25 +108,28 @@ async function pickPhoto(event) {
 
 function createOrder() {
   if (photoBusy.value || !form.value.address.trim()) return
-  const nextNumber = Math.max(1048, ...orders.value.map((order) => Number(order.id.split('-')[1]))) + 1
-  const id = 'RPH-' + nextNumber
-  orders.value.unshift({
-    ...form.value, address: form.value.address.trim(), id, status: 'requested',
-    estimate: estimate.value, total: null, actual: null, photo: photo.value, method: '',
+  const id = store.value.update((current) => {
+    const nextNumber = Math.max(1048, ...current.map((order) => Number(order.id.split('-')[1]))) + 1
+    const id = 'RPH-' + nextNumber
+    current.unshift({
+      ...form.value, address: form.value.address.trim(), area: serviceArea, id, status: 'requested',
+      estimate: estimate.value, total: null, actual: null, photo: photo.value, method: '',
+    })
+    return id
   })
   message.value = 'Pesanan ' + id + ' berhasil dibuat.'
   dialog.value.close()
 }
 
-function changeStatus(status, feedback) {
-  selectedOrder.value.status = status
-  message.value = feedback
+function changeStatus(status, feedback, fields = {}) {
+  const { id, status: current } = selectedOrder.value
+  const changed = store.value.transition(id, current, { ...fields, status })
+  message.value = changed ? feedback : 'Status pesanan sudah berubah. Cek kembali detailnya.'
   dialog.value.close()
 }
 
 function payOrder() {
-  selectedOrder.value.method = payment.value
-  changeStatus('ironing', 'Pembayaran simulasi berhasil. Pesananmu sedang disetrika.')
+  changeStatus('paid', 'Pembayaran simulasi berhasil. Mitra bisa mulai menyetrika.', { method: payment.value })
 }
 
 async function logout() {
@@ -215,7 +208,7 @@ async function logout() {
         <ul v-else id="history-list" class="customer-panel order-history">
           <li v-for="order in visibleHistory" :key="order.id" class="history-item">
             <span class="order-icon history-icon"><Shirt :size="21" aria-hidden="true" /></span>
-            <div class="order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }} · {{ formatDate(order.day) }}</span></div>
+            <div class="order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }} · {{ formatDate(order.deliveredDay ?? order.day) }}</span></div>
             <span class="order-status finished">Selesai</span>
             <strong class="history-price">{{ money(order.total) }}</strong>
             <button class="button secondary history-detail" type="button" :aria-label="'Lihat detail ' + order.id" @click="openDialog('order', order)">Detail</button>
@@ -263,6 +256,7 @@ async function logout() {
           <div><dt>Estimasi ({{ selectedOrder.weight }} kg)</dt><dd>{{ money(selectedOrder.estimate) }}</dd></div>
           <div v-if="selectedOrder.actual !== null"><dt>Harga final ({{ selectedOrder.actual }} kg)</dt><dd>{{ money(selectedOrder.total) }}</dd></div>
           <div v-if="selectedOrder.method"><dt>Metode pembayaran</dt><dd>{{ selectedOrder.method }} · Simulasi</dd></div>
+          <div v-if="selectedOrder.handover"><dt>Serah terima</dt><dd>{{ selectedOrder.handover }}</dd></div>
         </dl>
         <img v-if="selectedOrder.photo" class="customer-photo" :src="selectedOrder.photo" alt="Foto pakaian pesanan" />
         <div v-if="selectedOrder.status === 'review'" class="customer-dialog-actions">

@@ -1,6 +1,6 @@
 <script setup>
 import { Check } from '@lucide/vue'
-import { progressLabels } from './orders'
+import { progressLabels } from '../orders'
 
 defineProps({ current: { type: Number, required: true } })
 </script>

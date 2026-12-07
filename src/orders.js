@@ -6,14 +6,18 @@ export const services = [
 export const perfumes = ['Tanpa parfum', 'Lavender racik', 'Fresh sachet', 'Parfum sendiri']
 export const slots = ['09.00–12.00', '12.00–15.00', '15.00–18.00']
 export const deliveryFee = 10000
+export const serviceArea = 'Cilandak, Jakarta Selatan'
 
 export const orderStates = {
   requested: { label: 'Jemput dijadwalkan', action: 'Lihat detail', progress: 0, message: 'Pantau jadwal penjemputan pakaianmu.' },
-  pickup: { label: 'Mitra menuju lokasi', action: 'Lihat detail', progress: 1, message: 'Siapkan pakaian untuk diserahkan ke mitra.' },
+  accepted: { label: 'Tugas diterima mitra', action: 'Lihat detail', progress: 0, message: 'Mitra sudah menerima tugas penjemputan.' },
+  pickup: { label: 'Mitra menuju lokasi', action: 'Lihat detail', progress: 0, message: 'Siapkan pakaian untuk diserahkan ke mitra.' },
   review: { label: 'Tinjau harga final', action: 'Tinjau harga', progress: 1, message: 'Pakaian sudah ditimbang. Cek berat aktual dan setujui harga final.' },
   disputed: { label: 'Harga sedang ditinjau', action: 'Lihat detail', progress: 1, message: 'Permintaan peninjauan harga sudah dicatat.' },
   payment: { label: 'Menunggu pembayaran', action: 'Bayar sekarang', progress: 2, message: 'Harga final sudah disetujui. Lanjutkan ke pembayaran.' },
+  paid: { label: 'Pembayaran diterima', action: 'Lihat detail', progress: 2, message: 'Pembayaran diterima. Mitra bisa mulai menyetrika.' },
   ironing: { label: 'Sedang disetrika', action: 'Lihat detail', progress: 2, message: 'Pembayaran diterima dan pakaian sedang dikerjakan.' },
+  ready: { label: 'Selesai disetrika', action: 'Lihat detail', progress: 2, message: 'Pakaian sudah rapi dan sedang disiapkan untuk diantar.' },
   returning: { label: 'Dalam pengantaran', action: 'Lihat detail', progress: 3, message: 'Pakaian sedang diantar kembali ke alamat pesanan.' },
   delivered: { label: 'Selesai', action: 'Lihat detail', progress: 3, message: 'Pakaian sudah diterima.' },
 }
@@ -41,20 +45,11 @@ export function demoOrders() {
   }
   return [
     { ...base, id: 'RPH-1048', status: 'review', day: isoDay() },
+    { ...base, id: 'RPH-1047', status: 'requested', day: isoDay(1), actual: null, total: null, slot: slots[1] },
     { ...base, id: 'RPH-1042', status: 'delivered', day: isoDay(-7), method: 'QRIS' },
     { ...base, id: 'RPH-1035', status: 'delivered', day: isoDay(-15), serviceId: 'linen', weight: 2, actual: 2, estimate: quote(10000, 2), total: quote(10000, 2), method: 'Virtual Account' },
     { ...base, id: 'RPH-1027', status: 'delivered', day: isoDay(-24), actual: 3, total: quote(7000, 3), method: 'QRIS' },
   ]
-}
-
-export function readOrders(key, initialOrders) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    if (Array.isArray(saved)) return saved
-  } catch {
-    // Use the demo defaults if storage is blocked or invalid.
-  }
-  return initialOrders
 }
 
 export function serviceName(order) {
