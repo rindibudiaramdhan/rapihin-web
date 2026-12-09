@@ -132,6 +132,7 @@
 .customer-dialog-actions .button { margin-top: 0; }
 .payment-form { border-top: 1px solid #e2e9f2; padding-top: 11px; margin-top: 11px; }
 .dialog-note, .customer-help p { font-size: .92rem; color: var(--muted); line-height: 1.45; }
+.assignment-note { margin-top: 10px; }
 .customer-help details { padding: 11px 0; border-bottom: 1px solid #e2e9f2; }
 .customer-help details:first-child { padding-top: 0; }
 .customer-help details:last-child { border: 0; padding-bottom: 0; }

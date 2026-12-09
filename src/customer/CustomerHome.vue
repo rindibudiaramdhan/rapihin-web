@@ -32,7 +32,8 @@ const allHistory = ref(false)
 const visibleHistory = computed(() => allHistory.value ? history.value : history.value.slice(0, 2))
 const dialog = ref(null)
 const mode = ref('')
-const selectedOrder = ref(null)
+const selectedId = ref('')
+const selectedOrder = computed(() => orders.value.find((order) => order.id === selectedId.value))
 const form = ref(blankOrder())
 const estimate = computed(() => quote(services.find((item) => item.id === form.value.serviceId).rate, form.value.weight))
 const payment = ref('QRIS')
@@ -53,6 +54,17 @@ const dialogTitle = computed(() => {
   return 'Detail pesanan'
 })
 
+function customerStatus(order) {
+  const status = orderStates[order.status]
+  if (order.status === 'requested') {
+    return order.declined
+      ? { label: 'Menunggu penawaran ulang', message: 'Mitra belum bisa mengambil pesanan ini. Tim kami akan menawarkan ulang pesananmu.', attention: true }
+      : { label: 'Mencari mitra', message: 'Pesananmu sedang ditawarkan ke mitra untuk penjemputan.' }
+  }
+  if (order.status === 'accepted') return { ...status, label: 'Mitra menerima pesanan' }
+  return status
+}
+
 async function openDialog(next, order = null) {
   if (next === 'create') {
     form.value = blankOrder()
@@ -60,7 +72,7 @@ async function openDialog(next, order = null) {
     photoError.value = ''
   }
   message.value = ''
-  selectedOrder.value = order
+  selectedId.value = order?.id ?? ''
   payment.value = 'QRIS'
   rating.value = 0
   mode.value = next
@@ -70,7 +82,7 @@ async function openDialog(next, order = null) {
 
 function resetDialog() {
   mode.value = ''
-  selectedOrder.value = null
+  selectedId.value = ''
   photoRequest += 1
   photoBusy.value = false
 }
@@ -204,12 +216,13 @@ async function logout() {
           <div class="active-header">
             <span class="order-icon"><Package :size="23" aria-hidden="true" /></span>
             <div class="order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }}</span></div>
-            <span class="order-status" :class="{ attention: order.status === 'review' || order.status === 'payment' }">{{ orderStates[order.status].label }}</span>
+            <span class="order-status" role="status"
+              :class="{ attention: customerStatus(order).attention || ['review', 'payment'].includes(order.status) }">{{ customerStatus(order).label }}</span>
           </div>
           <OrderProgress :current="orderStates[order.status].progress" />
           <div class="active-footer">
             <div>
-              <p class="active-message">{{ orderStates[order.status].message }}</p>
+              <p class="active-message">{{ customerStatus(order).message }}</p>
               <p v-if="order.actual !== null" class="order-fact"><ReceiptText :size="16" aria-hidden="true" /> {{ order.actual }} kg <span aria-hidden="true">·</span> Harga final <strong>{{ money(order.total) }}</strong></p>
               <p v-else class="order-fact"><CalendarDays :size="16" aria-hidden="true" /> {{ formatDate(order.day) }} <span aria-hidden="true">·</span> {{ order.slot }} WIB</p>
             </div>
@@ -294,10 +307,14 @@ async function logout() {
       </form>
 
       <div v-if="mode === 'order' && selectedOrder" class="customer-dialog-body">
-        <div class="dialog-order-heading"><div><h3>{{ serviceName(selectedOrder) }}</h3><p>{{ selectedOrder.id }}</p></div><span class="order-status">{{ orderStates[selectedOrder.status].label }}</span></div>
+        <div class="dialog-order-heading">
+          <div><h3>{{ serviceName(selectedOrder) }}</h3><p>{{ selectedOrder.id }}</p></div>
+          <span class="order-status" role="status" :class="{ attention: customerStatus(selectedOrder).attention }">{{ customerStatus(selectedOrder).label }}</span>
+        </div>
+        <p v-if="['requested', 'accepted'].includes(selectedOrder.status)" class="dialog-note assignment-note">{{ customerStatus(selectedOrder).message }}</p>
         <dl class="customer-order-details">
           <div><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selectedOrder.address }}</dd></div>
-          <div><dt><Clock3 :size="16" aria-hidden="true" /> Penjemputan</dt><dd>{{ formatDate(selectedOrder.day) }} · {{ selectedOrder.slot }} WIB</dd></div>
+          <div><dt><Clock3 :size="16" aria-hidden="true" /> {{ selectedOrder.status === 'requested' ? 'Jadwal yang diminta' : 'Penjemputan' }}</dt><dd>{{ formatDate(selectedOrder.day) }} · {{ selectedOrder.slot }} WIB</dd></div>
           <div><dt>Parfum</dt><dd>{{ selectedOrder.perfume }}</dd></div>
           <div><dt>Estimasi ({{ selectedOrder.weight }} kg)</dt><dd>{{ money(selectedOrder.estimate) }}</dd></div>
           <div v-if="selectedOrder.actual !== null"><dt>Harga final ({{ selectedOrder.actual }} kg)</dt><dd>{{ money(selectedOrder.total) }}</dd></div>

@@ -9,6 +9,13 @@ Beranda `/customer` membantu pengguna membuat pesanan dan melihat tindakan berik
 | Riwayat pesanan | Lihat pesanan selesai, total, dan tanggal serah terima. Pilih **Beri rating** untuk menilai pesanan selesai sekali dengan 1–5 bintang. Rating tersimpan di browser dan tampil di riwayat serta detail pesanan. |
 | Bantuan | Buka panduan penjemputan, harga dan pembayaran, serta kondisi pakaian. |
 
+## Demo penugasan mitra
+
+1. Buka tab Customer, Mitra, dan Admin di profil browser dan alamat aplikasi yang sama. Pastikan Mitra tersedia. Buat pesanan baru di Customer dan buka **Lihat detail**. Statusnya **Mencari mitra**.
+2. Di tab Mitra, klik **Tolak** pada nomor pesanan tersebut. Kartu dan detail di Customer berubah menjadi **Menunggu penawaran ulang**.
+3. Di tab Admin, buka **Perlu tindak lanjut**, pilih pesanan yang sama, isi catatan, lalu klik **Buka ulang tawaran**. Status di Customer kembali menjadi **Mencari mitra**.
+4. Di tab Mitra, klik **Terima**. Customer melihat status **Mitra menerima pesanan**.
+
 ## Skenario demo
 
 1. Masuk sebagai Customer dan buka pesanan contoh `RPH-1048` lewat **Tinjau harga**.
