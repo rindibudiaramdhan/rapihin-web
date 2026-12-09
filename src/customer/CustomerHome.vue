@@ -1,7 +1,7 @@
 <script setup>
 import {
   ArrowDown, CalendarDays, Check, CircleHelp, ClipboardList, Clock3,
-  LogOut, MapPin, Package, Plus, ReceiptText, Shirt, X,
+  LogOut, MapPin, Package, Plus, ReceiptText, Shirt, Star, X,
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -36,6 +36,7 @@ const selectedOrder = ref(null)
 const form = ref(blankOrder())
 const estimate = computed(() => quote(services.find((item) => item.id === form.value.serviceId).rate, form.value.weight))
 const payment = ref('QRIS')
+const rating = ref(0)
 const photo = ref('')
 const photoError = ref('')
 const photoBusy = ref(false)
@@ -45,6 +46,7 @@ let photoRequest = 0
 const dialogTitle = computed(() => {
   if (mode.value === 'create') return 'Pesan setrika'
   if (mode.value === 'help') return 'Bantuan pesanan'
+  if (mode.value === 'rating') return 'Beri rating'
   if (!selectedOrder.value) return ''
   if (selectedOrder.value.status === 'review') return 'Tinjau harga final'
   if (selectedOrder.value.status === 'payment') return 'Pembayaran pesanan'
@@ -60,6 +62,7 @@ async function openDialog(next, order = null) {
   message.value = ''
   selectedOrder.value = order
   payment.value = 'QRIS'
+  rating.value = 0
   mode.value = next
   await nextTick()
   dialog.value.showModal()
@@ -132,6 +135,25 @@ function changeStatus(status, feedback, fields = {}) {
 
 function payOrder() {
   changeStatus('paid', 'Pembayaran simulasi berhasil. Mitra bisa mulai menyetrika.', { method: payment.value })
+}
+
+async function saveRating() {
+  const score = rating.value
+  if (!Number.isInteger(score) || score < 1 || score > 5) return
+
+  const { id } = selectedOrder.value
+  const saved = store.value.update((current) => {
+    const order = current.find((item) => item.id === id)
+    if (order?.status !== 'delivered' || order.rating != null) return false
+    order.rating = score
+    appendOrderEvent(order, 'Customer', 'Rating diberikan', score + ' dari 5 bintang')
+    return true
+  })
+
+  message.value = saved ? 'Rating pesanan ' + id + ' tersimpan.' : 'Rating belum bisa disimpan. Cek kembali detail pesanan.'
+  dialog.value.close()
+  await nextTick()
+  document.getElementById('history-detail-' + id)?.focus({ preventScroll: true })
 }
 
 async function logout() {
@@ -213,7 +235,15 @@ async function logout() {
             <div class="order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }} · {{ formatDate(order.deliveredDay ?? order.day) }}</span></div>
             <span class="order-status finished">Selesai</span>
             <strong class="history-price">{{ money(order.total) }}</strong>
-            <button class="button secondary history-detail" type="button" :aria-label="'Lihat detail ' + order.id" @click="openDialog('order', order)">Detail</button>
+            <div class="history-actions">
+              <span v-if="order.rating != null" class="history-rating" :aria-label="'Rating ' + order.rating + ' dari 5 bintang'">
+                <Star :size="16" fill="currentColor" aria-hidden="true" /> {{ order.rating }}/5
+              </span>
+              <button v-else class="button primary history-detail" type="button" :aria-label="'Beri rating untuk ' + order.id"
+                @click="openDialog('rating', order)">Beri rating</button>
+              <button :id="'history-detail-' + order.id" class="button secondary history-detail" type="button"
+                :aria-label="'Lihat detail ' + order.id" @click="openDialog('order', order)">Detail</button>
+            </div>
           </li>
         </ul>
       </section>
@@ -249,6 +279,20 @@ async function logout() {
         <button class="button primary" :disabled="photoBusy">{{ photoBusy ? 'Memproses foto…' : 'Buat pesanan' }}</button>
       </form>
 
+      <form v-if="mode === 'rating' && selectedOrder" class="customer-dialog-body customer-form" @submit.prevent="saveRating">
+        <div class="dialog-order-heading"><div><h3>{{ serviceName(selectedOrder) }}</h3><p>{{ selectedOrder.id }}</p></div></div>
+        <fieldset class="rating-options">
+          <legend>Pilih 1–5 bintang</legend>
+          <div class="rating-stars">
+            <label v-for="score in 5" :key="score">
+              <input v-model="rating" type="radio" name="rating" :value="score" :aria-label="score + ' bintang'" required />
+              <Star :size="24" :fill="score <= rating ? 'currentColor' : 'none'" aria-hidden="true" />
+            </label>
+          </div>
+        </fieldset>
+        <button class="button primary" :disabled="!rating">Simpan rating</button>
+      </form>
+
       <div v-if="mode === 'order' && selectedOrder" class="customer-dialog-body">
         <div class="dialog-order-heading"><div><h3>{{ serviceName(selectedOrder) }}</h3><p>{{ selectedOrder.id }}</p></div><span class="order-status">{{ orderStates[selectedOrder.status].label }}</span></div>
         <dl class="customer-order-details">
@@ -259,6 +303,7 @@ async function logout() {
           <div v-if="selectedOrder.actual !== null"><dt>Harga final ({{ selectedOrder.actual }} kg)</dt><dd>{{ money(selectedOrder.total) }}</dd></div>
           <div v-if="selectedOrder.method"><dt>Metode pembayaran</dt><dd>{{ selectedOrder.method }} · Simulasi</dd></div>
           <div v-if="selectedOrder.handover"><dt>Serah terima</dt><dd>{{ selectedOrder.handover }}</dd></div>
+          <div v-if="selectedOrder.rating != null"><dt>Rating</dt><dd>{{ selectedOrder.rating }} dari 5 bintang</dd></div>
         </dl>
         <img v-if="selectedOrder.photo" class="customer-photo" :src="selectedOrder.photo" alt="Foto pakaian pesanan" />
         <div v-if="selectedOrder.status === 'review'" class="customer-dialog-actions">

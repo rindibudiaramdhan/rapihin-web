@@ -6,7 +6,7 @@ Beranda `/customer` membantu pengguna membuat pesanan dan melihat tindakan berik
 |---|---|
 | Pesan setrika | Pilih jenis layanan, estimasi berat, parfum, alamat, tanggal dan jam jemput, lalu tambahkan foto opsional. Harga yang tampil saat checkout adalah estimasi. |
 | Pesanan aktif | Lihat progres, jadwal, serta harga final setelah mitra mencatat berat aktual. Tombol kartu mengikuti status, misalnya **Tinjau harga** dan **Bayar sekarang**. |
-| Riwayat pesanan | Lihat pesanan selesai, total, dan tanggal serah terima. Klik **Lihat semua pesanan** untuk membuka seluruh riwayat. |
+| Riwayat pesanan | Lihat pesanan selesai, total, dan tanggal serah terima. Pilih **Beri rating** untuk menilai pesanan selesai sekali dengan 1–5 bintang. Rating tersimpan di browser dan tampil di riwayat serta detail pesanan. |
 | Bantuan | Buka panduan penjemputan, harga dan pembayaran, serta kondisi pakaian. |
 
 ## Skenario demo
@@ -15,6 +15,7 @@ Beranda `/customer` membantu pengguna membuat pesanan dan melihat tindakan berik
 2. Bandingkan estimasi 3 kg senilai Rp31.000 dengan berat aktual 4 kg senilai Rp38.000. Pilih **Setujui harga** untuk melanjutkan atau **Minta tinjau ulang** jika perhitungan perlu diperiksa.
 3. Setelah harga disetujui, klik **Bayar sekarang**, pilih QRIS atau Virtual Account, lalu klik **Simulasikan pembayaran**. Status menjadi **Pembayaran diterima**. Mitra kemudian bisa mulai setrika.
 4. Untuk mencoba checkout, buat pesanan baru di `/customer`. Pesanan akan muncul sebagai tawaran di dashboard Mitra.
-5. Untuk melihat tampilan tanpa pesanan contoh, buka `/customer?demo=kosong` setelah login. Pesanan pada mode itu disimpan terpisah dari dashboard Mitra dan Admin.
+5. Buka **Riwayat pesanan**, pilih **Beri rating** pada `RPH-1042` atau pada pesanan yang baru diserahterimakan Mitra. Pilih jumlah bintang dan klik **Simpan rating**. Muat ulang halaman untuk melihat rating yang tersimpan.
+6. Untuk melihat tampilan tanpa pesanan contoh, buka `/customer?demo=kosong` setelah login. Pesanan pada mode itu disimpan terpisah dari dashboard Mitra dan Admin.
 
 Demo memakai area Cilandak, ongkos antar-jemput Rp10.000, dan minimum tagihan 1 kg. Foto dan pesanan tersimpan di browser. Pembayaran dan jadwal disimulasikan. Bantuan saat ini berupa panduan di aplikasi.
