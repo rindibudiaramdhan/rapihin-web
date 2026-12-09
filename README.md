@@ -22,5 +22,6 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 | [Dashboard Mitra](docs/dashboard-mitra.md) | Ketersediaan, tawaran, pengerjaan, serah terima, pendapatan, dan training. |
 | [Dashboard HR](docs/dashboard-hr.md) | Ide dashboard, verifikasi, revisi, dan pemantauan training. |
 | [Dashboard Admin](docs/dashboard-admin.md) | Ide dashboard, pemantauan pesanan, pembayaran, dan tindak lanjut. |
+| [Deploy ke Cloudflare](docs/deploy-cloudflare.md) | Build, konfigurasi SPA, deploy, dan pengujian URL langsung. |
 
 Untuk demo lintas role, buka masing-masing URL login di tab tersendiri pada browser dan alamat aplikasi yang sama. Login dan pembayaran disimulasikan. Data pesanan dan verifikasi tersimpan di browser.
