@@ -76,7 +76,6 @@ button { cursor: pointer; }
 }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.58rem; font-weight: 800; letter-spacing: -.067em; }
-.brand-icon { display: grid; place-items: center; width: 39px; height: 39px; background: var(--lime); border-radius: 11px; color: #202a31; }
 .intro-panel .brand-period { color: var(--lime); }
 .intro-message { max-width: 17ch; font-size: clamp(2.55rem, 4.8vw, 4.15rem); line-height: 1.03; font-weight: 730; letter-spacing: -.063em; text-wrap: balance; }
 .intro-accent { display: block; width: 50px; height: 4px; background: var(--role-accent); border-radius: 10px; margin-bottom: 19px; }
