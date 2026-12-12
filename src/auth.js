@@ -1,8 +1,25 @@
 import { ref } from 'vue'
 import { roles } from './roles'
+import { createDemoApplicant } from './applicants'
 
 const sessionKey = 'rapih.in.login-demo'
-export const demoPassword = 'Rapih.in123'
+const accounts = new Map(Object.entries(roles).map(([role, { email }]) =>
+  [role + ':' + email, { password: 'Rapih.in123', path: '/' + role }]))
+
+export function demoAccount(role, email = roles[role].email) {
+  return accounts.get(role + ':' + email.trim().toLowerCase())
+}
+
+export function registerDemo(role, email, password) {
+  if (!roles[role].publicLogin || demoAccount(role, email)) return false
+  let path = '/' + role
+  if (role === 'mitra') {
+    const id = createDemoApplicant()
+    path += id ? '?calon=' + id : '?demo=verifikasi'
+  }
+  accounts.set(role + ':' + email.trim().toLowerCase(), { password, path })
+  return true
+}
 
 function readRole() {
   try {
@@ -15,18 +32,13 @@ function readRole() {
 
 export const activeRole = ref(readRole())
 
-export function signIn(role, email, password) {
-  if (email.trim().toLowerCase() !== roles[role].email || password !== demoPassword) {
-    return false
-  }
-
+export function startDemoSession(role) {
   activeRole.value = role
   try {
     sessionStorage.setItem(sessionKey, role)
   } catch {
     // The in-memory session can still be used until the tab is reloaded.
   }
-  return true
 }
 
 export function signOut() {

@@ -28,6 +28,22 @@ function load(fallback) {
   return fallback
 }
 
+// Only a generated profile crosses tabs. Login details stay in memory.
+export function createDemoApplicant() {
+  const applicants = load(seed())
+  const id = 'demo-' + Date.now()
+  applicants.unshift({
+    id, name: 'Mitra Demo ' + id.slice(-5), area: 'Cilandak', vehicle: 'Motor',
+    experience: 'Satu tahun di laundry.', status: 'verifikasi', note: '', history: [],
+  })
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(applicants))
+    return id
+  } catch {
+    return null
+  }
+}
+
 export function useApplicants() {
   const applicants = ref(load(seed()))
   const warning = ref('')

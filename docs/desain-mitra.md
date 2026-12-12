@@ -41,10 +41,10 @@ Gunakan tinggi baris 1,25 untuk judul dan 1,5 untuk isi. Skala jarak berbasis 4 
 - Gunakan `.mitra-card` untuk kelompok konten dan `.mitra-badge` untuk status. Tambahkan `.waiting` atau `.failed` sesuai keadaan. Sertakan teks pada setiap status.
 - Gunakan ikon Lucide 16–20 px bersama label. Sembunyikan ikon dekoratif dari pembaca layar. Beri nama aksesibel pada tombol yang hanya berisi ikon.
 
-## Acuan login tahap berikutnya
+## Tata letak login
 
 Di atas 880 px, tempatkan panel informasi di kiri dan kartu formulir di kanan. Batasi lebar keseluruhan hingga 1184 px. Pada 880 px ke bawah, tampilkan merek dan judul singkat, formulir, lalu manfaat layanan. Hindari tinggi tetap agar pesan galat, papan ketik layar, dan pembesaran teks tidak menutup tombol.
 
 Gunakan kalimat singkat seperti “Pantau pesanan dan pendapatan Anda”. Hindari klaim jumlah mitra, waktu dukungan, dan pencairan otomatis sebelum dikonfirmasi. Periksa lebar 320, 375, 768, 1024, dan 1280 px, fokus keyboard, serta kontras teks normal minimal 4,5 banding 1.
 
-Portal saat ini tetap menggunakan email dan kata sandi demo. Panduan menunjukkan tampilan pilihan metode untuk pengembangan berikutnya.
+Portal Mitra dan Customer menawarkan OTP WhatsApp dan email. HR dan Admin menggunakan email. Semua metode berupa simulasi lokal. Lihat [panduan login](login.md) untuk menguji setiap alur.

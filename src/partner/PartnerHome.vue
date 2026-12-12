@@ -179,6 +179,9 @@ async function logout() {
         <p v-if="selectedApplicant" class="partner-muted">{{ selectedApplicant.name }} · {{ selectedApplicant.area }}</p>
         <p class="partner-muted">{{ applicant.detail }}</p>
         <p v-if="selectedApplicant?.note" class="partner-muted"><strong>Catatan HR:</strong> {{ selectedApplicant.note }}</p>
+        <button v-if="applicantState === 'aktif'" class="button primary" type="button" @click="router.replace('/mitra')">
+          Buka dashboard demo Mitra
+        </button>
         <form v-if="applicantState === 'revisi'" class="partner-form" @submit.prevent="submitRevision">
           <label>Pengalaman menyetrika<textarea v-model.trim="experience" required rows="3" maxlength="240" placeholder="Ceritakan pengalamanmu"></textarea></label>
           <button class="button primary">Kirim revisi</button>

@@ -21,22 +21,21 @@
   padding: clamp(24px, 4.5vw, 48px);
   color: #fff;
   border-radius: 19px;
-  background: radial-gradient(ellipse at 80% 75%, #3671af, #1d4c84 54%, #163b6e);
 }
 .customer-hero-copy { position: relative; z-index: 1; }
 .customer-hero h1 { color: #fff; font-size: clamp(2.65rem, 6vw, 4.45rem); }
 .customer-hero p { max-width: 32ch; margin-block: 10px 21px; color: #e8f1fd; line-height: 1.55; }
 .order-cta { background: var(--lime); color: #253421; }
-.order-cta:hover { background: #eafbaf; }
+.order-cta:hover { background: #ffe29a; }
 .order-cta:focus-visible { outline-color: #fff; }
-.customer-hero-art { position: absolute; inset: 0 4% 0 auto; width: 43%; display: grid; place-items: center; color: #d9eaff; pointer-events: none; }
+.customer-hero-art { position: absolute; inset: 0 4% 0 auto; width: 43%; display: grid; place-items: center; color: white; pointer-events: none; }
 .hero-shirt {
   display: grid;
   place-items: center;
   width: 150px;
   height: 150px;
   border-radius: 29px;
-  background: linear-gradient(155deg, #6794ca, #346cae 90%);
+  background: var(--gradient);
   border: 1px solid #a9d5ff81;
   transform: rotate(-12deg);
   box-shadow: 8px 15px 31px #142f5896, inset 0 0 0 6px #c5ddfb17;
