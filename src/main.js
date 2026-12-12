@@ -9,6 +9,7 @@ import PartnerHome from './partner/PartnerHome.vue'
 import { activeRole } from './auth'
 import { roles } from './roles'
 import './style.css'
+import './design/mitra.css'
 
 const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, admin: AdminHome }
 
@@ -16,6 +17,11 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/customer/login' },
+    {
+      path: '/mitra/desain',
+      component: () => import('./design/MitraGuide.vue'),
+      meta: { role: 'mitra', guide: true },
+    },
     ...Object.keys(roles).flatMap((role) => [
       { path: '/' + role + '/login', component: LoginPage, props: { role }, meta: { role, login: true } },
       { path: '/' + role, component: dashboards[role], meta: { role } },
@@ -25,6 +31,7 @@ const router = createRouter({
 })
 
 router.beforeEach(({ meta }) => {
+  if (meta.guide) return
   const current = activeRole.value
   if (current && (meta.login || current !== meta.role)) return '/' + current
   if (!current && !meta.login) return '/' + meta.role + '/login'
@@ -32,7 +39,7 @@ router.beforeEach(({ meta }) => {
 
 router.afterEach(({ meta }, _from, failure) => {
   if (failure) return
-  const section = meta.login ? 'Login' : 'Beranda'
+  const section = meta.guide ? 'Sistem Desain' : meta.login ? 'Login' : 'Beranda'
   document.title = section + ' ' + roles[meta.role].label + ' | rapih.in'
   document.documentElement.dataset.role = meta.role
   const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()

@@ -1,0 +1,87 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+
+:root[data-role="mitra"] {
+  --brand: #14ab97;
+  --aqua: #00b3b9;
+  --lagoon: #00a9a9;
+  --sun: #ffd166;
+  --ink: #001d31;
+  --muted: #49596c;
+  --surface: #fff;
+  --field: #f1f3fc;
+  --line: #d9dfea;
+  --role-background: #faf8ff;
+  --role-strong: #006b61;
+  --role-mid: #00534b;
+  --role-accent: var(--sun);
+  --role-soft: #d5fbef;
+  --danger: #a02938;
+  --danger-bg: #fff0f1;
+  --pending: #744604;
+  --pending-bg: #fff2ce;
+  --gradient: linear-gradient(125deg, var(--brand), var(--aqua), var(--lagoon));
+  --hero: linear-gradient(#001d315e, #001d315e), var(--gradient);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --shadow: 0 8px 32px #001d310a;
+  --display: clamp(1.75rem, 3vw, 2.25rem);
+  --title: 1.5rem;
+  --body: 1rem;
+  --label: .875rem;
+  --caption: .8125rem;
+  font-family: 'Plus Jakarta Sans Variable', sans-serif;
+  color: var(--ink);
+}
+
+[data-role="mitra"] {
+  & .intro-panel, & .partner-intro, & .mitra-hero { background: var(--hero); color: white; }
+  & .brand-period { color: var(--role-strong); }
+  & .intro-panel .brand-period, & .mitra-hero .brand-period { color: var(--sun); }
+  & .intro-accent { background: var(--sun); }
+  & .intro-message { font-size: var(--display); line-height: 1.22; letter-spacing: -.035em; font-weight: 700; }
+  & .login-content h1 { color: var(--ink); font-size: var(--title); letter-spacing: -.03em; font-weight: 700; }
+  & .button, & .field input, & .partner-form input:not([type="checkbox"]), & .partner-form textarea {
+    min-height: 48px;
+    border-radius: var(--radius-control);
+    font-size: var(--body);
+  }
+  & .button { font-weight: 600; }
+  & .button:disabled { background: #e5e8ef; color: var(--muted); cursor: not-allowed; opacity: 1; }
+  & .field { min-width: 0; gap: var(--space-2); }
+  & .field label { font-size: var(--label); font-weight: 600; }
+  & .field input { background: var(--field); border-color: #778397; min-width: 0; }
+  & .field input::placeholder { color: #586579; }
+  & .field input[aria-invalid="true"] { border-color: var(--danger); }
+  & .visibility { width: 44px; inset-block: 2px; }
+  & .error { color: var(--danger); background: var(--danger-bg); }
+  & :focus-visible { outline: 3px solid var(--role-mid); outline-offset: 3px; box-shadow: 0 0 0 3px white; }
+}
+
+.mitra-card {
+  background: var(--surface);
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+.mitra-badge, .partner-status {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--caption);
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--role-soft);
+  color: var(--role-mid);
+}
+.mitra-badge.waiting, .partner-status.waiting { background: var(--pending-bg); color: var(--pending); }
+.mitra-badge.failed { background: var(--danger-bg); color: var(--danger); }

@@ -2,7 +2,6 @@
 .partner-header { background: white; border-bottom: 1px solid #dbe8e2; }
 .partner-header-inner, .partner-content { width: min(1110px, calc(100% - 48px)); margin-inline: auto; }
 .partner-header-inner { min-height: 69px; display: flex; align-items: center; gap: 18px; }
-.partner-header .brand-period { color: #596e12; }
 .partner-area { display: inline-flex; gap: 6px; align-items: center; color: #456459; font-size: .88rem; margin-left: auto; }
 .partner-logout { flex: 0 0 auto; }
 .partner-content { padding-block: 24px 42px; }
@@ -11,10 +10,10 @@
 
 .partner-intro {
   padding: clamp(20px, 3.4vw, 34px); border-radius: 17px; display: flex; align-items: center;
-  justify-content: space-between; gap: 16px; background: linear-gradient(120deg, #104d43, #1b6a59); color: white;
+  justify-content: space-between; gap: 16px;
 }
 .partner-intro h1 { color: white; font-size: clamp(2rem, 4.4vw, 3.32rem); }
-.partner-intro p { margin-top: 6px; color: #e3f2eb; line-height: 1.45; }
+.partner-intro p { margin-top: 6px; line-height: 1.45; }
 .availability {
   display: flex; flex: 0 0 auto; align-items: center; gap: 16px; padding: 12px;
   border: 1px solid #ffffff50; border-radius: 10px; background: #ffffff16;
@@ -55,8 +54,7 @@
 .offer-facts svg, .task-details svg { color: #39745f; flex: 0 0 auto; }
 .partner-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .partner-actions .button { margin: 0; }
-.partner-status { margin-left: auto; border-radius: 7px; background: #e1f0e8; color: #215742; padding: 5px 8px; font-size: .82rem; font-weight: 670; }
-.partner-status.waiting { background: #f9eed7; color: #724b16; }
+.partner-status { margin-left: auto; }
 .task-facts { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
 .task-facts li { display: flex; align-items: center; gap: 6px; color: #435e54; font-size: .88rem; line-height: 1.38; overflow-wrap: anywhere; }
 .task-facts svg { flex: 0 0 auto; color: #39745f; }
@@ -130,6 +128,5 @@
   .availability { width: 100%; justify-content: space-between; }
   .partner-panel { padding: 12px; }
   .offer-facts { grid-template-columns: 1fr 1fr; }
-  .partner-actions .button { min-height: 42px; }
   .partner-status { margin-left: 0; }
 }

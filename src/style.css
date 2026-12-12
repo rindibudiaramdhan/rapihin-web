@@ -17,14 +17,6 @@
   --role-background: #f1f6fc;
 }
 
-:root[data-role="mitra"] {
-  --role-strong: #105247;
-  --role-mid: #1c7060;
-  --role-accent: #9ce3cb;
-  --role-soft: #e4f4ed;
-  --role-background: #eff7f3;
-}
-
 :root[data-role="hr"] {
   --role-strong: #57346f;
   --role-mid: #754b91;

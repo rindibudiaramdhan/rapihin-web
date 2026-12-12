@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@lucide/vue": "1.87.0",
     "vue": "3.5.47",
     "vue-router": "4.6.4"
