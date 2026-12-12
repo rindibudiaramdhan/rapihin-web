@@ -25,7 +25,7 @@
 .ops h3 { font-size: 1rem; }
 .ops-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .ops-field { display: grid; gap: 5px; color: #374052; font-weight: 650; font-size: .86rem; min-width: 0; }
-.ops-field input, .ops-field select, .ops-field textarea { min-height: 40px; width: 100%; min-width: 0; padding: 7px 9px; background: #fff; border: 1px solid #cbd1dd; border-radius: 7px; font: inherit; font-weight: 500; color: #222631; }
+.ops-field input, .ops-field select, .ops-field textarea { min-height: 44px; width: 100%; min-width: 0; padding: 7px 9px; background: #fff; border: 1px solid #cbd1dd; border-radius: 7px; font: inherit; font-size: 1rem; font-weight: 500; color: #222631; }
 .ops-field textarea { resize: vertical; }
 .ops-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
 .ops-table th { padding: 9px 13px; color: var(--muted); font-size: .84rem; font-weight: 670; background: #f7f7f9; }
@@ -35,7 +35,7 @@
 .ops-table th:last-child { width: 108px; }
 .ops-table td strong, .ops-table td small { display: block; }
 .ops-table td small { color: var(--muted); margin-top: 3px; font-size: .82rem; }
-.ops-table .button { min-height: 37px; padding-inline: 9px; }
+.ops-table .button { min-height: 44px; padding-inline: 9px; }
 .ops-tag { display: inline-flex; width: fit-content; padding: 4px 7px; border-radius: 6px; color: var(--role-strong); background: var(--role-soft); font-size: .8rem; font-weight: 670; line-height: 1.25; }
 .ops-tag.good { color: #265b47; background: #e4f3eb; }
 .ops-tag.attention { color: #754819; background: #fff0d9; }
@@ -46,7 +46,7 @@
 .ops-dialog { width: min(610px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 14px; color: #222631; box-shadow: 0 24px 65px #21203568; }
 .ops-dialog::backdrop { background: #241c32a1; }
 .ops-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 12px 15px; border-bottom: 1px solid var(--line); background: #fff; }
-.ops-close { display: grid; place-items: center; padding: 0; width: 37px; height: 37px; flex: 0 0 auto; border-radius: 7px; border: 1px solid var(--line); background: var(--role-soft); color: var(--role-strong); }
+.ops-close { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 7px; border: 1px solid var(--line); background: var(--role-soft); color: var(--role-strong); }
 .ops-dialog-body { padding: 15px; }
 .ops-detail { display: grid; gap: 7px; margin: 12px 0; }
 .ops-detail div { display: grid; gap: 8px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); line-height: 1.35; font-size: .92rem; }

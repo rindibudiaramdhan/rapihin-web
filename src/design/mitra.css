@@ -60,7 +60,6 @@
   & .field input { background: var(--field); border-color: #778397; min-width: 0; }
   & .field input::placeholder { color: #586579; }
   & .field input[aria-invalid="true"] { border-color: var(--danger); }
-  & .visibility { width: 44px; inset-block: 2px; }
   & .error { color: var(--danger); background: var(--danger-bg); }
   & :focus-visible { outline: 3px solid var(--role-mid); outline-offset: 3px; box-shadow: 0 0 0 3px white; }
 }
