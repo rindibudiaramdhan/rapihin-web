@@ -24,9 +24,9 @@
     display: grid; place-items: center; flex: none; border-radius: 50%; width: 32px; height: 32px;
     background: #dae2fd; font-size: var(--label); font-weight: 650;
   }
-  & .reg-progress span:first-child { color: white; background: var(--role-strong); }
-  & .reg-progress i { width: 32px; height: 4px; border-radius: 4px; background: #dae2fd; }
-  & .reg-progress div { margin-left: 8px; }
+  & .reg-progress span.active { color: white; background: var(--role-strong); }
+  & .reg-progress div { min-width: 0; margin-left: 8px; }
+  & .reg-progress i { flex: none; width: 32px; height: 4px; border-radius: 4px; background: #dae2fd; }
   & .reg-free { font-size: var(--label); font-weight: 650; color: var(--role-mid); background: #77f5c4; padding: 8px 16px; border-radius: 32px; gap: 8px; }
   & .reg-layout, & aside, & .reg-contact, & .reg-form section { display: grid; gap: 24px; align-items: start; }
   & .reg-layout, & aside { grid-template-columns: minmax(0, 1fr); }

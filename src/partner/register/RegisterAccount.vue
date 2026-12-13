@@ -6,7 +6,7 @@ import RegisterField from './RegisterField.vue'
 import RegisterUpload from './RegisterUpload.vue'
 
 const emit = defineEmits(['complete'])
-const data = reactive({ name: '', phone: '', email: '', password: '', identity: null, selfie: null })
+const { data } = defineProps({ data: { type: Object, required: true } })
 const errors = reactive({})
 const form = ref(null)
 
@@ -27,9 +27,7 @@ async function validate() {
 </script>
 
 <template>
-  <form ref="form" class="reg-form" novalidate @submit.prevent="validate">
-    <h1>Daftar Jadi Mitra Rapih.in</h1>
-    <p>Bergabunglah dengan jaringan jasa setrika profesional dan dapatkan pesanan pelanggan setiap hari.</p>
+  <form ref="form" novalidate @submit.prevent="validate">
     <section>
       <h2><span>01</span> Data Akun Mitra</h2>
       <RegisterField v-model="data.name" id="name" label="Nama Lengkap" :icon="UserRound"
@@ -53,6 +51,5 @@ async function validate() {
       <RegisterUpload v-model="data.selfie" v-model:error="errors.selfie" id="selfie" label="Foto Selfie" camera />
     </section>
     <button class="button primary" type="submit">Selanjutnya <ArrowRight :size="18" /></button>
-    <div class="reg-login">Sudah terdaftar sebagai Mitra? <RouterLink to="/mitra/login">Masuk di sini</RouterLink></div>
   </form>
 </template>

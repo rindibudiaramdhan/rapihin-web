@@ -1,6 +1,6 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
-**Sudah tersedia** — [Langkah 1 di server lokal](http://localhost:5173/mitra/register) mencakup data akun dan pemilihan berkas contoh. Tombol **Selanjutnya** memeriksa kelengkapan dan membuka dialog demo. Langkah 2 dan layar hasil masih dalam rencana.
+**Sudah tersedia** — [Formulir dua langkah](http://localhost:5173/mitra/register) mencakup data akun, berkas contoh, dan informasi tambahan. Pilih area demo Cilandak, Jakarta Selatan. Tombol **Kembali** mempertahankan isian dan berkas selama halaman tetap terbuka. **Daftar & Lanjutkan Verifikasi** memeriksa data dan menampilkan dialog demo. Pengiriman dan layar hasil masih dalam rencana.
 
 Targetnya adalah calon Mitra bisa mengisi data, memperbaiki kesalahan, mengirim pendaftaran, dan memahami kapan akun bisa dipakai. Gunakan data dan berkas contoh selama pengujian.
 

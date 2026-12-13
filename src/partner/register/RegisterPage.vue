@@ -1,16 +1,30 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { BadgeCheck, X } from '@lucide/vue'
 import RegisterAccount from './RegisterAccount.vue'
+import RegisterAdditional from './RegisterAdditional.vue'
 import RegisterBenefits from './RegisterBenefits.vue'
 import './register.css'
+
+const step = ref(1)
+const progress = ref(null)
+const account = reactive({ name: '', phone: '', email: '', password: '', identity: null, selfie: null })
+const additional = reactive({ vehicle: '', area: '', address: '', capacity: '30–70 kg/hari', experience: '', accepted: false })
+
+async function goTo(number) {
+  step.value = number
+  await nextTick()
+  progress.value.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
 
 const dialog = ref(null)
 const info = ref('')
 const messages = {
   help: ['Bantuan pendaftaran', 'Gunakan nomor WhatsApp aktif dan berkas contoh maksimal 5 MB. Dalam demo ini, layanan WhatsApp belum terhubung dan tidak ada pesan yang dikirim.'],
   privacy: ['Syarat & kebijakan demo', 'Gunakan data fiktif dan berkas contoh. Formulir ini tidak mengirim data ke server. Isian hilang saat Anda meninggalkan atau memuat ulang halaman.'],
-  ready: ['Data langkah pertama lengkap', 'Berikutnya Anda akan mengisi area layanan, kapasitas harian, dan pengalaman. Prototipe ini baru mencakup langkah pertama. Pendaftaran belum dikirim.'],
+  terms: ['Syarat kemitraan · Demo', 'Mitra menjaga kebersihan pakaian, mengikuti petunjuk perawatan, dan menyelesaikan pesanan sesuai jadwal. Persetujuan ini hanya untuk simulasi.'],
+  ready: ['Data pendaftaran lengkap', 'Kedua langkah sudah lengkap. Dalam demo ini, data belum dikirim dan akun belum dibuat.'],
 }
 function show(key) {
   info.value = key
@@ -24,13 +38,23 @@ onMounted(() => window.scrollTo(0, 0))
     <main>
       <header>
         <div class="reg-progress">
-          <span aria-hidden="true">1</span><i></i><span aria-hidden="true">2</span>
-          <div aria-current="step"><small>Langkah 1 dari 2</small><strong>Data Mitra</strong></div>
+          <span aria-hidden="true" :class="{ active: step === 1 }">1</span><i></i>
+          <span aria-hidden="true" :class="{ active: step === 2 }">2</span>
+          <div ref="progress" tabindex="-1" aria-current="step">
+            <small>Langkah {{ step }} dari 2</small>
+            <strong>{{ step === 1 ? 'Data Mitra' : 'Data Tambahan Mitra' }}</strong>
+          </div>
         </div>
         <div class="reg-free"><BadgeCheck :size="18" /> Gratis Biaya Pendaftaran</div>
       </header>
       <div class="reg-layout">
-        <RegisterAccount @complete="show('ready')" />
+        <div class="reg-form">
+          <h1>Daftar Jadi Mitra Rapih.in</h1>
+          <p>Bergabunglah dengan jaringan jasa setrika profesional dan dapatkan pesanan pelanggan setiap hari.</p>
+          <RegisterAccount v-if="step === 1" :data="account" @complete="goTo(2)" />
+          <RegisterAdditional v-else :data="additional" @back="goTo(1)" @terms="show('terms')" @complete="show('ready')" />
+          <div class="reg-login">Sudah terdaftar sebagai Mitra? <RouterLink to="/mitra/login">Masuk di sini</RouterLink></div>
+        </div>
         <RegisterBenefits @help="show('help')" />
       </div>
     </main>
