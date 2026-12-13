@@ -8,7 +8,7 @@ Profil browser baru menampilkan tiga tawaran, lima tugas berjalan dan tiga pesan
 
 Lihat [konfirmasi bisnis](konfirmasi-bisnis-mitra.md). Jam pada tawaran adalah slot jemput WIB (M-24). Alamat lengkap dan foto tersedia setelah penerimaan (M-23). Lihat Semua muncul jika daftar melebihi tiga item. Grafik menjumlahkan berat aktual berdasarkan hari selesai setrika, termasuk hari ini dan hari bernilai nol (M-26). Data lama tanpa tanggal selesai setrika tidak dihitung. Pendapatan hari ini mengikuti serah terima (M-09, M-25).
 
-Tombol Cairkan Dana menampilkan jadwal Jumat dari draf S&K tanpa melakukan transfer (M-10). Tombol WhatsApp membuka penjelasan demo (M-34).
+Tombol Rincian Pencairan membuka halaman saldo dan jadwal Jumat dari draf S&K (M-10). Tombol WhatsApp membuka penjelasan demo (M-34).
 
 | Bagian | Fungsi |
 |---|---|
@@ -50,4 +50,12 @@ Buka **Riwayat Pesanan → Detail Pesanan** pada RPH-1042. Rincian yang sama ter
 
 Sesuai draf S&K bagian 4, simulasi memotong komisi 12%. Sambil menunggu keputusan M-06, dasar komisi hanya jasa setrika dan potongan dibulatkan ke rupiah terdekat per pesanan. Ongkir tetap masuk tagihan pelanggan. Demo belum memodelkan voucher atau potongan lain. Pendapatan dihitung ulang dari total yang tercatat, termasuk pada riwayat demo lama. Laporan tahap 4 dan 5 mencatat angka versi sebelumnya.
 
-Setelah serah terima (M-09), pendapatan bersih masuk ke angka hari ini berdasarkan WIB dan ke saldo simulasi bersama. Pada profil baru, tiga pesanan selesai menghasilkan saldo Rp60.720. Pemisahan saldo menurut status pencairan, riwayat transfer dan pemrosesan otomatis direncanakan untuk 6B dan 6C.
+Setelah serah terima (M-09), pendapatan bersih masuk ke angka hari ini berdasarkan WIB dan ke saldo simulasi bersama. Pada profil baru, tiga pesanan selesai menghasilkan saldo Rp60.720.
+
+## Tahap 6B · Saldo dan riwayat pencairan
+
+Pada kartu pendapatan pilih **Rincian Pencairan** untuk membuka `/mitra?panel=pencairan`. Saldo berasal dari pesanan selesai tanpa penanda pencairan. Pilih pesanan untuk membuka rincian tahap 6A. Contoh saldo awal terdiri atas Rp69.000 jasa dikurangi Rp8.280 komisi, tanpa biaya admin transfer. [Laporan pengujian dan gambar](testing/dashboard-mitra/tahap-6b.md)
+
+Jadwal mengikuti Jumat pukul 10.00–16.00 WIB. Mulai Jumat pukul 16.00 WIB tampilan beralih ke pekan berikutnya. Ini asumsi tampilan sambil menunggu keputusan batas rekap dan hari libur (M-27). Saldo tidak otomatis berubah ketika jam berganti.
+
+Rekening Bank Demo hanya menampilkan empat digit contoh (M-17). Filter **Semua**, **Berhasil** dan **Gagal** membatasi daftar riwayat. Buka setiap baris untuk memeriksa ID, biaya, hasil dan alasan. Contoh periode sebelumnya terpisah dari saldo saat ini. Percobaan gagal mengirim Rp0 dan merujuk ke contoh transfer ulang. Simulasi pemrosesan saldo dijadwalkan untuk tahap 6C.

@@ -1,5 +1,8 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import PartnerPayouts from './PartnerPayouts.vue'
+import { payoutSummary } from './payouts'
 import {
   Banknote, Bell, CalendarCheck, CalendarDays, Headset, LogOut, MessageSquareText, Motorbike, X,
 } from '@lucide/vue'
@@ -27,7 +30,26 @@ const dayKey = computed(() => now.value.toLocaleDateString('sv-SE', { timeZone }
 const delivered = order => order.deliveredDay ?? order.day
 const sum = orders => orders.reduce((total, order) => total + earnings(order.total), 0)
 const income = computed(() => sum(props.completed.filter(order => delivered(order) === dayKey.value)))
-const balance = computed(() => sum(props.completed))
+const payout = computed(() => payoutSummary(props.completed))
+const route = useRoute()
+const router = useRouter()
+const viewingBalance = computed(() => route.query.panel === 'pencairan')
+const balanceButton = ref(null)
+let dashboardY = null
+function openBalance() {
+  dashboardY = window.scrollY
+  router.push({ query: { ...route.query, panel: 'pencairan' } })
+}
+function closeBalance() {
+  if (dashboardY !== null) router.back()
+  else router.replace({ query: { ...route.query, panel: undefined } })
+}
+watch(viewingBalance, async visible => {
+  if (visible) return
+  await nextTick()
+  balanceButton.value?.focus({ preventScroll: true })
+  window.scrollTo(0, dashboardY ?? 0)
+})
 const days = computed(() => {
   const orders = [...props.active, ...props.completed]
   const today = new Date(dayKey.value + 'T12:00:00+07:00')
@@ -74,7 +96,9 @@ function show(title) {
         <button class="avatar" aria-label="Profil Mitra" @click="show('Profil Mitra')">{{ name.slice(0, 1).toUpperCase() }}</button>
       </div>
     </header>
-    <main>
+    <PartnerPayouts v-if="viewingBalance" :summary="payout" :now="now" :warning="warning"
+      @back="closeBalance" @detail="$emit('detail', $event)" />
+    <main v-else>
       <section class="hello row">
         <div>
           <h1>Selamat {{ greeting }}, {{ name }}</h1>
@@ -94,8 +118,8 @@ function show(title) {
             <Banknote class="tile" :size="48" />
           </div>
           <div class="row">
-            <div>Saldo simulasi<strong>{{ money(balance) }}</strong></div>
-            <button class="action" @click="show('Jadwal Pencairan')">Cairkan Dana</button>
+            <div>Saldo simulasi<strong>{{ money(payout.net) }}</strong></div>
+            <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
           </div>
         </section>
         <section v-for="group in groups" :key="group.key" :class="group.key">
@@ -179,7 +203,6 @@ function show(title) {
           <button class="action" @click="$emit('logout')"><LogOut :size="17" /> Keluar</button>
         </template>
         <p v-else-if="panelTitle === 'Notifikasi'">{{ offers.length }} tawaran baru dan {{ active.length }} pesanan berjalan. {{ message }}</p>
-        <p v-else-if="panelTitle === 'Jadwal Pencairan'">Menurut draf S&amp;K, saldo bersih ditransfer otomatis setiap Jumat pukul 10.00–16.00 WIB. Saldo {{ money(balance) }} adalah simulasi bersama. Tidak ada dana yang ditransfer dalam demo.</p>
         <p v-else>WhatsApp belum terhubung dalam demo. Siapkan nomor pesanan saat meminta bantuan.</p>
       </div>
     </dialog>
@@ -297,7 +320,7 @@ article > h3 { margin-top: 8px; }
   .income strong { font-size: 1.1rem; }
   .income .row { gap: 8px; }
   .income p { font-size: .75rem; }
-  .income .action { padding-inline: 10px; }
+  .income .action { padding-inline: 10px; flex: 1 0 auto; }
   .offers article { flex-wrap: wrap; }
   .offers .tile { width: 36px; height: 36px; padding: 7px; }
   article { padding: 12px; }

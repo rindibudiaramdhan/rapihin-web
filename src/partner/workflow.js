@@ -28,7 +28,10 @@ export const trainingTopics = [
 export const commissionPercent = 12
 
 export function incomeBreakdown(total) {
-  const service = Math.max(0, total - deliveryFee)
+  return splitServiceFee(Math.max(0, total - deliveryFee))
+}
+
+export function splitServiceFee(service) {
   const commission = Math.round(service * commissionPercent / 100)
   return { service, commission, net: service - commission }
 }

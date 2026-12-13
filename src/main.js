@@ -49,6 +49,9 @@ router.afterEach(({ meta, query }, _from, failure) => {
   document.title = meta.register && query.dokumen === 'syarat'
     ? 'Syarat & Ketentuan Mitra | rapih.in'
     : section + ' ' + roles[meta.role].label + ' | rapih.in'
+  if (router.currentRoute.value.path === '/mitra' && query.panel === 'pencairan') {
+    document.title = 'Rincian Pencairan Mitra | rapih.in'
+  }
   document.documentElement.dataset.role = meta.role
   const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()
   document.querySelector('meta[name="theme-color"]').content = themeColor
