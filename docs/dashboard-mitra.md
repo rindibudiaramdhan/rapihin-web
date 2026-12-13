@@ -1,5 +1,7 @@
 # Dashboard Mitra rapih.in
 
+[Pengujian tahap 7](testing/dashboard-mitra/tahap-7.md) mengikuti akun baru dari pendaftaran dan persetujuan HR hingga pencairan pesanan yang dibuat lewat tab pelanggan. Angka saldo awal berasal dari pesanan demo bersama.
+
 Di `/mitra/login`, pilih **Gunakan akun demo** lalu **Masuk sebagai Mitra**. Di layar kecil, pendapatan dan tugas berjalan didahulukan. Gunakan ikon profil untuk keluar. [Cara login](login.md) · [Laporan pengujian tahap 4](testing/dashboard-mitra/tahap-4.md)
 
 Profil browser baru menampilkan tiga tawaran, lima tugas berjalan dan tiga pesanan selesai. Data demo awal juga dipakai Customer dan Admin. Data yang sudah tersimpan tetap dipertahankan sehingga jumlah, nama, tanggal dan grafik bisa berbeda. Untuk melihat contoh awal tanpa mengubah data lama, gunakan jendela privat baru.

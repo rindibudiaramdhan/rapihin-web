@@ -6,6 +6,7 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 | Perubahan | Status | Cakupan dan bukti |
 | --- | --- | --- |
+| [Mitra · Tahap 7](dashboard-mitra/tahap-7.md) | 116 lulus | [Dua perjalanan Mitra](dashboard-mitra/tahap-7-perjalanan.md), regresi, uji logika dan build |
 | [Simulasi pencairan · Tahap 6C](dashboard-mitra/tahap-6c.md) | 16 lulus setelah uji ulang | [Bukti visual](dashboard-mitra/tahap-6c.md#bukti-visual), otomatis, gagal, coba ulang dan dua tab |
 | [Saldo dan riwayat · Tahap 6B](dashboard-mitra/tahap-6b.md) | 14 lulus | [Bukti 8 ukuran layar](dashboard-mitra/tahap-6b.md#bukti-visual), jadwal, filter dan saldo lintas tab |
 | [Pendapatan Mitra · Tahap 6A](dashboard-mitra/tahap-6a.md) | 13 lulus | [Rincian 8 ukuran layar](dashboard-mitra/tahap-6a.md#bukti-visual), komisi, saldo, alur dua tab dan build |

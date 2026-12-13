@@ -1,4 +1,4 @@
-# Mengulang pengujian registrasi Mitra
+# Mengulang pengujian Mitra
 
 Gunakan Node.js sesuai `package.json` dan dua terminal dari akar proyek. Di Windows gunakan `npm.cmd` dan `npx.cmd` bila eksekusi skrip PowerShell dibatasi.
 
@@ -9,6 +9,8 @@ Gunakan Node.js sesuai `package.json` dan dua terminal dari akar proyek. Di Wind
 5. Jalankan TC-20 dan TC-21 pada ponsel fisik sesuai [rencana](../../docs/testing/register-mitra/tahap-9.md). SIM-20 dan SIM-21 hanya simulasi browser.
 
 ## Bukti
+
+Untuk [tahap 7](../../docs/testing/dashboard-mitra/tahap-7.md), gunakan `npm run test:mitra -- "^E2E-"` untuk menguji dua perjalanan utuh. Setiap perjalanan dimulai dari pendaftaran baru, lalu memakai tab HR dan Customer di profil browser yang sama. Akun Mitra tetap berada di tab awal. Pesanan dibuat melalui formulir pelanggan dan diperiksa sampai riwayat pencairan setelah muat ulang. Gunakan `npm run test:mitra` tanpa filter untuk seluruh kasus browser. Jalankan `node --test tests/income.test.mjs tests/payouts.test.mjs tests/transfer.test.mjs` secara terpisah untuk uji logika.
 
 Gunakan `npm run test:mitra -- CAM-` untuk uji [kamera selfie](../../docs/testing/register-mitra/kamera.md). Skrip menggunakan kamera sintetis Chromium tanpa audio. CAM-04 menyimulasikan perangkat yang tidak ditemukan dan CAM-06 menunda respons izin. CAM-07 merangkum regresi dan build yang dijalankan terpisah. Pola hijau di pratinjau adalah keluaran kamera uji.
 

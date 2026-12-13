@@ -20,9 +20,10 @@ async function evidence(snap, suffix, page) {
   await snap(suffix, dialog)
 }
 
-async function flow({ page, snap }, retry) {
-  await login(page, 'mitra')
-  const card = page.locator('#task-RPH-1047')
+export async function flow({ page, snap }, retry, buyer = null, id = 'RPH-1047') {
+  const created = Boolean(buyer)
+  if (!created) await login(page, 'mitra')
+  const card = page.locator('#task-' + id)
   const income = page.locator('.income strong').first()
   const kg = page.locator('.bars div:last-child strong')
   const start = await rupiah(income)
@@ -41,12 +42,15 @@ async function flow({ page, snap }, retry) {
   await click(partner, 'Simpan berat')
   await card.getByText('Menunggu persetujuan harga').waitFor()
   assert(await card.getByText('Mulai setrika').isDisabled())
-  await click(card, 'Detail')
-  const [buyer] = await Promise.all([page.waitForEvent('popup'), partner.locator('a').click()])
-  buyer.setDefaultTimeout(6000)
-  await login(buyer, 'customer')
-  await page.keyboard.press('Escape')
-  const order = buyer.locator('.active-order').filter({ hasText: 'RPH-1047' })
+  if (!created) {
+    await click(card, 'Detail')
+    const [popup] = await Promise.all([page.waitForEvent('popup'), partner.locator('a').click()])
+    buyer = popup
+    buyer.setDefaultTimeout(6000)
+    await login(buyer, 'customer')
+    await page.keyboard.press('Escape')
+  }
+  const order = buyer.locator('.active-order').filter({ hasText: id })
   const customer = modal(buyer)
   await click(order, 'Tinjau harga')
   assert.equal(await rupiah(customer.locator('.price-review strong').first()), 38000)
@@ -93,7 +97,7 @@ async function flow({ page, snap }, retry) {
   assert.equal(await rupiah(card.locator('.chip')), net)
   assert.equal(await rupiah(partner.locator('.net dd')), net)
   assert.equal(await card.count(), 1)
-  await click(buyer, 'Lihat detail RPH-1047')
+  await click(buyer, 'Lihat detail ' + id)
   assert.equal(await rupiah(customer.locator('.price-review strong').first()), retry ? 24000 : 38000)
   for (const d of [partner, customer]) {
     assert.match(await d.innerText(), /Diterima oleh Ratna Contoh/)
@@ -102,7 +106,7 @@ async function flow({ page, snap }, retry) {
   }
   const events = await partner.locator('.activity li').allInnerTexts()
   assert.deepEqual(events, await customer.locator('.activity li').allInnerTexts())
-  assert.equal(events.length, retry ? 11 : 9)
+  assert.equal(events.length, (retry ? 11 : 9) + Number(created))
   await evidence(snap, '-riwayat', page)
   await evidence(snap, '-pelanggan', buyer)
   return events.length + ' status sama, +' + weight + ' kg saat setrika selesai dan +Rp' + net.toLocaleString('id-ID') + ' setelah serah terima.'

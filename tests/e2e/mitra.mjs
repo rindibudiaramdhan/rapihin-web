@@ -3,6 +3,7 @@ import { dashboardTests } from './dashboard.mjs'
 import { orderFlowTests } from './order-flow.mjs'
 import { incomeTests } from './income.mjs'
 import { transferTests } from './transfers.mjs'
+import { journeyTests } from './journey.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -40,7 +41,7 @@ async function scenario(id, width, height, run) {
   if (!filter.test(id)) return
   const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: 'reduce' })
   // Keep the Friday scheduler out of tests that expect a fresh, unclaimed balance.
-  if (/^(PC-|SAL-|FIN-|DM-|AL-)/.test(id)) {
+  if (/^(PC-|SAL-|FIN-|DM-|AL-|E2E-)/.test(id)) {
     await context.clock.install({ time: new Date(id === 'PC-06' ? '2026-12-18T10:15:00+07:00' : '2026-12-13T11:00:00+07:00') })
   }
   context.setDefaultTimeout(6000)
@@ -90,7 +91,7 @@ async function scenario(id, width, height, run) {
     }
     record.status = 'Gagal'
     record.error = error.message.replaceAll(password, '[redacted]').split('\n')[0]
-    record.location = error.stack.split('\n').find(line => line.includes('mitra.mjs'))?.split('mitra.mjs').pop()
+    record.location = error.stack.match(/[\w-]+\.mjs:\d+:\d+/)?.[0]
     process.exitCode = 1
   } finally {
     console.log(id, record.status, record.error || record.actual, record.location || '')
@@ -532,6 +533,7 @@ async function cameraTest(n, width, height) {
 }
 
 try {
+  await journeyTests(scenario, { name, email, password })
   await dashboardTests(scenario, sizes)
   await transferTests(scenario)
   await incomeTests(scenario, sizes)
