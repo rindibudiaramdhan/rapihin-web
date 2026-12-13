@@ -1,6 +1,6 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
-Lihat [rencana dan hasil Tahap 9](testing/register-mitra/tahap-9.md) serta [arsip uji tampilan tombol login](testing/register-mitra/tombol-login.md).
+Lihat [hasil Tahap 9](testing/register-mitra/tahap-9.md), [galeri tampilan](testing/register-mitra/galeri-visual.md) dan [arsip uji tombol login](testing/register-mitra/tombol-login.md). Pratinjau PDF menampilkan halaman pertama di browser. Dokumen lengkap dapat dibuka melalui tautan di bawahnya.
 
 ## Cara mencoba kedua hasil pendaftaran
 

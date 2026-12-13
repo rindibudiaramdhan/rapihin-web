@@ -1,6 +1,7 @@
 <script setup>
 import { Camera, CloudUpload, FileCheck2 } from '@lucide/vue'
 import { ref, watch } from 'vue'
+import PdfPreview from './PdfPreview.vue'
 
 defineProps({ id: String, label: String, camera: Boolean })
 const file = defineModel()
@@ -65,7 +66,7 @@ function imageError() {
     </div>
     <div v-if="preview" class="file-preview">
       <template v-if="isPdf">
-        <object :data="preview" type="application/pdf" :aria-label="'Pratinjau ' + label" />
+        <PdfPreview :key="preview" :file="file" />
         <a :href="preview" target="_blank" rel="noopener">Buka pratinjau PDF di tab baru</a>
       </template>
       <img v-else :key="preview" :src="preview" :alt="'Pratinjau ' + label" @error="imageError" />
@@ -81,7 +82,7 @@ function imageError() {
 
 <style scoped>
 .file-preview { margin-top: 12px; text-align: center; }
-.file-preview img, .file-preview object {
+.file-preview img {
   display: block;
   width: 100%;
   height: 200px;
@@ -89,5 +90,4 @@ function imageError() {
   background: var(--field);
   border-radius: var(--radius-control);
 }
-.file-preview object { height: 280px; }
 </style>
