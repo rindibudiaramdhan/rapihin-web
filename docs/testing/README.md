@@ -6,7 +6,7 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 | Perubahan | Status | Cakupan dan bukti |
 | --- | --- | --- |
-| [Kamera selfie](register-mitra/kamera.md) | Belum diuji | Pengambilan langsung, izin, unggah alternatif dan regresi |
+| [Kamera selfie](register-mitra/kamera.md) | 7 lulus | Kamera virtual, izin, unggah alternatif, regresi dan build. [Bukti visual](register-mitra/kamera.md#bukti-visual) |
 | [Register Mitra · Tahap 9](register-mitra/tahap-9.md) | 52 lulus, 2 terhambat | [32 tampilan](register-mitra/galeri-visual.md), [alur dan HR](register-mitra/galeri-fungsi.md), [build](register-mitra/bukti/tahap-9/TC-22.txt). Menunggu ponsel fisik. |
 | [Tombol kembali ke login](register-mitra/tombol-login.md) | Lulus uji ulang | Arsip 4 screenshot dari pengujian sebelumnya |
 

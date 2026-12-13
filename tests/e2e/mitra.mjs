@@ -8,7 +8,11 @@ import { join } from 'node:path'
 const dir = process.env.QA_DIR || join('test-results', 'mitra-' + Date.now())
 mkdirSync(dir, { recursive: true })
 const baseURL = process.env.QA_URL || 'http://localhost:5173'
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+const browser = await chromium.launch({
+  channel: process.env.CHROMIUM_PATH ? undefined : 'chromium',
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ['--use-fake-device-for-media-stream'],
+})
 const source = await browser.newPage({ viewport: { width: 360, height: 180 } })
 await source.setContent('<body style="background:#d5fbef;color:#006b61;display:grid;place-items:center;font:24px sans-serif">RAPIH.IN · CONTOH</body>')
 const png = { name: 'contoh.png', mimeType: 'image/png', buffer: await source.screenshot() }
@@ -71,6 +75,11 @@ async function scenario(id, width, height, run) {
     assert.deepEqual(errors, [])
     record.status = 'Lulus'
   } catch (error) {
+    if (id.startsWith('CAM-')) {
+      record.dialog = await page.locator('.selfie-camera').allInnerTexts()
+      record.mediaError = await page.evaluate(() => window.mediaError)
+      await snap('-diagnosis')
+    }
     record.status = 'Gagal'
     record.error = error.message.replaceAll(password, '[redacted]').split('\n')[0]
     record.location = error.stack.split('\n').find(line => line.includes('mitra.mjs'))?.split('mitra.mjs').pop()
@@ -391,7 +400,117 @@ async function functional(n) {
   })
 }
 
+async function cameraTest(n, width, height) {
+  return scenario('CAM-0' + n, width, height, async ({ page, context, snap, account, submit }) => {
+    const trigger = page.getByRole('button', { name: 'Ambil Foto', exact: true })
+    const modal = page.locator('dialog.selfie-camera')
+    const click = text => modal.getByRole('button', { name: text }).click()
+    let choosers = 0
+    page.on('filechooser', () => choosers++)
+    if (n === 5) {
+      await page.setInputFiles('#selfie', pdf)
+      await page.waitForSelector('#selfie-info [role=alert]')
+      assert.match(await page.innerText('#selfie-info'), /JPG atau PNG/)
+      await snap('-pdf', page.locator('.selfie-box'))
+      await account()
+      await snap('-valid', page.locator('.reg-form section').last())
+      await submit()
+      await page.waitForSelector('#vehicle')
+      return 'PDF selfie ditolak, PDF identitas dan PNG diterima.'
+    }
+    if (n === 2) await page.setInputFiles('#selfie', png)
+    await context.grantPermissions(n === 3 ? [] : ['camera'])
+    await page.evaluate(mode => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      window.cameraTracks = []
+      navigator.mediaDevices.getUserMedia = async constraints => {
+        window.cameraOptions = constraints
+        if (mode === 4) throw new DOMException('No camera', 'NotFoundError')
+        if (mode === 6) await new Promise(resolve => { window.allowCamera = resolve })
+        const media = await original(constraints).catch(error => {
+          window.mediaError = error.name + ' ' + error.message
+          throw error
+        })
+        window.cameraTracks.push(...media.getTracks())
+        return media
+      }
+    }, n)
+    const stopped = count => page.waitForFunction(expected =>
+      window.cameraTracks.length === expected && window.cameraTracks.every(track => track.readyState === 'ended'), count)
+    await trigger.click()
+    await modal.waitFor()
+    assert.equal(choosers, 0)
+    if (n === 6) {
+      await snap('-izin', modal)
+      await click('Tutup kamera')
+      await page.evaluate(() => window.allowCamera())
+      await stopped(1)
+      assert.equal(await modal.count(), 0)
+      return 'Dialog tertutup dan track yang datang terlambat berstatus ended.'
+    }
+    if (n === 3 || n === 4) {
+      const text = await modal.locator('[role=alert]').innerText()
+      assert(text.includes(n === 3 ? 'ditolak' : 'tidak ditemukan'))
+      assert.equal(choosers, 0)
+      await snap('-pesan', modal)
+      if (n === 4) return 'Kamera tidak ditemukan, 0 pemilih berkas.'
+      const chooser = page.waitForEvent('filechooser')
+      await click('Unggah Foto')
+      await (await chooser).setFiles(png)
+      await page.waitForSelector('.file-preview img')
+      assert.equal(choosers, 1)
+      await snap('-alternatif', page.locator('.reg-form section').last())
+      return 'Izin ditolak, pemilih hanya muncul setelah Unggah Foto ditekan.'
+    }
+    const video = modal.locator('video')
+    await video.waitFor()
+    const { audio, video: options } = await page.evaluate(() => window.cameraOptions)
+    assert.equal(audio, false)
+    assert.equal(options.facingMode.ideal, 'user')
+    assert.equal(await video.evaluate(el => el.srcObject.getAudioTracks().length), 0)
+    assert(await video.evaluate(el => el.videoWidth > 0))
+    assert(await modal.evaluate(el => el.scrollWidth <= el.clientWidth))
+    await snap('-kamera', modal)
+    if (n === 2) {
+      await page.keyboard.press('Escape')
+      await stopped(1)
+      await modal.waitFor({ state: 'detached' })
+      assert(await trigger.evaluate(el => el === document.activeElement))
+      assert.match(await page.innerText('#selfie-info'), /contoh.png/)
+      await snap('-batal', page.locator('.reg-form section').last())
+      return 'Escape menutup kamera, track ended, foto lama dan fokus kembali.'
+    }
+    await click('Potret')
+    await stopped(1)
+    await snap('-tinjau', modal)
+    await click('Ambil Ulang')
+    await video.waitFor()
+    await click('Potret')
+    await stopped(2)
+    await click('Gunakan Foto')
+    await page.waitForFunction(() => document.querySelector('.file-preview img')?.naturalWidth > 0)
+    assert.match(await page.innerText('#selfie-info'), /selfie.jpg/)
+    assert(await page.evaluate(async () => {
+      const blob = await (await fetch(document.querySelector('.file-preview img').src)).blob()
+      return blob.type === 'image/jpeg' && blob.size > 0 && blob.size <= 5 * 1024 * 1024
+    }))
+    assert.equal(choosers, 0)
+    await snap('-foto', page.locator('.reg-form section').last())
+    for (const [key, value] of Object.entries({ name, email, phone, password })) await page.fill('#' + key, value)
+    await page.setInputFiles('#identity', png)
+    await page.waitForSelector('#identity-info span')
+    await page.waitForFunction(() => document.querySelectorAll('.file-preview img').length === 2)
+    await submit()
+    await page.waitForSelector('#vehicle')
+    await page.click('.reg-back')
+    assert.match(await page.innerText('#selfie-info'), /selfie.jpg/)
+    return '2 potret, 2 track ended, 0 audio, 0 pemilih berkas. JPEG tampil.'
+  })
+}
+
 try {
+  const cameraSizes = [[375,667], [1280,800], [320,568], [390,844], [375,667], [375,667]]
+  for (const [i, size] of cameraSizes.entries()) await cameraTest(i + 1, ...size)
   for (const [w,h] of sizes) {
     for (const screen of 'ABCD') await visual(screen,w,h)
   }
@@ -408,7 +527,7 @@ try {
     return 'Rotasi viewport mempertahankan alamat dan tombol dapat dijangkau.'
   })
   await scenario('SIM-21', 320, 568, async ({ page, snap }) => {
-    assert.equal(await page.getAttribute('[capture]', 'capture'), 'user')
+    assert.equal(await page.getAttribute('#selfie', 'accept'), 'image/jpeg,image/png')
     await page.setInputFiles('#selfie', [])
     await page.setInputFiles('#selfie', { ...png, name: 'contoh'.repeat(24) + '.png' })
     await page.waitForSelector('.file-preview img')

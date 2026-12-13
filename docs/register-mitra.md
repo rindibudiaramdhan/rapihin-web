@@ -2,6 +2,10 @@
 
 Lihat [hasil Tahap 9](testing/register-mitra/tahap-9.md), [galeri tampilan](testing/register-mitra/galeri-visual.md) dan [arsip uji tombol login](testing/register-mitra/tombol-login.md). Pratinjau PDF menampilkan halaman pertama di browser. Dokumen lengkap dapat dibuka melalui tautan di bawahnya.
 
+## Mengambil selfie
+
+Gunakan HTTPS atau localhost. Pada langkah pertama, tekan **Ambil Foto** dan izinkan akses kamera bila diminta. Browser akan mengutamakan kamera depan. Tekan **Potret**, lalu **Gunakan Foto** atau **Ambil Ulang**. Kamera berhenti setelah pemotretan atau ketika dialog ditutup. **Unggah Foto** membuka pemilih berkas secara terpisah. Gunakan gambar contoh untuk demo. [Lihat pengujian kamera](testing/register-mitra/kamera.md).
+
 ## Cara mencoba kedua hasil pendaftaran
 
 1. Buka [formulir dua langkah](http://localhost:5173/mitra/register). Gunakan data fiktif dan berkas contoh. Pilih area demo Cilandak, Jakarta Selatan.
@@ -48,7 +52,7 @@ Kedua formulir memiliki indikator langkah, label gratis biaya pendaftaran, panel
 - [ ] Tambahkan rute publik usulan `/mitra/register` di [router](../src/main.js). Sesuaikan pemeriksaan sesi dan judul halaman. Arahkan **Daftar Mitra** dari [formulir login](../src/design/LoginForm.vue) ke rute itu. Pertahankan alur Customer. Tautan **Masuk di sini** kembali ke `/mitra/login`.
 - [ ] Simpan satu draf dalam memori halaman. Gunakan keadaan langkah 1, langkah 2, mengirim, berhasil, dan gagal. Posisi kembali dari langkah 2 disarankan melalui tombol **Kembali** atau indikator 1 agar isian tetap tersedia. Kontrol ini tambahan di luar SVG.
 - [ ] Validasi kolom wajib saat melanjutkan. Tampilkan pesan di bawah kolom dan pindahkan fokus ke kesalahan pertama. Terima nomor dengan spasi atau tanda hubung seperti contoh, lalu normalkan agar +62 tidak ganda. Tampilkan galat email terdaftar di langkah 1.
-- [ ] Untuk identitas, sediakan pemilih KTP, SIM, atau paspor melalui unggahan berkas. Untuk selfie, sediakan kamera bila tersedia dan pemilih berkas. Tampilkan nama berkas, opsi ganti atau hapus, serta galat format dan ukuran. SVG mencantumkan JPG, PNG, PDF maksimal 5 MB per berkas di kedua tempat. Konfirmasi apakah PDF sesuai untuk selfie.
+- [x] Identitas menerima JPG, PNG, atau PDF. Selfie menggunakan kamera langsung atau unggahan JPG dan PNG. Batas masing-masing 5 MB.
 - [ ] Buat kapasitas sebagai satu grup pilihan kurang dari 30, 30–70, atau lebih dari 70 kg/hari. SVG menyorot 30–70 dan tidak menandai kapasitas sebagai wajib. Gunakan nilai contoh itu untuk mockup. Tampilkan tanda kosong di ringkasan bila pengguna melewatkannya. Wajibkan persetujuan sebelum mengirim dan pastikan membuka syarat tidak menghapus draf.
 - [ ] Simulasikan pengiriman dengan pilihan skenario di lingkungan demo. Kunci tombol selama proses. Pada kegagalan, **Periksa & Edit** membuka draf dan **Coba Kirim Ulang** mengirim data terakhir. Buat akun demo hanya sekali setelah sukses. Jangan tampilkan kata sandi, identitas, atau selfie di ringkasan.
 - [x] Hubungkan akun demo di [auth.js](../src/auth.js) dan profil kerja contoh di [applicants.js](../src/applicants.js). Simulasikan kontak CS dan notifikasi.

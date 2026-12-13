@@ -55,6 +55,7 @@ async function openCamera() {
     if (stream === media) stage.value = 'live'
   } catch (error) {
     const reasons = {
+      NotSupportedError: 'Browser ini tidak mendukung akses kamera. Gunakan browser lain atau unggah foto.',
       NotAllowedError: 'Akses kamera ditolak. Izinkan kamera di pengaturan situs, lalu coba lagi.',
       NotFoundError: 'Kamera tidak ditemukan. Hubungkan kamera atau unggah foto.',
       NotReadableError: 'Kamera tidak dapat digunakan. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.',
