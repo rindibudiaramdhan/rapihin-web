@@ -129,6 +129,9 @@ dd { margin-top: 4px; font-weight: 600; white-space: pre-line; }
 .registration .notice { margin-top: 16px; padding: 14px; color: #064970; background: #eaf5ff; font-size: var(--caption); border-radius: 8px; }
 .registration .result-actions .button { min-height: 52px; margin: 0; text-align: center; }
 .result-actions a.button { padding: 12px 16px; text-decoration: none; }
+@media (max-width: 359px) {
+  .registration .result-actions a.button { font-size: var(--label); }
+}
 .registration .result-actions .edit { background: #e1e6ee; color: var(--ink); }
 .registration .result-actions .edit:hover { background: #ced8e4; }
 .failed .primary { grid-column: 1 / -1; }
