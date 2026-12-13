@@ -1,9 +1,10 @@
 <script setup>
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { BadgeCheck, X } from '@lucide/vue'
 import RegisterAccount from './RegisterAccount.vue'
 import RegisterAdditional from './RegisterAdditional.vue'
 import RegisterBenefits from './RegisterBenefits.vue'
+import RegisterResult from './RegisterResult.vue'
 import './register.css'
 
 const step = ref(1)
@@ -11,10 +12,38 @@ const progress = ref(null)
 const account = reactive({ name: '', phone: '', email: '', password: '', identity: null, selfie: null })
 const additional = reactive({ vehicle: '', area: '', address: '', capacity: '30–70 kg/hari', experience: '', accepted: false })
 
-async function goTo(number) {
-  step.value = number
+const busy = ref(false)
+const failOnce = ref(false)
+const summary = ref(null)
+let timer
+
+function submit() {
+  if (busy.value) return
+  busy.value = true
+  timer = setTimeout(() => {
+    const failed = failOnce.value
+    failOnce.value = false
+    busy.value = false
+    summary.value = {
+      'Nama Mitra': account.name.trim(),
+      'Nomor WhatsApp': '+62 ' + account.phone.replace(/[\s()-]/g, '').replace(/^(\+?62|0)/, ''),
+      'Email Mitra': account.email.trim(),
+      'Kapasitas per hari': additional.capacity,
+      'Alamat Mitra': additional.address.trim(),
+    }
+    if (!failed) {
+      account.password = ''
+      account.identity = account.selfie = null
+    }
+    goTo(failed ? 'failed' : 'success')
+  }, 650)
+}
+onUnmounted(() => clearTimeout(timer))
+
+async function goTo(destination) {
+  step.value = destination
   await nextTick()
-  progress.value.focus({ preventScroll: true })
+  progress.value?.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
 
@@ -24,7 +53,6 @@ const messages = {
   help: ['Bantuan pendaftaran', 'Gunakan nomor WhatsApp aktif dan berkas contoh maksimal 5 MB. Dalam demo ini, layanan WhatsApp belum terhubung dan tidak ada pesan yang dikirim.'],
   privacy: ['Syarat & kebijakan demo', 'Gunakan data fiktif dan berkas contoh. Formulir ini tidak mengirim data ke server. Isian hilang saat Anda meninggalkan atau memuat ulang halaman.'],
   terms: ['Syarat kemitraan · Demo', 'Mitra menjaga kebersihan pakaian, mengikuti petunjuk perawatan, dan menyelesaikan pesanan sesuai jadwal. Persetujuan ini hanya untuk simulasi.'],
-  ready: ['Data pendaftaran lengkap', 'Kedua langkah sudah lengkap. Dalam demo ini, data belum dikirim dan akun belum dibuat.'],
 }
 function show(key) {
   info.value = key
@@ -35,7 +63,9 @@ onMounted(() => window.scrollTo(0, 0))
 
 <template>
   <div class="registration">
-    <main>
+    <RegisterResult v-if="step === 'success' || step === 'failed'" :key="step" :failed="step === 'failed'"
+      :summary="summary" :busy="busy" @edit="goTo(1)" @retry="submit" @help="show('help')" />
+    <main v-else>
       <header>
         <div class="reg-progress">
           <span aria-hidden="true" :class="{ active: step === 1 }">1</span><i></i>
@@ -52,7 +82,8 @@ onMounted(() => window.scrollTo(0, 0))
           <h1>Daftar Jadi Mitra Rapih.in</h1>
           <p>Bergabunglah dengan jaringan jasa setrika profesional dan dapatkan pesanan pelanggan setiap hari.</p>
           <RegisterAccount v-if="step === 1" :data="account" @complete="goTo(2)" />
-          <RegisterAdditional v-else :data="additional" @back="goTo(1)" @terms="show('terms')" @complete="show('ready')" />
+          <RegisterAdditional v-else v-model:fail-once="failOnce" :busy="busy" :data="additional"
+            @back="goTo(1)" @terms="show('terms')" @complete="submit" />
           <div class="reg-login">Sudah terdaftar sebagai Mitra? <RouterLink to="/mitra/login">Masuk di sini</RouterLink></div>
         </div>
         <RegisterBenefits @help="show('help')" />

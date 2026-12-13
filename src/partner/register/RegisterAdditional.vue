@@ -3,7 +3,8 @@ import { nextTick, reactive, ref } from 'vue'
 import { ArrowLeft, ArrowRight, MapPin } from '@lucide/vue'
 import { serviceArea } from '../../orders'
 
-const { data } = defineProps({ data: { type: Object, required: true } })
+const { data, busy } = defineProps({ data: { type: Object, required: true }, busy: Boolean })
+const failOnce = defineModel('failOnce', { type: Boolean })
 const emit = defineEmits(['back', 'terms', 'complete'])
 const form = ref(null)
 const errors = reactive({})
@@ -28,7 +29,7 @@ async function validate() {
 
 <template>
   <form ref="form" class="reg-additional" novalidate @submit.prevent="validate">
-    <section>
+    <section :inert="busy">
       <h2><span>03</span> Informasi Tambahan Mitra</h2>
       <div class="reg-contact">
         <div v-for="{ id, label, placeholder, choices } in options" :key="id" class="reg-field">
@@ -83,8 +84,14 @@ async function validate() {
         <p v-if="errors.accepted" id="accepted-error" role="alert">{{ errors.accepted }}</p>
       </div>
     </section>
-    <button class="button primary" type="submit">Daftar &amp; Lanjutkan Verifikasi <ArrowRight :size="18" /></button>
-    <button type="button" class="reg-back" @click="emit('back')"><ArrowLeft :size="18" /> Kembali</button>
+    <button class="button primary" type="submit" :disabled="busy" aria-live="polite">
+      {{ busy ? 'Mengirim…' : 'Daftar & Lanjutkan Verifikasi' }} <ArrowRight v-if="!busy" :size="18" />
+    </button>
+    <button type="button" class="reg-back" :disabled="busy" @click="emit('back')"><ArrowLeft :size="18" /> Kembali</button>
+    <label class="demo-failure">
+      <input type="checkbox" v-model="failOnce" :disabled="busy" />
+      Demo · Simulasikan satu kali gagal kirim
+    </label>
   </form>
 </template>
 
@@ -126,6 +133,8 @@ legend, .capacity-options { font-size: var(--label); font-weight: 650; padding: 
 .reg-consent input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--role-strong); }
 .reg-consent label, .reg-consent input { cursor: pointer; }
 .reg-back { width: 100%; margin-top: 8px; }
+.demo-failure { display: flex; align-items: center; justify-content: center; min-height: 44px; gap: 8px; font-size: var(--caption); color: var(--muted); cursor: pointer; }
+.demo-failure input { accent-color: var(--role-strong); width: 18px; height: 18px; flex: none; }
 @media (min-width: 768px) {
   .capacity-options { grid-template-columns: repeat(3, 1fr); }
   .reg-additional .reg-contact { align-items: stretch; row-gap: 0; }

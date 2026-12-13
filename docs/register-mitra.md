@@ -1,6 +1,13 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
-**Sudah tersedia** — [Formulir dua langkah](http://localhost:5173/mitra/register) mencakup data akun, berkas contoh, dan informasi tambahan. Pilih area demo Cilandak, Jakarta Selatan. Tombol **Kembali** mempertahankan isian dan berkas selama halaman tetap terbuka. **Daftar & Lanjutkan Verifikasi** memeriksa data dan menampilkan dialog demo. Pengiriman dan layar hasil masih dalam rencana.
+## Cara mencoba kedua hasil pendaftaran
+
+1. Buka [formulir dua langkah](http://localhost:5173/mitra/register). Gunakan data fiktif dan berkas contoh. Pilih area demo Cilandak, Jakarta Selatan.
+2. Tekan **Daftar & Lanjutkan Verifikasi** untuk melihat status menunggu verifikasi dan ringkasan. Pilih **Kembali ke Halaman Login** untuk keluar dari simulasi.
+3. Untuk mencoba skenario gagal, centang **Simulasikan satu kali gagal kirim** di bawah tombol Kembali pada langkah kedua sebelum mengirim.
+4. Di layar gagal, pilih **Periksa & Edit Data Pendaftaran** untuk mengubah draf atau **Coba Kirim Ulang** untuk langsung mencoba lagi. Simulasi gagal hanya berlaku sekali. Draf termasuk berkas tetap tersedia hingga berhasil atau meninggalkan halaman.
+
+Demo ini belum membuat akun, mengirim berkas, menghubungi CS, atau menambahkan pendaftar ke antrean HR.
 
 Targetnya adalah calon Mitra bisa mengisi data, memperbaiki kesalahan, mengirim pendaftaran, dan memahami kapan akun bisa dipakai. Gunakan data dan berkas contoh selama pengujian.
 
