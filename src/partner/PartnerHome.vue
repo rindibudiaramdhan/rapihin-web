@@ -11,6 +11,7 @@ import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import PartnerDashboard from './PartnerDashboard.vue'
+import PartnerIncome from './PartnerIncome.vue'
 import { formatDate, isoDay, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
 import { roles } from '../roles'
 import { useOrders } from '../useOrders'
@@ -234,20 +235,21 @@ async function logout() {
         </form>
         <form v-else-if="dialogMode === 'handover'" class="partner-form" @submit.prevent="saveHandover">
           <label>Catatan penerima<textarea v-model.trim="handover" rows="2" maxlength="180" required placeholder="Contoh: Diterima langsung oleh customer"></textarea></label>
-          <p class="partner-form-note">Pastikan pakaian sudah diterima. Pesanan akan masuk ke riwayat dan pendapatan simulasi bertambah {{ money(earnings(selected.total)) }}.</p>
+          <PartnerIncome :order="selected" />
+          <p class="partner-form-note">Pastikan pakaian sudah diterima. Pendapatan dicatat setelah Anda menyelesaikan tugas.</p>
           <button class="button primary" :disabled="!handover.trim()">Selesaikan tugas</button>
         </form>
         <dl v-else class="task-details">
           <div v-if="selected.status === 'requested'"><dt>Area jemput</dt><dd>{{ selected.area || serviceArea }}</dd></div>
           <div v-else><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selected.address }}</dd></div>
-          <div><dt><Clock3 :size="16" aria-hidden="true" /> Penjemputan</dt><dd>{{ formatDate(selected.day) }} · {{ selected.slot }} WIB</dd></div>
+          <div><dt><Clock3 :size="16" aria-hidden="true" /> Jadwal jemput</dt><dd>{{ formatDate(selected.day) }} · {{ selected.slot }} WIB</dd></div>
           <div><dt>Parfum</dt><dd>{{ selected.perfume }}</dd></div>
-          <div v-if="selected.status === 'requested'"><dt>Estimasi pendapatan</dt><dd>{{ money(earnings(selected.estimate)) }}</dd></div>
+          <div v-if="selected.status === 'requested'"><dt>Estimasi bersih Mitra</dt><dd>{{ money(earnings(selected.estimate)) }}</dd></div>
           <div v-if="selected.status === 'delivered'"><dt>Tanggal serah terima</dt><dd>{{ formatDate(deliveryDay(selected)) }}</dd></div>
           <div v-if="selected.handover"><dt>Catatan penerima</dt><dd>{{ selected.handover }}</dd></div>
-          <div v-if="selected.status === 'delivered'"><dt>Pendapatan</dt><dd>{{ money(earnings(selected.total)) }}</dd></div>
         </dl>
-        <OrderPrice v-if="dialogMode === 'detail'" :order="selected" :weight="selected.actual" :total="selected.total" />
+        <PartnerIncome v-if="dialogMode === 'detail' && selected.status === 'delivered'" :order="selected" />
+        <OrderPrice v-else-if="dialogMode === 'detail'" :order="selected" :weight="selected.actual" :total="selected.total" />
         <template v-if="dialogMode === 'detail' && tasks[selected.status]">
           <OrderProgress :current="orderStates[selected.status].progress" />
           <strong>{{ tasks[selected.status].label }}</strong>

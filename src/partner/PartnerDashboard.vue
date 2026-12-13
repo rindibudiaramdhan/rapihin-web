@@ -49,7 +49,7 @@ const groups = computed(() => [
     orders: [...props.active].sort((a, b) => priority(b) - priority(a)),
     hint: 'Perbarui status agar pelanggan bisa mengikuti prosesnya.', empty: 'Belum ada pesanan berjalan.' },
   { key: 'history', title: 'Riwayat Pesanan', orders: props.completed,
-    hint: 'Pendapatan Mitra setelah serah terima.', empty: 'Belum ada pesanan selesai.' },
+    hint: 'Pendapatan bersih Mitra setelah serah terima.', empty: 'Belum ada pesanan selesai.' },
 ])
 const panel = ref(null)
 function priority(order) {
@@ -89,7 +89,7 @@ function show(title) {
       <div class="partner-grid" :class="{ idle: !active.length }">
         <section class="income">
           <div class="row">
-            <div>Pendapatan Hari Ini<strong>{{ money(income) }}</strong></div>
+            <div>Pendapatan Bersih Hari Ini<strong>{{ money(income) }}</strong></div>
             <p><CalendarCheck :size="17" /> Jadwal simulasi<br>Jumat · 10–16 WIB</p>
             <Banknote class="tile" :size="48" />
           </div>

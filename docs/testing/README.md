@@ -6,6 +6,7 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 | Perubahan | Status | Cakupan dan bukti |
 | --- | --- | --- |
+| [Pendapatan Mitra · Tahap 6A](dashboard-mitra/tahap-6a.md) | 13 lulus | [Rincian 8 ukuran layar](dashboard-mitra/tahap-6a.md#bukti-visual), komisi, saldo, alur dua tab dan build |
 | [Alur pesanan · Tahap 5](dashboard-mitra/tahap-5.md) | 6 lulus | [Bukti dua tab](dashboard-mitra/tahap-5.md#bukti-visual), timbang ulang, pembayaran gagal, serah terima dan build |
 | [Dashboard Mitra](dashboard-mitra/tahap-4.md) | 14 lulus | [8 ukuran layar](dashboard-mitra/tahap-4.md#bukti-visual), status lintas tab, simulasi saldo, pelatihan dan build |
 | [Persyaratan pendaftaran](register-mitra/persyaratan.md) | 23 lulus | [Kedua langkah pada 8 ukuran](register-mitra/persyaratan.md#bukti-visual), KTP, kendaraan dan rekening |

@@ -8,7 +8,7 @@ Profil browser baru menampilkan tiga tawaran, lima tugas berjalan dan tiga pesan
 
 Lihat [konfirmasi bisnis](konfirmasi-bisnis-mitra.md). Jam pada tawaran adalah slot jemput WIB (M-24). Alamat lengkap dan foto tersedia setelah penerimaan (M-23). Lihat Semua muncul jika daftar melebihi tiga item. Grafik menjumlahkan berat aktual berdasarkan hari selesai setrika, termasuk hari ini dan hari bernilai nol (M-26). Data lama tanpa tanggal selesai setrika tidak dihitung. Pendapatan hari ini mengikuti serah terima (M-09, M-25).
 
-Tombol Cairkan Dana menampilkan jadwal Jumat dari draf S&K tanpa melakukan transfer (M-10). Tombol WhatsApp membuka penjelasan demo (M-34). Pembagian pendapatan lama belum diselaraskan dengan komisi draf 12% karena dasar perhitungannya masih menunggu konfirmasi (M-06).
+Tombol Cairkan Dana menampilkan jadwal Jumat dari draf S&K tanpa melakukan transfer (M-10). Tombol WhatsApp membuka penjelasan demo (M-34).
 
 | Bagian | Fungsi |
 |---|---|
@@ -36,4 +36,18 @@ Aturan demo sementara M-05, M-07 dan M-08 menggunakan 0,5–30 kg dengan satu an
 - `/mitra?calon=dian` membuka calon mitra demo yang sudah berada di tahap training.
 - `/mitra?demo=verifikasi`, `/mitra?demo=revisi`, dan `/mitra?demo=training` membuka skenario tampilan terpisah untuk presentasi.
 
-Pendapatan simulasi dihitung sebagai 70% dari biaya setrika di luar ongkos antar-jemput. Saldo merupakan ringkasan demo dan belum bisa dicairkan. Tawaran operasional menggunakan satu akun Mitra demo.
+## Tahap 6A · Rincian pendapatan
+
+Buka **Riwayat Pesanan → Detail Pesanan** pada RPH-1042. Rincian yang sama tersedia sebagai pratinjau ketika Mitra mencatat serah terima. Pada tawaran, angka bersih masih berupa estimasi. [Laporan dan screenshot](testing/dashboard-mitra/tahap-6a.md)
+
+| Komponen | Contoh RPH-1042 |
+| --- | ---: |
+| Jasa setrika 4 kg × Rp7.000 | Rp28.000 |
+| Antar-jemput | Rp10.000 |
+| Total bayar pelanggan | Rp38.000 |
+| Komisi 12% dari jasa setrika | Rp3.360 |
+| Pendapatan bersih Mitra | Rp24.640 |
+
+Sesuai draf S&K bagian 4, simulasi memotong komisi 12%. Sambil menunggu keputusan M-06, dasar komisi hanya jasa setrika dan potongan dibulatkan ke rupiah terdekat per pesanan. Ongkir tetap masuk tagihan pelanggan. Demo belum memodelkan voucher atau potongan lain. Pendapatan dihitung ulang dari total yang tercatat, termasuk pada riwayat demo lama. Laporan tahap 4 dan 5 mencatat angka versi sebelumnya.
+
+Setelah serah terima (M-09), pendapatan bersih masuk ke angka hari ini berdasarkan WIB dan ke saldo simulasi bersama. Pada profil baru, tiga pesanan selesai menghasilkan saldo Rp60.720. Pemisahan saldo menurut status pencairan, riwayat transfer dan pemrosesan otomatis direncanakan untuk 6B dan 6C.

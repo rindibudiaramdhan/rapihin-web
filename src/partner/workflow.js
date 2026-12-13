@@ -1,4 +1,4 @@
-import { deliveryFee } from '../orders'
+import { deliveryFee } from '../orders.js'
 
 export const tasks = {
   accepted: { label: 'Siap dijemput', action: 'Mulai penjemputan', next: 'pickup', detail: 'Cek jadwal dan alamat sebelum berangkat.' },
@@ -24,6 +24,15 @@ export const trainingTopics = [
   'Catat penerima saat mengembalikan pakaian.',
 ]
 
+// M-06: provisional demo basis. Round the commission once per order.
+export const commissionPercent = 12
+
+export function incomeBreakdown(total) {
+  const service = Math.max(0, total - deliveryFee)
+  const commission = Math.round(service * commissionPercent / 100)
+  return { service, commission, net: service - commission }
+}
+
 export function earnings(total) {
-  return Math.round(Math.max(0, total - deliveryFee) * 0.7)
+  return incomeBreakdown(total).net
 }

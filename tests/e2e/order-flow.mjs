@@ -26,6 +26,9 @@ async function flow({ page, snap }, retry) {
   const income = page.locator('.income strong').first()
   const kg = page.locator('.bars div:last-child strong')
   const start = await rupiah(income)
+  const balance = page.locator('.income strong').last()
+  const previousBalance = await rupiah(balance)
+  const net = retry ? 12320 : 24640
   const initialKg = Number(await kg.innerText())
   const partner = modal(page)
   await click(card, 'Terima Pesanan')
@@ -80,12 +83,18 @@ async function flow({ page, snap }, retry) {
   assert(await partner.getByText('Selesaikan tugas').isDisabled())
   await partner.locator('textarea').fill('Diterima oleh Ratna Contoh')
   assert.equal(await rupiah(income), start)
+  assert.equal(await rupiah(balance), previousBalance)
+  assert.equal(await rupiah(partner.locator('.net dd')), net)
   await evidence(snap, '-antar', page)
   await click(partner, 'Selesaikan tugas')
   await click(card, 'Detail Pesanan')
-  assert.equal(await rupiah(income), start + weight * 4900)
+  assert.equal(await rupiah(income), start + net)
+  assert.equal(await rupiah(balance), previousBalance + net)
+  assert.equal(await rupiah(card.locator('.chip')), net)
+  assert.equal(await rupiah(partner.locator('.net dd')), net)
   assert.equal(await card.count(), 1)
   await click(buyer, 'Lihat detail RPH-1047')
+  assert.equal(await rupiah(customer.locator('.price-review strong').first()), retry ? 24000 : 38000)
   for (const d of [partner, customer]) {
     assert.match(await d.innerText(), /Diterima oleh Ratna Contoh/)
     await d.locator('.activity summary').click()
@@ -96,7 +105,7 @@ async function flow({ page, snap }, retry) {
   assert.equal(events.length, retry ? 11 : 9)
   await evidence(snap, '-riwayat', page)
   await evidence(snap, '-pelanggan', buyer)
-  return events.length + ' status sama, +' + weight + ' kg saat setrika selesai dan +Rp' + weight * 4900 + ' setelah serah terima.'
+  return events.length + ' status sama, +' + weight + ' kg saat setrika selesai dan +Rp' + net.toLocaleString('id-ID') + ' setelah serah terima.'
 }
 
 export async function orderFlowTests(scenario) {

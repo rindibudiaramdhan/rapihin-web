@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core'
 import { dashboardTests } from './dashboard.mjs'
 import { orderFlowTests } from './order-flow.mjs'
+import { incomeTests } from './income.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -527,6 +528,7 @@ async function cameraTest(n, width, height) {
 
 try {
   await dashboardTests(scenario, sizes)
+  await incomeTests(scenario, sizes)
   await orderFlowTests(scenario)
   await scenario('SY-01', 375, 667, async ({ page, snap }) => {
     const info = page.locator('.requirements')
