@@ -1,14 +1,16 @@
 <script setup>
 import {
-  CalendarDays, Check, CircleHelp, ClipboardList, Clock3, GraduationCap, Inbox,
-  LogOut, MapPin, PackageCheck, Scale, Wallet, X,
+  Check, CircleHelp, Clock3, GraduationCap, LogOut, MapPin, X,
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApplicants } from '../applicants'
 import { activeApplicant, signOut } from '../auth'
 import BrandMark from '../BrandMark.vue'
+import OrderPrice from '../OrderPrice.vue'
+import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
+import PartnerDashboard from './PartnerDashboard.vue'
 import { formatDate, isoDay, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
 import { roles } from '../roles'
 import { useOrders } from '../useOrders'
@@ -29,6 +31,9 @@ const selected = computed(() => orders.value.find((order) => order.id === select
 const initialStatus = ref('')
 const dialogMode = ref('')
 const actualWeight = ref(0)
+const trackedId = ref('')
+const validWeight = computed(() => Number.isFinite(actualWeight.value) && actualWeight.value >= 0.5 &&
+  actualWeight.value <= 30 && Number.isInteger(actualWeight.value * 10))
 const handover = ref('')
 const experience = ref('')
 const checkedTopics = ref([])
@@ -49,12 +54,8 @@ const applicant = computed(() => ({
 })[applicantState.value])
 const offers = computed(() => available.value ? orders.value.filter((order) => order.status === 'requested' && !order.declined) : [])
 const activeOrders = computed(() => orders.value.filter((order) => Object.hasOwn(tasks, order.status)))
-const completed = computed(() => orders.value.filter((order) => order.status === 'delivered').sort((a, b) => deliveryDay(b).localeCompare(deliveryDay(a))))
-const balance = computed(() => completed.value.reduce((total, order) => total + earnings(order.total), 0))
-const monthIncome = computed(() => {
-  const month = isoDay().slice(0, 7)
-  return completed.value.filter((order) => deliveryDay(order).startsWith(month)).reduce((total, order) => total + earnings(order.total), 0)
-})
+const completed = computed(() => orders.value.filter(order => order.status === 'delivered')
+  .sort((a, b) => (b.deliveredAt ?? deliveryDay(b)).localeCompare(a.deliveredAt ?? deliveryDay(a))))
 const weightQuote = computed(() => selected.value
   ? quote(services.find((service) => service.id === selected.value.serviceId).rate, actualWeight.value)
   : 0)
@@ -80,9 +81,18 @@ function toggleAvailability() {
   }
 }
 
+async function followOrder(id) {
+  trackedId.value = id
+  await nextTick()
+  const card = document.getElementById('task-' + id)
+  card?.focus({ preventScroll: true })
+  card?.scrollIntoView({ block: 'nearest' })
+}
+
 function respond(order, accept) {
   if (!available.value) return
   const changed = transition(order.id, 'requested', accept ? { status: 'accepted' } : { declined: true }, 'Mitra')
+  if (changed && accept) followOrder(order.id)
   message.value = changed
     ? order.id + (accept ? ' diterima. Alamat dan jadwal tersedia di tugas berjalan.' : ' ditolak.')
     : 'Tawaran sudah berubah.'
@@ -90,6 +100,7 @@ function respond(order, accept) {
 
 function advance(order, status, fields = {}, expected = order.status) {
   const changed = transition(order.id, expected, { ...fields, status }, 'Mitra')
+  if (changed) followOrder(order.id)
   message.value = changed ? order.id + ' · ' + orderStates[status].label : 'Status tugas sudah berubah. Cek kembali detailnya.'
 }
 
@@ -105,23 +116,24 @@ async function openOrder(order, mode = 'detail') {
 
 function runTask(order) {
   const task = tasks[order.status]
+  if (!task?.action) return
   if (task.form) {
     openOrder(order, task.form)
     return
   }
-  advance(order, task.next)
+  advance(order, task.next, task.next === 'ready' ? { ironedDay: isoDay() } : {})
 }
 
 function saveWeight() {
-  const weight = Number(actualWeight.value)
-  if (!Number.isFinite(weight) || weight < 0.5 || weight > 30) return
+  if (!validWeight.value) return
+  const weight = actualWeight.value
   advance(selected.value, 'review', { actual: weight, total: weightQuote.value }, initialStatus.value)
   dialog.value.close()
 }
 
 function saveHandover() {
   if (!handover.value.trim()) return
-  advance(selected.value, 'delivered', { handover: handover.value.trim(), deliveredDay: isoDay() }, initialStatus.value)
+  advance(selected.value, 'delivered', { handover: handover.value.trim(), deliveredDay: isoDay(), deliveredAt: new Date().toISOString() }, initialStatus.value)
   dialog.value.close()
 }
 
@@ -157,7 +169,7 @@ async function logout() {
 
 <template>
   <div class="partner-home">
-    <header class="partner-header">
+    <header v-if="applicant" class="partner-header">
       <div class="partner-header-inner">
         <BrandMark />
         <span class="partner-area"><MapPin :size="16" aria-hidden="true" /> {{ serviceArea }}</span>
@@ -165,23 +177,18 @@ async function logout() {
       </div>
     </header>
 
-    <main class="partner-content">
-      <div class="partner-intro" :class="{ 'applicant-intro': applicant }">
+    <main v-if="applicant" class="partner-content">
+      <div class="partner-intro applicant-intro">
         <div>
-          <h1>{{ applicant ? 'Onboarding Mitra' : 'Halo, ' + (selectedApplicant?.name || partner.name) }}</h1>
-          <p>{{ applicant ? 'Pantau status dan selesaikan langkah berikutnya.' : 'Kelola penjemputan, pengerjaan, dan serah terima pakaian.' }}</p>
-        </div>
-        <div v-if="!applicant" class="availability">
-          <span class="availability-copy"><strong>{{ available ? 'Tersedia' : 'Tidak tersedia' }}</strong><small>{{ available ? 'Tawaran tugas ditampilkan' : 'Tawaran tugas dijeda' }}</small></span>
-          <button class="availability-switch" type="button" role="switch" :aria-checked="available" aria-label="Tersedia menerima tugas" @click="toggleAvailability"><span></span></button>
+          <h1>Onboarding Mitra</h1>
+          <p>Pantau status dan selesaikan langkah berikutnya.</p>
         </div>
       </div>
-
       <p v-if="message" class="partner-notice" role="status"><Check :size="17" aria-hidden="true" /> {{ message }}</p>
       <p v-if="warning" class="partner-notice warning" role="status">{{ warning }}</p>
       <p v-if="applicantWarning && applicant" class="partner-notice warning" role="status">{{ applicantWarning }}</p>
 
-      <section v-if="applicant" class="partner-panel applicant-panel" aria-labelledby="applicant-title">
+      <section class="partner-panel applicant-panel" aria-labelledby="applicant-title">
         <span class="partner-icon"><GraduationCap :size="22" aria-hidden="true" /></span>
         <h2 id="applicant-title">{{ applicant.label }}</h2>
         <p v-if="selectedApplicant" class="partner-muted">{{ selectedApplicant.name }} · {{ selectedApplicant.area }}</p>
@@ -200,82 +207,11 @@ async function logout() {
         </form>
       </section>
 
-      <div v-else class="partner-grid">
-        <div class="partner-work">
-          <section aria-labelledby="offers-title">
-            <div class="partner-section-heading"><h2 id="offers-title">Tawaran tugas</h2><span v-if="offers.length" class="partner-count">{{ offers.length }}</span></div>
-            <div v-if="!offers.length" class="partner-panel partner-empty">
-              <span class="partner-icon"><Inbox :size="22" aria-hidden="true" /></span>
-              <p>{{ available ? 'Belum ada tawaran baru.' : 'Aktifkan ketersediaan untuk melihat tawaran.' }}</p>
-            </div>
-            <article v-for="order in offers" :key="order.id" class="partner-panel offer-card" :aria-label="'Tawaran ' + order.id">
-              <div class="partner-task-top">
-                <span class="partner-icon"><Inbox :size="22" aria-hidden="true" /></span>
-                <div class="partner-order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }}</span></div>
-                <div class="offer-earning"><small>Estimasi pendapatan</small><strong>{{ money(earnings(order.estimate)) }}</strong></div>
-              </div>
-              <dl class="offer-facts">
-                <div><dt><MapPin :size="16" aria-hidden="true" /> Area jemput</dt><dd>{{ order.area ?? serviceArea }}</dd></div>
-                <div><dt><CalendarDays :size="16" aria-hidden="true" /> Jadwal</dt><dd>{{ formatDate(order.day) }} · {{ order.slot }} WIB</dd></div>
-                <div><dt><Scale :size="16" aria-hidden="true" /> Estimasi berat</dt><dd>{{ order.weight }} kg</dd></div>
-              </dl>
-              <div class="partner-actions"><button class="button primary" type="button" @click="respond(order, true)">Terima tugas</button><button class="button secondary" type="button" @click="respond(order, false)">Tolak</button></div>
-            </article>
-          </section>
-
-          <section aria-labelledby="working-title">
-            <div class="partner-section-heading"><h2 id="working-title">Tugas berjalan</h2><span v-if="activeOrders.length" class="partner-count">{{ activeOrders.length }}</span></div>
-            <div v-if="!activeOrders.length" class="partner-panel partner-empty">
-              <span class="partner-icon"><ClipboardList :size="22" aria-hidden="true" /></span><p>Belum ada tugas berjalan.</p>
-            </div>
-            <article v-for="order in activeOrders" :key="order.id" class="partner-panel working-card" :aria-label="'Tugas ' + order.id">
-              <div class="partner-task-top">
-                <span class="partner-icon"><ClipboardList :size="22" aria-hidden="true" /></span>
-                <div class="partner-order-title"><h3>{{ serviceName(order) }}</h3><span>{{ order.id }}</span></div>
-                <span class="partner-status" :class="{ waiting: !tasks[order.status].action }">{{ tasks[order.status].label }}</span>
-              </div>
-              <ul class="task-facts">
-                <li><CalendarDays :size="16" aria-hidden="true" /> {{ formatDate(order.day) }} · {{ order.slot }} WIB</li>
-                <li><MapPin :size="16" aria-hidden="true" /> {{ order.address }}</li>
-                <li v-if="order.actual !== null"><Scale :size="16" aria-hidden="true" /> {{ order.actual }} kg · Harga final {{ money(order.total) }}</li>
-              </ul>
-              <OrderProgress :current="orderStates[order.status].progress" />
-              <div class="task-next">
-                <p>{{ tasks[order.status].detail }}</p>
-                <div class="partner-actions">
-                  <button v-if="tasks[order.status].action" class="button primary" type="button" @click="runTask(order)">{{ tasks[order.status].action }}</button>
-                  <button class="button secondary" type="button" @click="openOrder(order)">Lihat detail</button>
-                </div>
-              </div>
-            </article>
-          </section>
-        </div>
-
-        <aside class="partner-summary" aria-label="Pendapatan dan riwayat">
-          <section class="partner-panel earnings-card" aria-labelledby="earnings-title">
-            <div class="partner-section-heading"><span class="partner-icon"><Wallet :size="22" aria-hidden="true" /></span><h2 id="earnings-title">Pendapatan</h2></div>
-            <dl>
-              <div><dt>Saldo bisa dicairkan</dt><dd>{{ money(balance) }}</dd></div>
-              <div><dt>Pendapatan bulan ini</dt><dd>{{ money(monthIncome) }}</dd></div>
-            </dl>
-            <p class="partner-muted">Nilai simulasi. Saldo bertambah setelah serah terima.</p>
-            <a class="earnings-link" href="#riwayat-mitra">Lihat riwayat tugas</a>
-          </section>
-          <section id="riwayat-mitra" class="partner-panel completed-card" aria-labelledby="completed-title">
-            <div class="partner-section-heading"><span class="partner-icon"><PackageCheck :size="22" aria-hidden="true" /></span><h2 id="completed-title">Riwayat tugas</h2></div>
-            <p v-if="!completed.length" class="partner-muted">Tugas yang selesai akan muncul di sini.</p>
-            <ul v-else class="partner-history">
-              <li v-for="order in completed" :key="order.id">
-                <button type="button" @click="openOrder(order)" :aria-label="'Lihat riwayat ' + order.id">
-                  <span><strong>{{ order.id }}</strong><small>{{ formatDate(deliveryDay(order)) }}</small></span>
-                  <strong>{{ money(earnings(order.total)) }}</strong>
-                </button>
-              </li>
-            </ul>
-          </section>
-        </aside>
-      </div>
     </main>
+    <PartnerDashboard v-else :name="selectedApplicant?.name || partner.name" :available="available"
+      :offers="offers" :active="activeOrders" :completed="completed" :message="message" :warning="warning" :tracked-id="trackedId"
+      @toggle="toggleAvailability" @logout="logout" @accept="respond($event, true)"
+      @detail="openOrder" @task="runTask" />
 
     <dialog ref="dialog" class="partner-dialog" aria-labelledby="partner-dialog-title">
       <header class="partner-dialog-header">
@@ -283,27 +219,50 @@ async function logout() {
         <button class="partner-close" type="button" aria-label="Tutup dialog" @click="dialog.close()"><X :size="20" aria-hidden="true" /></button>
       </header>
       <div v-if="selected" class="partner-dialog-body">
-        <div class="partner-order-title"><h3>{{ serviceName(selected) }}</h3><span>{{ selected.id }}</span></div>
-        <form v-if="dialogMode === 'weight'" class="partner-form" @submit.prevent="saveWeight">
-          <label>Berat aktual (kg)<input v-model.number="actualWeight" type="number" min="0.5" max="30" step="0.1" required /></label>
-          <p class="partner-form-note">Harga final <strong>{{ money(weightQuote) }}</strong>. Customer akan diminta meninjau harga.</p>
-          <button class="button primary">Simpan berat</button>
+        <div class="partner-order-title"><h3>{{ selected.customer || 'Pelanggan' }}</h3><span>{{ selected.id }} · {{ serviceName(selected) }}</span></div>
+        <p v-if="dialogMode !== 'detail' && selected.status !== initialStatus" class="partner-notice warning" role="alert">
+          Status pesanan telah berubah. Tutup dan periksa detail terbaru.
+        </p>
+        <form v-else-if="dialogMode === 'weight'" class="partner-form" @submit.prevent="saveWeight">
+          <p v-if="selected.status === 'disputed'" class="partner-notice warning">Pelanggan meminta timbang ulang. Hasil sebelumnya {{ selected.actual }} kg, {{ money(selected.total) }}.</p>
+          <label>Berat aktual (kg)<input v-model.number="actualWeight" type="number" inputmode="decimal" min="0.5" max="30" step="0.1" required
+            aria-describedby="weight-rule" :aria-invalid="!validWeight" /></label>
+          <p id="weight-rule" class="partner-form-note" :class="{ invalid: !validWeight }">Masukkan 0,5–30 kg dengan maksimal satu angka desimal.</p>
+          <OrderPrice :order="selected" :weight="validWeight ? actualWeight : undefined" :total="validWeight ? weightQuote : undefined" />
+          <p class="partner-form-note">Pelanggan perlu menyetujui harga dan membayar sebelum Anda mulai menyetrika.</p>
+          <button class="button primary" :disabled="!validWeight">Simpan berat</button>
         </form>
         <form v-else-if="dialogMode === 'handover'" class="partner-form" @submit.prevent="saveHandover">
           <label>Catatan penerima<textarea v-model.trim="handover" rows="2" maxlength="180" required placeholder="Contoh: Diterima langsung oleh customer"></textarea></label>
-          <button class="button primary">Selesaikan tugas</button>
+          <p class="partner-form-note">Pastikan pakaian sudah diterima. Pesanan akan masuk ke riwayat dan pendapatan simulasi bertambah {{ money(earnings(selected.total)) }}.</p>
+          <button class="button primary" :disabled="!handover.trim()">Selesaikan tugas</button>
         </form>
         <dl v-else class="task-details">
-          <div><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selected.address }}</dd></div>
+          <div v-if="selected.status === 'requested'"><dt>Area jemput</dt><dd>{{ selected.area || serviceArea }}</dd></div>
+          <div v-else><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selected.address }}</dd></div>
           <div><dt><Clock3 :size="16" aria-hidden="true" /> Penjemputan</dt><dd>{{ formatDate(selected.day) }} · {{ selected.slot }} WIB</dd></div>
           <div><dt>Parfum</dt><dd>{{ selected.perfume }}</dd></div>
-          <div><dt>Estimasi berat</dt><dd>{{ selected.weight }} kg</dd></div>
-          <div v-if="selected.actual !== null"><dt>Berat aktual</dt><dd>{{ selected.actual }} kg</dd></div>
+          <div v-if="selected.status === 'requested'"><dt>Estimasi pendapatan</dt><dd>{{ money(earnings(selected.estimate)) }}</dd></div>
           <div v-if="selected.status === 'delivered'"><dt>Tanggal serah terima</dt><dd>{{ formatDate(deliveryDay(selected)) }}</dd></div>
           <div v-if="selected.handover"><dt>Catatan penerima</dt><dd>{{ selected.handover }}</dd></div>
           <div v-if="selected.status === 'delivered'"><dt>Pendapatan</dt><dd>{{ money(earnings(selected.total)) }}</dd></div>
         </dl>
-        <img v-if="dialogMode === 'detail' && selected.photo" class="partner-photo" :src="selected.photo" alt="Foto pakaian pesanan" />
+        <OrderPrice v-if="dialogMode === 'detail'" :order="selected" :weight="selected.actual" :total="selected.total" />
+        <template v-if="dialogMode === 'detail' && tasks[selected.status]">
+          <OrderProgress :current="orderStates[selected.status].progress" />
+          <strong>{{ tasks[selected.status].label }}</strong>
+          <p class="partner-muted">{{ tasks[selected.status].detail }}</p>
+          <div class="partner-actions">
+            <button v-if="tasks[selected.status].action" class="button primary" @click="dialog.close(); runTask(selected)">{{ tasks[selected.status].action }}</button>
+            <a v-else class="button secondary" href="/customer/login" target="_blank" rel="noopener">Buka demo pelanggan di tab baru</a>
+          </div>
+        </template>
+        <div v-if="selected.status === 'requested' && available && !selected.declined" class="partner-actions">
+          <button class="button primary" @click="respond(selected, true); dialog.close()">Terima Pesanan</button>
+          <button class="button secondary" @click="respond(selected, false); dialog.close()">Tolak</button>
+        </div>
+        <img v-if="dialogMode === 'detail' && selected.status !== 'requested' && selected.photo" class="partner-photo" :src="selected.photo" alt="Foto pakaian pesanan" />
+        <OrderActivity v-if="dialogMode === 'detail'" :events="selected.activity" />
       </div>
       <p v-else class="partner-dialog-body partner-muted"><CircleHelp :size="17" aria-hidden="true" /> Tugas ini tidak tersedia.</p>
     </dialog>

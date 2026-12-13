@@ -1,4 +1,6 @@
 import { chromium } from 'playwright-core'
+import { dashboardTests } from './dashboard.mjs'
+import { orderFlowTests } from './order-flow.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -385,7 +387,7 @@ async function functional(n) {
       await snap('-training')
       await page.getByText('Selesaikan training').click()
       await page.getByText('Buka dashboard demo Mitra').click()
-      await page.getByText('Halo, ' + name).waitFor()
+      await page.locator('.hello h1').filter({ hasText: name }).waitFor()
       await row.getByText('Aktif').waitFor()
       await snap('-dashboard')
       await snap('-hr', hr)
@@ -524,6 +526,47 @@ async function cameraTest(n, width, height) {
 }
 
 try {
+  await dashboardTests(scenario, sizes)
+  await orderFlowTests(scenario)
+  await scenario('SY-01', 375, 667, async ({ page, snap }) => {
+    const info = page.locator('.requirements')
+    const text = await info.innerText()
+    for (const phrase of ['minimal 21 tahun', 'KTP yang masih berlaku', 'kendaraan yang aman', 'rekening bank atas nama pemilik atau Mitra']) {
+      assert(text.includes(phrase))
+    }
+    assert((await info.boundingBox()).y < (await page.locator('#name').boundingBox()).y)
+    assert.match(await page.innerText('#identity-info'), /Unggah contoh KTP/)
+    assert.doesNotMatch(await page.innerText('.reg-form'), /\bSIM\b|paspor/i)
+    assert.deepEqual(await page.locator('form input').evaluateAll(nodes => nodes.map(el => el.id)),
+      ['name', 'phone', 'email', 'password', 'identity', 'selfie'])
+    await snap()
+    return 'Empat syarat sebelum nama, unggah contoh KTP, enam isian lama.'
+  })
+  await scenario('SY-02', 320, 568, async ({ page, additional, snap, send }) => {
+    await additional()
+    const vehicle = page.locator('#vehicle')
+    const note = page.locator('#vehicle-note')
+    await vehicle.selectOption('Tidak')
+    await note.waitFor()
+    assert.equal(await vehicle.getAttribute('aria-describedby'), 'vehicle-note')
+    assert((await note.boundingBox()).y < (await page.locator('#area').boundingBox()).y)
+    await vehicle.selectOption('Ya')
+    await note.waitFor({ state: 'hidden' })
+    await vehicle.selectOption('Tidak')
+    await page.getByText('Baca Syarat', { exact: false }).click()
+    await page.click('.terms .back')
+    await note.waitFor()
+    assert.equal(await vehicle.inputValue(), 'Tidak')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await snap('-kendaraan')
+    await send()
+    const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('rapih.in.applicants'))[0])
+    assert.equal(profile.name, name)
+    assert.equal(profile.vehicle, 'Tidak')
+    assert.equal(profile.status, 'verifikasi')
+    await snap('-hasil')
+    return 'Peringatan dinamis, Tidak bertahan setelah S&K, status verifikasi.'
+  })
   const cameraSizes = [[375,667], [1280,800], [320,568], [390,844], [375,667], [375,667]]
   for (const [i, size] of cameraSizes.entries()) await cameraTest(i + 1, ...size)
   for (const [w,h] of sizes) {

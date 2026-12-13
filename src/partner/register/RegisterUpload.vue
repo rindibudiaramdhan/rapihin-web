@@ -77,7 +77,7 @@ function imageError() {
       <component :is="file ? FileCheck2 : CloudUpload" :size="34" aria-hidden="true" />
       <div :id="id + '-info'" aria-live="polite">
         <span v-if="file">{{ file.name }} · Ganti berkas</span>
-        <span v-else>Unggah KTP, SIM, atau paspor</span>
+        <span v-else>Unggah contoh KTP</span>
         <strong>Format JPG, PNG, PDF · Maksimal 5 MB</strong>
         <p v-if="error" role="alert">{{ error }}</p>
       </div>

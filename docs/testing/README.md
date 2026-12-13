@@ -6,6 +6,9 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 | Perubahan | Status | Cakupan dan bukti |
 | --- | --- | --- |
+| [Alur pesanan · Tahap 5](dashboard-mitra/tahap-5.md) | 6 lulus | [Bukti dua tab](dashboard-mitra/tahap-5.md#bukti-visual), timbang ulang, pembayaran gagal, serah terima dan build |
+| [Dashboard Mitra](dashboard-mitra/tahap-4.md) | 14 lulus | [8 ukuran layar](dashboard-mitra/tahap-4.md#bukti-visual), status lintas tab, simulasi saldo, pelatihan dan build |
+| [Persyaratan pendaftaran](register-mitra/persyaratan.md) | 23 lulus | [Kedua langkah pada 8 ukuran](register-mitra/persyaratan.md#bukti-visual), KTP, kendaraan dan rekening |
 | [Syarat & Ketentuan Mitra](register-mitra/syarat.md) | 11 lulus setelah uji ulang | [8 ukuran layar](register-mitra/syarat.md#bukti-visual), navigasi, draf registrasi dan build |
 | [Kamera selfie](register-mitra/kamera.md) | 7 lulus | Kamera virtual, izin, unggah alternatif, regresi dan build. [Bukti visual](register-mitra/kamera.md#bukti-visual) |
 | [Register Mitra · Tahap 9](register-mitra/tahap-9.md) | 52 lulus, 2 terhambat | [32 tampilan](register-mitra/galeri-visual.md), [alur dan HR](register-mitra/galeri-fungsi.md), [build](register-mitra/bukti/tahap-9/TC-22.txt). Menunggu ponsel fisik. |

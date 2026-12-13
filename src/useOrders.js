@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted, ref } from 'vue'
-import { appendOrderEvent, demoOrders, orderStates } from './orders'
+import { appendOrderEvent, demoOrders, money, orderStates } from './orders'
 
 const ordersKey = 'rapih.in.customer.orders'
 
@@ -56,7 +56,8 @@ export function useOrders(empty = false) {
       const order = current.find((item) => item.id === id)
       if (order?.status !== expected || (expected === 'requested' && order.declined)) return false
       Object.assign(order, fields)
-      appendOrderEvent(order, actor, fields.declined ? 'Tawaran ditolak' : orderStates[order.status].label)
+      const note = fields.actual != null ? order.actual + ' kg · ' + money(order.total) : ''
+      appendOrderEvent(order, actor, fields.declined ? 'Tawaran ditolak' : orderStates[order.status].label, note)
       return true
     })
   }

@@ -1,5 +1,18 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
+## Tahap 3 · Persyaratan sesuai draf S&K
+
+Ringkasan di langkah 1 menjelaskan syarat sebelum pengisian. [Hasil pengujian dan gambar](testing/register-mitra/persyaratan.md) mencakup kedua langkah. Catatan berikut memperbarui rencana awal di bawah dan merujuk [daftar konfirmasi bisnis](konfirmasi-bisnis-mitra.md).
+
+| ID | Pilihan sementara dalam prototipe | Keputusan yang masih terbuka |
+| --- | --- | --- |
+| M-01 | Tampilkan batas usia 21 tahun bagi pemilik atau penanggung jawab tanpa meminta tanggal lahir. | Cara memeriksa usia dan kewenangan. |
+| M-02 | Minta contoh KTP berlaku, pertahankan kamera dan galeri. Validasi berkas hanya memeriksa format, ukuran dan pratinjau. | Pengecualian jenis identitas dan pemeriksaan keaslian. |
+| M-03 | Pilihan Tidak menampilkan peringatan. Profil tetap dapat dikirim dengan status menunggu verifikasi. | Pengecualian kurir dan syarat aktivasi. Alur HR belum diubah. |
+| M-17 | Jelaskan syarat rekening atas nama pemilik atau Mitra tanpa mengumpulkan nomor rekening. | Waktu dan cara verifikasi rekening. |
+
+## Akses S&K
+
 Pada langkah 2, **Baca Syarat & Ketentuan Kemitraan** membuka halaman penuh di `/mitra/register?dokumen=syarat`. Kembali dengan tombol halaman atau browser untuk melanjutkan draf. Memuat ulang halaman menghapus draf. Persetujuan tetap dilakukan lewat kotak centang (M-28). Dokumen berlabel draf sampai disahkan (M-29). Bantuan WhatsApp masih simulasi (M-34). Lihat [pengujian S&K](testing/register-mitra/syarat.md) dan [konfirmasi bisnis](konfirmasi-bisnis-mitra.md).
 
 Lihat [hasil Tahap 9](testing/register-mitra/tahap-9.md), [galeri tampilan](testing/register-mitra/galeri-visual.md) dan [arsip uji tombol login](testing/register-mitra/tombol-login.md). Pratinjau PDF menampilkan halaman pertama di browser. Dokumen lengkap dapat dibuka melalui tautan di bawahnya.

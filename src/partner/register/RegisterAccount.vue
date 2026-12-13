@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, reactive, ref } from 'vue'
-import { ArrowRight, LockKeyhole, Mail, MessageSquareText, UserRound } from '@lucide/vue'
+import { ArrowRight, IdCard, Landmark, LockKeyhole, Mail, MessageSquareText, Motorbike, UserRound } from '@lucide/vue'
 import { demoAccount, normalizePhone, phoneAccount } from '../../auth'
 import RegisterField from './RegisterField.vue'
 import RegisterUpload from './RegisterUpload.vue'
@@ -29,6 +29,14 @@ async function validate() {
 
 <template>
   <form ref="form" novalidate @submit.prevent="validate">
+    <div class="requirements" role="group" aria-labelledby="requirements-title">
+      <strong id="requirements-title">Syarat menjadi Mitra</strong>
+      <ul>
+        <li><IdCard :size="19" aria-hidden="true" />Pemilik atau penanggung jawab berusia minimal 21 tahun dan memiliki KTP yang masih berlaku.</li>
+        <li><Motorbike :size="19" aria-hidden="true" />Memiliki kendaraan yang aman dan berfungsi baik.</li>
+        <li><Landmark :size="19" aria-hidden="true" />Memiliki rekening bank atas nama pemilik atau Mitra untuk pencairan dana.</li>
+      </ul>
+    </div>
     <section>
       <h2><span>01</span> Data Akun Mitra</h2>
       <RegisterField v-model="data.name" id="name" label="Nama Lengkap" :icon="UserRound"
@@ -47,10 +55,23 @@ async function validate() {
     </section>
     <section>
       <h2><span>02</span> Dokumen Kelengkapan Mitra</h2>
-      <p class="reg-note">Gunakan data fiktif dan berkas contoh. Nama dan profil kerja disimpan di browser untuk demo HR. Berkas hanya ditampilkan di tab ini.</p>
-      <RegisterUpload v-model="data.identity" v-model:error="errors.identity" id="identity" label="Dokumen Identitas" />
+      <p class="reg-note">Gunakan data fiktif dan berkas contoh untuk demo. Jangan unggah KTP asli. Nama dan profil kerja disimpan di browser untuk demo HR. Berkas hanya ditampilkan di tab ini.</p>
+      <RegisterUpload v-model="data.identity" v-model:error="errors.identity" id="identity" label="KTP yang masih berlaku" />
       <RegisterUpload v-model="data.selfie" v-model:error="errors.selfie" id="selfie" label="Foto Selfie" camera />
     </section>
     <button class="button primary" type="submit">Selanjutnya <ArrowRight :size="18" /></button>
   </form>
 </template>
+
+<style scoped>
+.requirements {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #bcece6;
+  border-radius: 12px;
+  background: #edfcfa;
+}
+ul { display: grid; gap: 10px; padding: 0; margin: 12px 0 0; }
+li { display: flex; gap: 10px; font-size: var(--label); }
+svg { flex: none; color: var(--role-strong); margin-top: 2px; }
+</style>

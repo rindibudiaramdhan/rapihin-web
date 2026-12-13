@@ -10,7 +10,7 @@ const form = ref(null)
 const errors = reactive({})
 const capacities = ['< 30 kg/hari', '30–70 kg/hari', '> 70 kg/hari']
 const options = [
-  { id: 'vehicle', label: 'Apakah Anda memiliki kendaraan?', placeholder: 'Pilih jawaban', choices: ['Ya', 'Tidak'] },
+  { id: 'vehicle', label: 'Apakah Anda memiliki kendaraan yang aman dan berfungsi baik?', placeholder: 'Pilih jawaban', choices: ['Ya', 'Tidak'] },
   { id: 'area', label: 'Kota / Area Layanan', placeholder: 'Pilih area', choices: [serviceArea] },
 ]
 const experience = ['Kurang dari 1 tahun', '1–3 tahun', 'Lebih dari 3 tahun']
@@ -35,11 +35,15 @@ async function validate() {
         <div v-for="{ id, label, placeholder, choices } in options" :key="id" class="reg-field">
           <label :for="id">{{ label }} <b aria-hidden="true">*</b></label>
           <select :id="id" v-model="data[id]" required :aria-invalid="!!errors[id]"
-            :aria-describedby="errors[id] ? id + '-error' : undefined" @change="errors[id] = ''">
+            :aria-describedby="errors[id] ? id + '-error' : id === 'vehicle' && data.vehicle === 'Tidak' ? 'vehicle-note' : undefined"
+            @change="errors[id] = ''">
             <option disabled value="">{{ placeholder }}</option>
             <option v-for="choice in choices" :key="choice">{{ choice }}</option>
           </select>
           <p v-if="errors[id]" :id="id + '-error'" role="alert">{{ errors[id] }}</p>
+          <p v-if="id === 'vehicle' && data.vehicle === 'Tidak'" id="vehicle-note" role="status">
+            Kendaraan wajib sesuai S&amp;K. Anda bisa mengirim formulir demo untuk ditinjau. Akun tidak otomatis aktif.
+          </p>
         </div>
       </div>
       <div class="reg-field">
@@ -112,6 +116,7 @@ textarea { min-width: 0; padding: 16px 0; resize: vertical; }
 textarea::placeholder { color: #596577; }
 .registration .reg-control textarea:focus { outline: none; box-shadow: none; }
 .reg-control svg { flex: none; align-self: start; margin-top: 18px; }
+.registration #vehicle-note { margin-top: 8px; background: #fff6df; color: #724600; padding: 12px 16px; border-radius: 8px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
 legend, .capacity-options { font-size: var(--label); font-weight: 650; padding: 0; }
 .capacity-options { display: grid; gap: 12px; margin-top: 12px; }

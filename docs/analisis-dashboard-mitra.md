@@ -40,4 +40,4 @@ Pada tablet, susun panel berurutan bila tombol mulai berdesakan. Pada ponsel, gu
 4. Tambahkan ringkasan pendapatan, grafik, navigasi dan bantuan. Pisahkan simulasi pencairan dari transfer dana nyata.
 5. Uji ukuran 320, 375, 390, 430, 768, 1024, 1280 dan 1440 px. Bandingkan dengan SVG di 1280 px dan dokumentasikan hasil serta bukti visual.
 
-Dokumen ini merupakan analisis referensi dan usulan pengerjaan. Pengujian dashboard baru belum dijalankan.
+Dokumen ini mencatat analisis awal. Lihat [implementasi tahap 4](dashboard-mitra.md) dan [bukti pengujian](testing/dashboard-mitra/tahap-4.md).

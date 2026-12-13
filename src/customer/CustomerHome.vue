@@ -7,6 +7,8 @@ import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signOut } from '../auth'
 import BrandMark from '../BrandMark.vue'
+import OrderPrice from '../OrderPrice.vue'
+import OrderActivity from '../OrderActivity.vue'
 import { roles } from '../roles'
 import OrderProgress from './OrderProgress.vue'
 import {
@@ -27,7 +29,7 @@ const orders = computed(() => store.value.orders.value)
 const storageWarning = computed(() => store.value.warning.value)
 const activeOrders = computed(() => orders.value.filter((order) => order.status !== 'delivered'))
 const history = computed(() => orders.value.filter((order) => order.status === 'delivered')
-  .sort((a, b) => (b.deliveredDay ?? b.day).localeCompare(a.deliveredDay ?? a.day)))
+  .sort((a, b) => (b.deliveredAt ?? b.deliveredDay ?? b.day).localeCompare(a.deliveredAt ?? a.deliveredDay ?? a.day)))
 const allHistory = ref(false)
 const visibleHistory = computed(() => allHistory.value ? history.value : history.value.slice(0, 2))
 const dialog = ref(null)
@@ -37,6 +39,7 @@ const selectedOrder = computed(() => orders.value.find((order) => order.id === s
 const form = ref(blankOrder())
 const estimate = computed(() => quote(services.find((item) => item.id === form.value.serviceId).rate, form.value.weight))
 const payment = ref('QRIS')
+const paymentFailed = ref(false)
 const rating = ref(0)
 const photo = ref('')
 const photoError = ref('')
@@ -74,6 +77,7 @@ async function openDialog(next, order = null) {
   message.value = ''
   selectedId.value = order?.id ?? ''
   payment.value = 'QRIS'
+  paymentFailed.value = false
   rating.value = 0
   mode.value = next
   await nextTick()
@@ -316,13 +320,13 @@ async function logout() {
           <div><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selectedOrder.address }}</dd></div>
           <div><dt><Clock3 :size="16" aria-hidden="true" /> {{ selectedOrder.status === 'requested' ? 'Jadwal yang diminta' : 'Penjemputan' }}</dt><dd>{{ formatDate(selectedOrder.day) }} · {{ selectedOrder.slot }} WIB</dd></div>
           <div><dt>Parfum</dt><dd>{{ selectedOrder.perfume }}</dd></div>
-          <div><dt>Estimasi ({{ selectedOrder.weight }} kg)</dt><dd>{{ money(selectedOrder.estimate) }}</dd></div>
-          <div v-if="selectedOrder.actual !== null"><dt>Harga final ({{ selectedOrder.actual }} kg)</dt><dd>{{ money(selectedOrder.total) }}</dd></div>
           <div v-if="selectedOrder.method"><dt>Metode pembayaran</dt><dd>{{ selectedOrder.method }} · Simulasi</dd></div>
           <div v-if="selectedOrder.handover"><dt>Serah terima</dt><dd>{{ selectedOrder.handover }}</dd></div>
           <div v-if="selectedOrder.rating != null"><dt>Rating</dt><dd>{{ selectedOrder.rating }} dari 5 bintang</dd></div>
         </dl>
+        <OrderPrice :order="selectedOrder" :weight="selectedOrder.actual" :total="selectedOrder.total" />
         <img v-if="selectedOrder.photo" class="customer-photo" :src="selectedOrder.photo" alt="Foto pakaian pesanan" />
+        <p v-if="selectedOrder.status === 'disputed'" class="dialog-note">Permintaan timbang ulang sudah dikirim. Tunggu hasil baru dari Mitra sebelum menyetujui harga.</p>
         <div v-if="selectedOrder.status === 'review'" class="customer-dialog-actions">
           <button class="button primary" type="button" @click="changeStatus('payment', 'Harga final disetujui. Pembayaran bisa dilanjutkan.')">Setujui harga</button>
           <button class="button secondary" type="button" @click="changeStatus('disputed', 'Permintaan tinjau ulang harga dicatat di demo.')">Minta tinjau ulang</button>
@@ -330,8 +334,11 @@ async function logout() {
         <form v-else-if="selectedOrder.status === 'payment'" class="customer-form payment-form" @submit.prevent="payOrder">
           <label>Metode pembayaran<select v-model="payment"><option>QRIS</option><option>Virtual Account</option></select></label>
           <p class="dialog-note">Pembayaran demo ini tidak menagih uang.</p>
-          <button class="button primary">Simulasikan pembayaran</button>
+          <p v-if="paymentFailed" class="dialog-note" role="alert">Pembayaran simulasi gagal. Pesanan masih menunggu pembayaran. Silakan coba lagi.</p>
+          <button class="button primary">{{ paymentFailed ? 'Coba lagi' : 'Simulasikan pembayaran' }}</button>
+          <button v-if="!paymentFailed" type="button" class="button secondary" @click="paymentFailed = true">Simulasikan pembayaran gagal</button>
         </form>
+        <OrderActivity :events="selectedOrder.activity" />
       </div>
 
       <div v-if="mode === 'help'" class="customer-dialog-body customer-help">
