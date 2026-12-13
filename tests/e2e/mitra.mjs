@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core'
 import { dashboardTests } from './dashboard.mjs'
 import { orderFlowTests } from './order-flow.mjs'
 import { incomeTests } from './income.mjs'
+import { transferTests } from './transfers.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -38,6 +39,10 @@ const password = randomUUID()
 async function scenario(id, width, height, run) {
   if (!filter.test(id)) return
   const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: 'reduce' })
+  // Keep the Friday scheduler out of tests that expect a fresh, unclaimed balance.
+  if (/^(PC-|SAL-|FIN-|DM-|AL-)/.test(id)) {
+    await context.clock.install({ time: new Date(id === 'PC-06' ? '2026-12-18T10:15:00+07:00' : '2026-12-13T11:00:00+07:00') })
+  }
   context.setDefaultTimeout(6000)
   const errors = []
   context.on('page', tab => tab.on('pageerror', e => errors.push(e.name)))
@@ -528,6 +533,7 @@ async function cameraTest(n, width, height) {
 
 try {
   await dashboardTests(scenario, sizes)
+  await transferTests(scenario)
   await incomeTests(scenario, sizes)
   await orderFlowTests(scenario)
   await scenario('SY-01', 375, 667, async ({ page, snap }) => {

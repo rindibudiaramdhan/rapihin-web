@@ -2,7 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PartnerPayouts from './PartnerPayouts.vue'
-import { payoutSummary } from './payouts'
+import { usePayouts } from './usePayouts'
 import {
   Banknote, Bell, CalendarCheck, CalendarDays, Headset, LogOut, MessageSquareText, Motorbike, X,
 } from '@lucide/vue'
@@ -30,7 +30,8 @@ const dayKey = computed(() => now.value.toLocaleDateString('sv-SE', { timeZone }
 const delivered = order => order.deliveredDay ?? order.day
 const sum = orders => orders.reduce((total, order) => total + earnings(order.total), 0)
 const income = computed(() => sum(props.completed.filter(order => delivered(order) === dayKey.value)))
-const payout = computed(() => payoutSummary(props.completed))
+const { summary: payout, transfers, latest, error: payoutError, busy, update } = usePayouts(
+  computed(() => props.completed), () => Boolean(props.warning))
 const route = useRoute()
 const router = useRouter()
 const viewingBalance = computed(() => route.query.panel === 'pencairan')
@@ -96,7 +97,8 @@ function show(title) {
         <button class="avatar" aria-label="Profil Mitra" @click="show('Profil Mitra')">{{ name.slice(0, 1).toUpperCase() }}</button>
       </div>
     </header>
-    <PartnerPayouts v-if="viewingBalance" :summary="payout" :now="now" :warning="warning"
+    <PartnerPayouts v-if="viewingBalance" :summary="payout" :now="now" :warning="payoutError || warning"
+      :transfers="transfers" :busy="busy || !!payoutError || !!warning" @simulate="update"
       @back="closeBalance" @detail="$emit('detail', $event)" />
     <main v-else>
       <section class="hello row">
@@ -109,7 +111,7 @@ function show(title) {
         </button>
       </section>
       <p v-if="message" class="partner-notice" role="status">{{ message }}</p>
-      <p v-if="warning" class="partner-notice warning" role="status">{{ warning }}</p>
+      <p v-if="warning || payoutError" class="partner-notice warning" role="status">{{ warning || payoutError }}</p>
       <div class="partner-grid" :class="{ idle: !active.length }">
         <section class="income">
           <div class="row">
@@ -121,6 +123,9 @@ function show(title) {
             <div>Saldo simulasi<strong>{{ money(payout.net) }}</strong></div>
             <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
           </div>
+          <p v-if="latest" class="partner-notice" :class="{ warning: latest.status === 'Gagal' }" role="status">
+            Pencairan {{ money(latest.net) }} · {{ latest.status }}
+          </p>
         </section>
         <section v-for="group in groups" :key="group.key" :class="group.key">
           <h2>{{ group.title }}<template v-if="group.key !== 'history'"> ({{ group.orders.length }})</template></h2>

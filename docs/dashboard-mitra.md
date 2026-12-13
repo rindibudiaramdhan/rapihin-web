@@ -56,6 +56,19 @@ Setelah serah terima (M-09), pendapatan bersih masuk ke angka hari ini berdasark
 
 Pada kartu pendapatan pilih **Rincian Pencairan** untuk membuka `/mitra?panel=pencairan`. Saldo berasal dari pesanan selesai tanpa penanda pencairan. Pilih pesanan untuk membuka rincian tahap 6A. Contoh saldo awal terdiri atas Rp69.000 jasa dikurangi Rp8.280 komisi, tanpa biaya admin transfer. [Laporan pengujian dan gambar](testing/dashboard-mitra/tahap-6b.md)
 
-Jadwal mengikuti Jumat pukul 10.00–16.00 WIB. Mulai Jumat pukul 16.00 WIB tampilan beralih ke pekan berikutnya. Ini asumsi tampilan sambil menunggu keputusan batas rekap dan hari libur (M-27). Saldo tidak otomatis berubah ketika jam berganti.
+Jadwal mengikuti Jumat pukul 10.00–16.00 WIB. Mulai Jumat pukul 16.00 WIB atau setelah percobaan Jumat itu, tampilan beralih ke pekan berikutnya. Batas rekap dan hari libur masih menunggu keputusan M-27.
 
-Rekening Bank Demo hanya menampilkan empat digit contoh (M-17). Filter **Semua**, **Berhasil** dan **Gagal** membatasi daftar riwayat. Buka setiap baris untuk memeriksa ID, biaya, hasil dan alasan. Contoh periode sebelumnya terpisah dari saldo saat ini. Percobaan gagal mengirim Rp0 dan merujuk ke contoh transfer ulang. Simulasi pemrosesan saldo dijadwalkan untuk tahap 6C.
+Rekening Bank Demo hanya menampilkan empat digit contoh (M-17). Filter **Semua**, **Diproses**, **Berhasil** dan **Gagal** membatasi daftar riwayat. Buka setiap baris untuk memeriksa ID, biaya, hasil dan alasan. Transaksi TRF adalah contoh periode sebelumnya, terpisah dari saldo saat ini.
+
+## Tahap 6C · Simulasi pencairan otomatis
+
+Untuk mencoba kedua hasil dalam satu sesi, buka **Rincian Pencairan** dan mulai dengan **Simulasikan gagal**. [Hasil pengujian](testing/dashboard-mitra/tahap-6c.md)
+
+1. Selama sekitar lima detik, status SIM menjadi **Diproses**. Dana dipisahkan dari saldo tersedia. Pendapatan hari ini tetap.
+2. Saat **Gagal**, saldo dikembalikan. Pilih **Coba ulang** untuk membuat transaksi baru khusus pesanan yang gagal. Pesanan yang baru selesai tetap tersedia. Percobaan ulang demo disimulasikan berhasil.
+3. Setelah **Berhasil**, periksa nomor pesanan dan nilai terkirim dalam riwayat. Pesanan itu tidak masuk pencairan berikutnya. **Simulasikan berhasil** memproses seluruh saldo tersedia tanpa menunggu Jumat.
+4. Jika saldo kosong, selesaikan serah terima pesanan lain atau gunakan profil privat baru untuk mengulangi dari data awal.
+
+Asumsi M-10 dan M-27 dalam prototipe adalah satu siklus otomatis pada Jumat pukul 10.00 hingga sebelum 16.00 WIB. Pemeriksaan berjalan saat dashboard Mitra aktif dibuka, kembali mendapat fokus dan setiap 30 detik. Jika ada saldo dan belum ada percobaan Jumat itu, hasil otomatis disimulasikan berhasil. Simulasi manual Jumat juga dihitung sebagai percobaan hari tersebut. Tidak ada pemrosesan jadwal yang terlewat ketika dashboard tertutup.
+
+Riwayat SIM disimpan bersama pada browser yang sama. Web Locks mengatur giliran perubahan antartab. Gunakan localhost atau HTTPS dengan penyimpanan browser aktif. Proses yang terputus diselesaikan saat dashboard dibuka kembali. Tidak ada transaksi bank, pemrosesan server, atau jaminan sinkronisasi antarperangkat.
