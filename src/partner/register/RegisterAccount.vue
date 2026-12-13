@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, reactive, ref } from 'vue'
 import { ArrowRight, LockKeyhole, Mail, MessageSquareText, UserRound } from '@lucide/vue'
-import { demoAccount } from '../../auth'
+import { demoAccount, normalizePhone, phoneAccount } from '../../auth'
 import RegisterField from './RegisterField.vue'
 import RegisterUpload from './RegisterUpload.vue'
 
@@ -11,10 +11,11 @@ const errors = reactive({})
 const form = ref(null)
 
 async function validate() {
-  const phone = data.phone.replace(/[\s()-]/g, '').replace(/^(\+?62|0)/, '')
+  const phone = normalizePhone(data.phone)
   errors.name = data.name.trim() ? '' : 'Isi nama lengkap Anda.'
-  errors.phone = /^8\d{8,11}$/.test(phone) ? '' : 'Masukkan nomor WhatsApp, misalnya 81234567890.'
-  errors.email = !form.value.elements.email.validity.valid ? 'Masukkan alamat email yang valid.'
+  errors.phone = !/^8\d{8,11}$/.test(phone) ? 'Masukkan nomor WhatsApp, misalnya 81234567890.'
+    : phoneAccount(phone) ? 'Nomor WhatsApp sudah terdaftar. Silakan masuk.' : ''
+  errors.email = !form.value.elements.email.validity.valid || data.email.length > 120 ? 'Masukkan alamat email yang valid (maksimal 120 karakter).'
     : demoAccount('mitra', data.email) ? 'Email sudah terdaftar. Silakan masuk.' : ''
   errors.password = data.password.length >= 8 ? '' : 'Gunakan minimal 8 karakter.'
   for (const key of ['identity', 'selfie']) {
@@ -46,7 +47,7 @@ async function validate() {
     </section>
     <section>
       <h2><span>02</span> Dokumen Kelengkapan Mitra</h2>
-      <p class="reg-note">Demo · Gunakan data fiktif dan berkas contoh saja.</p>
+      <p class="reg-note">Gunakan data fiktif dan berkas contoh. Nama dan profil kerja disimpan di browser untuk demo HR. Berkas hanya ditampilkan di tab ini.</p>
       <RegisterUpload v-model="data.identity" v-model:error="errors.identity" id="identity" label="Dokumen Identitas" />
       <RegisterUpload v-model="data.selfie" v-model:error="errors.selfie" id="selfie" label="Foto Selfie" camera />
     </section>

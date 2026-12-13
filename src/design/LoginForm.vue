@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Eye, EyeOff, KeyRound, MessageCircle } from '@lucide/vue'
-import { demoAccount, registerDemo, startDemoSession } from '../auth'
+import { demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
 import { roles } from '../roles'
 import LoginMethod from './LoginMethod.vue'
 
@@ -10,7 +10,7 @@ const props = defineProps({ role: { type: String, required: true } })
 const role = props.role
 const account = roles[role]
 const router = useRouter()
-const method = ref(account.publicLogin ? 'whatsapp' : 'email')
+const method = ref(account.publicLogin && useRoute().query.method !== 'email' ? 'whatsapp' : 'email')
 const step = ref('login')
 const phone = ref('')
 const email = ref('')
@@ -36,7 +36,7 @@ const action = computed(() => ({
   register: 'Daftar dan verifikasi', recover: 'Minta kode pemulihan',
   verify: 'Verifikasi kode', reset: 'Simpan kata sandi',
 })[step.value])
-const number = computed(() => phone.value.replace(/[\s()-]/g, '').replace(/^(\+?62|0)/, ''))
+const number = computed(() => normalizePhone(phone.value))
 
 function go(to) {
   clearInterval(timer)
@@ -75,7 +75,7 @@ onUnmounted(() => clearInterval(timer))
 
 async function enter(profile) {
   busy.value = true
-  startDemoSession(role)
+  startDemoSession(role, profile.applicantId)
   await router.replace(profile.path)
 }
 
@@ -115,7 +115,7 @@ function submit() {
         return
       }
       clearInterval(timer)
-      if (purpose === 'phone') return enter(demoAccount(role))
+      if (purpose === 'phone') return enter((role === 'mitra' && phoneAccount(phone.value)) || demoAccount(role))
       if (purpose === 'recover') return go('reset')
       if (!registerDemo(role, email.value, password.value)) {
         go('login')

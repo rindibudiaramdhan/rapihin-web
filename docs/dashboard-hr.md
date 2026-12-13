@@ -14,6 +14,8 @@
 
 ## Cara demo
 
+Untuk menguji pendaftar baru, ikuti [pendaftaran dan verifikasi lintas tab](register-mitra.md). Detail HR memuat nama contoh, area, kepemilikan kendaraan, kapasitas, dan pengalaman. Untuk memakai profil bawaan, ikuti langkah berikut.
+
 1. Masuk lewat `/hr/login`, lalu buka detail **Ayu Lestari**. [Cara login](login.md)
 2. Isi alasan pada **Catatan HR**, lalu klik **Minta revisi**.
 3. Dari tab Mitra pada browser yang sama, buka `/mitra?calon=ayu`. Isi pengalaman menyetrika, lalu klik **Kirim revisi**.

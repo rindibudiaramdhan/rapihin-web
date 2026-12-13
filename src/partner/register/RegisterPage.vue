@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { BadgeCheck, X } from '@lucide/vue'
+import { normalizePhone, registerDemo } from '../../auth'
 import RegisterAccount from './RegisterAccount.vue'
 import RegisterAdditional from './RegisterAdditional.vue'
 import RegisterBenefits from './RegisterBenefits.vue'
@@ -15,18 +16,25 @@ const additional = reactive({ vehicle: '', area: '', address: '', capacity: '30â
 const busy = ref(false)
 const failOnce = ref(false)
 const summary = ref(null)
+const failure = ref('')
 let timer
 
 function submit() {
   if (busy.value) return
   busy.value = true
   timer = setTimeout(() => {
-    const failed = failOnce.value
+    const simulated = failOnce.value
+    const failed = simulated || !registerDemo('mitra', account.email, account.password, {
+      name: account.name.trim(), phone: account.phone, area: additional.area,
+      vehicle: additional.vehicle, experience: additional.experience, capacity: additional.capacity,
+    })
+    failure.value = failed && !simulated
+      ? 'Profil belum tersimpan. Periksa izin penyimpanan browser, lalu coba kirim ulang.' : ''
     failOnce.value = false
     busy.value = false
     summary.value = {
       'Nama Mitra': account.name.trim(),
-      'Nomor WhatsApp': '+62 ' + account.phone.replace(/[\s()-]/g, '').replace(/^(\+?62|0)/, ''),
+      'Nomor WhatsApp': '+62 ' + normalizePhone(account.phone),
       'Email Mitra': account.email.trim(),
       'Kapasitas per hari': additional.capacity,
       'Alamat Mitra': additional.address.trim(),
@@ -51,7 +59,7 @@ const dialog = ref(null)
 const info = ref('')
 const messages = {
   help: ['Bantuan pendaftaran', 'Gunakan nomor WhatsApp aktif dan berkas contoh maksimal 5 MB. Dalam demo ini, layanan WhatsApp belum terhubung dan tidak ada pesan yang dikirim.'],
-  privacy: ['Syarat & kebijakan demo', 'Gunakan data fiktif dan berkas contoh. Formulir ini tidak mengirim data ke server. Isian hilang saat Anda meninggalkan atau memuat ulang halaman.'],
+  privacy: ['Syarat & kebijakan demo', 'Gunakan data fiktif. Nama, area, kendaraan, pengalaman dan kapasitas tersimpan di browser untuk demo HR. Kontak dan kata sandi hanya berlaku di tab ini hingga dimuat ulang. Alamat lengkap dan dokumen tidak disimpan ke penyimpanan browser.'],
   terms: ['Syarat kemitraan Â· Demo', 'Mitra menjaga kebersihan pakaian, mengikuti petunjuk perawatan, dan menyelesaikan pesanan sesuai jadwal. Persetujuan ini hanya untuk simulasi.'],
 }
 function show(key) {
@@ -64,7 +72,7 @@ onMounted(() => window.scrollTo(0, 0))
 <template>
   <div class="registration">
     <RegisterResult v-if="step === 'success' || step === 'failed'" :key="step" :failed="step === 'failed'"
-      :summary="summary" :busy="busy" @edit="goTo(1)" @retry="submit" @help="show('help')" />
+      :summary="summary" :busy="busy" :failure="failure" @edit="goTo(1)" @retry="submit" @help="show('help')" />
     <main v-else>
       <header>
         <div class="reg-progress">

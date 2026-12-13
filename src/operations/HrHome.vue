@@ -88,6 +88,7 @@ function decide(status) {
           <div><dt>Area</dt><dd>{{ selected.area }}</dd></div>
           <div><dt>Kendaraan</dt><dd>{{ selected.vehicle }}</dd></div>
           <div><dt>Pengalaman</dt><dd>{{ selected.experience }}</dd></div>
+          <div v-if="selected.capacity"><dt>Kapasitas harian</dt><dd>{{ selected.capacity }}</dd></div>
           <div v-if="selected.note"><dt>Catatan terakhir</dt><dd>{{ selected.note }}</dd></div>
         </dl>
         <form v-if="selected.status === 'verifikasi' && currentStatus === 'verifikasi'" class="ops-dialog-block" @submit.prevent="decide('training')" @input="formError = ''">

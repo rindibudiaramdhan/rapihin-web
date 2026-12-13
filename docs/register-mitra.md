@@ -7,7 +7,14 @@
 3. Untuk mencoba skenario gagal, centang **Simulasikan satu kali gagal kirim** di bawah tombol Kembali pada langkah kedua sebelum mengirim.
 4. Di layar gagal, pilih **Periksa & Edit Data Pendaftaran** untuk mengubah draf atau **Coba Kirim Ulang** untuk langsung mencoba lagi. Simulasi gagal hanya berlaku sekali. Draf termasuk berkas tetap tersedia hingga berhasil atau meninggalkan halaman.
 
-Demo ini belum membuat akun, mengirim berkas, menghubungi CS, atau menambahkan pendaftar ke antrean HR.
+## Coba verifikasi lintas tab
+
+1. Setelah berhasil, pilih **Kembali ke Halaman Login**. Masuk memakai email dan kata sandi pendaftaran di tab yang sama tanpa memuat ulang. Alternatifnya, gunakan nomor terdaftar dan OTP yang muncul di layar.
+2. Buka tab baru di browser yang sama dan ketik `/hr/login` pada alamat aplikasi yang sama. Pilih **Gunakan akun demo**, lalu masuk sebagai HR. Cari nama fiktif yang didaftarkan.
+3. Buka detail. Untuk mencoba revisi, tulis catatan dan pilih **Minta revisi**. Lengkapi pengalaman di tab Mitra dan kirim ulang. Untuk mencoba penolakan, gunakan pendaftar lain dan isi catatan sebelum menolak.
+4. Pilih **Setujui untuk training** di HR. Selesaikan semua materi di tab Mitra, lalu buka dashboard. Status di HR berubah menjadi **Aktif**.
+
+Nama contoh, area, kendaraan, pengalaman, kapasitas dan riwayat keputusan tersimpan di browser. Gunakan data fiktif. Kontak dan kata sandi hanya berlaku di memori tab hingga dimuat ulang. Berkas dan alamat lengkap tidak dibagikan ke HR. Tidak ada pesan eksternal.
 
 Targetnya adalah calon Mitra bisa mengisi data, memperbaiki kesalahan, mengirim pendaftaran, dan memahami kapan akun bisa dipakai. Gunakan data dan berkas contoh selama pengujian.
 
@@ -42,7 +49,7 @@ Kedua formulir memiliki indikator langkah, label gratis biaya pendaftaran, panel
 - [ ] Untuk identitas, sediakan pemilih KTP, SIM, atau paspor melalui unggahan berkas. Untuk selfie, sediakan kamera bila tersedia dan pemilih berkas. Tampilkan nama berkas, opsi ganti atau hapus, serta galat format dan ukuran. SVG mencantumkan JPG, PNG, PDF maksimal 5 MB per berkas di kedua tempat. Konfirmasi apakah PDF sesuai untuk selfie.
 - [ ] Buat kapasitas sebagai satu grup pilihan kurang dari 30, 30–70, atau lebih dari 70 kg/hari. SVG menyorot 30–70 dan tidak menandai kapasitas sebagai wajib. Gunakan nilai contoh itu untuk mockup. Tampilkan tanda kosong di ringkasan bila pengguna melewatkannya. Wajibkan persetujuan sebelum mengirim dan pastikan membuka syarat tidak menghapus draf.
 - [ ] Simulasikan pengiriman dengan pilihan skenario di lingkungan demo. Kunci tombol selama proses. Pada kegagalan, **Periksa & Edit** membuka draf dan **Coba Kirim Ulang** mengirim data terakhir. Buat akun demo hanya sekali setelah sukses. Jangan tampilkan kata sandi, identitas, atau selfie di ringkasan.
-- [ ] Gunakan [auth.js](../src/auth.js) untuk akun demo dan pertahankan profil fiktif berstatus verifikasi di [applicants.js](../src/applicants.js). Ringkasan di layar berasal dari draf. Profil yang terlihat oleh HR saat ini dibuat terpisah. Hindari menyimpan data pribadi dan berkas di localStorage. Simulasikan kontak CS dan notifikasi sampai tujuan resmi tersedia.
+- [x] Hubungkan akun demo di [auth.js](../src/auth.js) dan profil kerja contoh di [applicants.js](../src/applicants.js). Simulasikan kontak CS dan notifikasi.
 
 ### 3. Selaraskan aturan produk
 

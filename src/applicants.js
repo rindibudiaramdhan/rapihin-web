@@ -28,13 +28,15 @@ function load(fallback) {
   return fallback
 }
 
-// Only a generated profile crosses tabs. Login details stay in memory.
-export function createDemoApplicant() {
+// Only the demo profile fields below cross tabs.
+export function createDemoApplicant(profile = {}) {
   const applicants = load(seed())
-  const id = 'demo-' + Date.now()
+  const id = 'demo-' + Date.now() + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
   applicants.unshift({
-    id, name: 'Mitra Demo ' + id.slice(-5), area: 'Cilandak', vehicle: 'Motor',
-    experience: 'Satu tahun di laundry.', status: 'verifikasi', note: '', history: [],
+    id, name: profile.name || 'Mitra Demo ' + id.slice(-5),
+    area: profile.area || 'Cilandak', vehicle: profile.vehicle || 'Motor',
+    experience: profile.experience || 'Satu tahun di laundry.', capacity: profile.capacity,
+    status: 'verifikasi', note: '', history: [],
   })
   try {
     localStorage.setItem(storageKey, JSON.stringify(applicants))

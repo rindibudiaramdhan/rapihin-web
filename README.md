@@ -19,6 +19,7 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 |---|---|
 | [Sistem desain Mitra](docs/desain-mitra.md) | Warna, tipografi, komponen dan pratinjau interaktif di `/mitra/desain`. |
 | [Login setiap role](docs/login.md) | URL, akun demo, sesi, dan pengalihan setelah masuk. |
+| [Pendaftaran Mitra](docs/register-mitra.md) | Formulir dua langkah, simulasi gagal kirim, login dan keputusan HR lintas tab. |
 | [Dashboard Customer](docs/dashboard-customer.md) | Checkout, pesanan aktif, harga final, pembayaran, riwayat, dan bantuan. |
 | [Dashboard Mitra](docs/dashboard-mitra.md) | Ketersediaan, tawaran, pengerjaan, serah terima, pendapatan, dan training. |
 | [Dashboard HR](docs/dashboard-hr.md) | Ide dashboard, verifikasi, revisi, dan pemantauan training. |

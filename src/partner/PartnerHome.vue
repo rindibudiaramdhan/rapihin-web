@@ -6,7 +6,7 @@ import {
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApplicants } from '../applicants'
-import { signOut } from '../auth'
+import { activeApplicant, signOut } from '../auth'
 import BrandMark from '../BrandMark.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import { formatDate, isoDay, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
@@ -32,10 +32,18 @@ const actualWeight = ref(0)
 const handover = ref('')
 const experience = ref('')
 const checkedTopics = ref([])
-const selectedApplicant = computed(() => applicants.value.find((item) => item.id === route.query.calon))
-const applicantState = computed(() => selectedApplicant.value?.status ?? (typeof route.query.demo === 'string' && Object.hasOwn(onboarding, route.query.demo) ? route.query.demo : ''))
+const selectedApplicant = computed(() => applicants.value.find((item) => item.id === (activeApplicant.value || route.query.calon)))
+const applicantState = computed(() => {
+  if (selectedApplicant.value) {
+    const status = selectedApplicant.value.status
+    return status === 'aktif' && !route.query.calon ? '' : status
+  }
+  if (activeApplicant.value) return 'missing'
+  return typeof route.query.demo === 'string' && Object.hasOwn(onboarding, route.query.demo) ? route.query.demo : ''
+})
 const applicant = computed(() => ({
   ...onboarding,
+  missing: { label: 'Profil tidak ditemukan', detail: 'Data demo tidak tersedia di browser ini. Keluar dan daftar kembali.' },
   aktif: { label: 'Training selesai', detail: 'Akun calon mitra ini sudah aktif dalam demo HR.' },
   ditolak: { label: 'Pendaftaran ditolak', detail: 'Baca catatan HR mengenai hasil verifikasi.' },
 })[applicantState.value])
@@ -160,7 +168,7 @@ async function logout() {
     <main class="partner-content">
       <div class="partner-intro" :class="{ 'applicant-intro': applicant }">
         <div>
-          <h1>{{ applicant ? 'Onboarding Mitra' : 'Halo, ' + partner.name }}</h1>
+          <h1>{{ applicant ? 'Onboarding Mitra' : 'Halo, ' + (selectedApplicant?.name || partner.name) }}</h1>
           <p>{{ applicant ? 'Pantau status dan selesaikan langkah berikutnya.' : 'Kelola penjemputan, pengerjaan, dan serah terima pakaian.' }}</p>
         </div>
         <div v-if="!applicant" class="availability">

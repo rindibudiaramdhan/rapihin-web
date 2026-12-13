@@ -5,7 +5,7 @@ import {
   Headset, LogIn, PencilLine, RefreshCw, Store, WifiOff, X,
 } from '@lucide/vue'
 
-const { failed } = defineProps({ failed: Boolean, busy: Boolean, summary: { type: Object, required: true } })
+const { failed } = defineProps({ failed: Boolean, failure: String, busy: Boolean, summary: { type: Object, required: true } })
 defineEmits(['edit', 'retry', 'help'])
 const heading = ref(null)
 onMounted(() => heading.value.focus({ preventScroll: true }))
@@ -29,11 +29,15 @@ const stages = [
       <div class="outcome">
         <span><component :is="failed ? CircleAlert : CircleCheck" :size="40" /></span>
         <h1 ref="heading" tabindex="-1">{{ failed ? 'Pendaftaran Mitra Gagal Diproses' : 'Pendaftaran Mitra Berhasil Dikirim!' }}</h1>
-        <p v-if="failed">Data pendaftaran Anda belum terkirim. Periksa kembali isian Anda atau coba kirim ulang.</p>
+        <p v-if="failed" role="alert">{{ failure || 'Data pendaftaran Anda belum terkirim. Periksa kembali isian Anda atau coba kirim ulang.' }}</p>
         <p v-else>Terima kasih telah mendaftar sebagai Mitra Rapih.in. Tim kami akan meninjau data Anda sebelum akun dapat diaktifkan.</p>
       </div>
 
-      <section v-if="failed">
+      <section v-if="failure">
+        <h2>Penyimpanan profil demo</h2>
+        <p>Pastikan browser mengizinkan penyimpanan data situs dan masih memiliki ruang kosong. Tetap di halaman ini agar isian tidak hilang.</p>
+      </section>
+      <section v-else-if="failed">
         <h2>Kemungkinan Penyebab &amp; Solusi</h2>
         <div class="causes">
           <div><ClipboardCheck /><div><strong>Periksa kembali data</strong><p>Pastikan nomor WhatsApp aktif dan data sudah terisi dengan benar.</p></div></div>
@@ -57,7 +61,7 @@ const stages = [
             <dt>{{ label }}</dt><dd>{{ value }}</dd>
           </div>
         </dl>
-        <p v-if="!failed" class="notice"><BellRing :size="20" /> Setelah peninjauan selesai, pemberitahuan akan dikirim melalui WhatsApp dan email terdaftar.</p>
+        <p v-if="!failed" class="notice"><BellRing :size="20" /> Masuk dengan email dan kata sandi yang baru didaftarkan untuk memantau keputusan HR. Gunakan tab ini tanpa memuat ulang halaman.</p>
       </section>
 
       <div class="result-actions">
@@ -67,10 +71,10 @@ const stages = [
             <RefreshCw :size="18" /> {{ busy ? 'Mengirim…' : 'Coba Kirim Ulang' }}
           </button>
         </template>
-        <RouterLink v-else class="button edit" to="/mitra/login"><LogIn :size="18" /> Kembali ke Halaman Login</RouterLink>
+        <RouterLink v-else class="button edit" to="/mitra/login?method=email"><LogIn :size="18" /> Kembali ke Halaman Login</RouterLink>
         <button class="button primary" @click="$emit('help')"><Headset :size="18" /> Hubungi Tim CS Mitra via WhatsApp</button>
       </div>
-      <p class="demo">Simulasi · Tidak ada data atau pesan yang dikirim dan akun belum dibuat.</p>
+      <p class="demo">{{ failed ? 'Akun belum dibuat. Isian masih tersedia untuk diperbaiki.' : 'Demo · Profil masuk ke antrean HR di browser ini. Tidak ada pesan yang dikirim.' }}</p>
     </article>
   </main>
 </template>
