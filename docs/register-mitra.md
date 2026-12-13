@@ -1,5 +1,7 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
+Lihat [rencana dan hasil Tahap 9](testing/register-mitra/tahap-9.md) serta [arsip uji tampilan tombol login](testing/register-mitra/tombol-login.md).
+
 ## Cara mencoba kedua hasil pendaftaran
 
 1. Buka [formulir dua langkah](http://localhost:5173/mitra/register). Gunakan data fiktif dan berkas contoh. Pilih area demo Cilandak, Jakarta Selatan.

@@ -15,6 +15,8 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 
 ## Dokumentasi
 
+Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing/README.md). Siapkan skenario sebelum pengujian dan catat hasil aktual saat menjalankannya.
+
 | Panduan | Isi |
 |---|---|
 | [Sistem desain Mitra](docs/desain-mitra.md) | Warna, tipografi, komponen dan pratinjau interaktif di `/mitra/desain`. |

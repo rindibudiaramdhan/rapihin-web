@@ -1,0 +1,38 @@
+# Standar pengujian rapih.in
+
+Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulang oleh orang lain. Mulai dari [templat laporan](template.md). Untuk contoh hasil visual, lihat [perbaikan tombol login](register-mitra/tombol-login.md).
+
+## Indeks laporan
+
+| Perubahan | Status | Cakupan dan bukti |
+| --- | --- | --- |
+| [Register Mitra · Tahap 9](register-mitra/tahap-9.md) | Belum diuji | 32 pemeriksaan visual dan 22 skenario lain direncanakan |
+| [Tombol kembali ke login](register-mitra/tombol-login.md) | Lulus uji ulang | Arsip 4 screenshot dari pengujian sebelumnya |
+
+## Sebelum menguji
+
+1. Salin templat ke `docs/testing/<fitur>/<perubahan>.md`. Gunakan nama yang unik, misalnya nomor isu atau tanggal dan nama perbaikan. Tambahkan tautan di indeks ini.
+2. Catat tujuan, risiko, batasan, versi target, prasyarat, data contoh, dan lingkungan. Pilih skenario normal, kesalahan, serta regresi fitur terkait. Untuk perbaikan bug sertakan langkah reproduksi.
+3. Beri ID setiap skenario. Tulis langkah dan hasil yang diharapkan sebelum menjalankannya. Mulai dengan status **Belum diuji**. Untuk UI tentukan layar, ukuran, serta acuan desain yang akan dibandingkan.
+
+## Saat menguji
+
+- Catat tanggal, penguji, revisi yang benar-benar dijalankan, perubahan lokal, versi browser atau perangkat, serta perintah atau langkah manual. Bedakan simulasi viewport dari perangkat fisik.
+- Catat apa yang terlihat atau terukur, bukan hanya kata “sesuai”. Misalnya, “padding kiri dan kanan 16 px, label satu baris pada lebar 320 px”.
+- Simpan bukti di `docs/testing/<fitur>/bukti/<perubahan>/`. Gunakan nama seperti `UI-01-375x667-ulang-1.png`. Gunakan tautan relatif agar bukti tetap terbaca setelah repositori disalin.
+- **UI** — Tampilkan screenshot dengan sintaks `![ID, layar dan ukuran](jalur-relatif.png)` di bagian bukti. Hubungkan setiap kasus ke bukti terkait. Sertakan gambar sebelum dan sesudah untuk perbaikan visual bila tersedia. Jika gambar awal tidak tersedia, tulis alasannya. Video atau GIF dapat melengkapi interaksi.
+- **Logika, API, dan build** — Sertakan perintah, keluaran relevan, perbandingan nilai, atau log tersanitasi. Untuk alur lintas layar sertakan kondisi awal dan akhir. Simpan skrip otomatis yang dapat dijalankan ulang di `tests/` beserta cara menjalankannya.
+- Gunakan data fiktif. Jangan simpan kredensial, OTP, token, dokumen identitas asli, atau data pelanggan dalam bukti. Hindari tautan ke folder sementara.
+
+## Setelah menguji
+
+| Status kasus | Arti |
+| --- | --- |
+| Belum diuji | Belum ada percobaan pada versi ini. |
+| Lulus | Pengamatan memenuhi ekspektasi dan bukti tersedia. |
+| Gagal | Ada perbedaan. Catat dampak, langkah reproduksi, dan ID temuan. |
+| Terhambat | Ada penghalang konkret. Catat penyebab dan cara melanjutkan. |
+
+Simpan setiap percobaan di riwayat, termasuk hasil gagal sebelum perbaikan. Catat perbaikan dan bukti uji ulang dengan ID kasus yang sama. Hitung hanya status terakhir per ID pada ringkasan. Jangan menggabungkan hasil versi lama ke pengujian baru.
+
+Sebelum menutup pekerjaan, pastikan jumlah status sama dengan jumlah kasus, seluruh bukti dapat dibuka, dan setiap kegagalan atau hambatan dijelaskan. Perbarui indeks dan tautkan laporan dari dokumentasi fitur serta ringkasan pekerjaan. Nyatakan **Lulus** untuk keseluruhan cakupan hanya jika semua kasus yang direncanakan lulus.
