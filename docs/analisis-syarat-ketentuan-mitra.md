@@ -1,5 +1,7 @@
 # Analisis Syarat & Ketentuan Mitra Rapih.in
 
+**Pembaruan implementasi** — Analisis di bawah mencatat kondisi sebelum integrasi. Dialog singkat sudah digantikan oleh [halaman S&K](../src/partner/register/RegisterTerms.vue). Lihat [hasil pengujian](testing/register-mitra/syarat.md).
+
 Referensi SVG “Web Apps - Syarat & Ketentuan” memuat satu halaman desktop. Halaman ini membantu calon Mitra menilai persyaratan sebelum bergabung dan kembali ke formulir setelah membaca. Isi SVG diperlakukan sebagai draf produk. Analisis ini membahas tampilan, alur dan konsistensi dengan prototipe. Belum ada penetapan kebijakan bisnis atau penilaian hukum.
 
 ## Struktur dan hierarki visual

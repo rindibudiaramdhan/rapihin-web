@@ -80,7 +80,7 @@ async function validate() {
             :aria-describedby="errors.accepted ? 'accepted-error' : undefined" @change="errors.accepted = ''" />
           <label for="accepted">Saya menyetujui syarat kemitraan Rapih.in dan standar kualitas perawatan pakaian.</label>
         </div>
-        <button type="button" @click="emit('terms')">Baca Syarat &amp; Ketentuan Kemitraan</button>
+        <button type="button" @click="emit('terms', $event.currentTarget)">Baca Syarat &amp; Ketentuan Kemitraan</button>
         <p v-if="errors.accepted" id="accepted-error" role="alert">{{ errors.accepted }}</p>
       </div>
     </section>

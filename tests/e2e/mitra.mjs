@@ -214,13 +214,26 @@ async function functional(n) {
       await additional(false)
       await submit()
       await page.waitForSelector('#accepted-error')
+      await terms.scrollIntoViewIfNeeded()
+      const y = await page.evaluate(() => scrollY)
       await terms.click()
-      await snap('-syarat', page.locator('dialog[open]'))
-      await page.click('dialog button')
+      await page.waitForSelector('.terms')
+      await snap('-syarat', page.locator('.finish'))
+      await page.click('.finish button')
+      await terms.waitFor()
+      assert(Math.abs(await page.evaluate(() => scrollY) - y) <= 1)
       await snap('', page.locator('.reg-form'))
       assert.equal(await page.inputValue('#address'), address)
       assert(!await page.isChecked('#accepted'))
-      return await page.innerText('#accepted-error')
+      await page.waitForSelector('#accepted-error')
+      await page.click('.reg-back')
+      for (const [key, value] of Object.entries({ name, email, phone, password })) {
+        assert(await page.inputValue('#' + key) === value)
+      }
+      await page.waitForSelector('.file-preview canvas:visible')
+      await page.waitForSelector('.file-preview img:visible')
+      await snap('-akun', page.locator('.reg-form'))
+      return 'Posisi kembali dalam 1 px, validasi, alamat, 4 isian, PDF dan foto utuh. Belum dicentang.'
     }
     if (n === 19) {
       const key = k => page.keyboard.press(k)
@@ -253,15 +266,17 @@ async function functional(n) {
       assert(await page.isChecked('#accepted'))
       await key('Tab')
       await key('Enter')
-      await page.waitForSelector('dialog[open]')
-      await snap('-dialog')
-      await key('Escape')
-      await page.waitForSelector('dialog', { state: 'hidden' })
+      await page.waitForSelector('.terms')
+      await page.goBack()
+      await terms.waitFor()
+      assert(await page.isChecked('#accepted'))
+      await snap('-kembali', page.locator('.reg-additional'))
       assert(await terms.evaluate(el => el === document.activeElement))
       await key('Tab')
       await key('Enter')
       await page.waitForSelector('.stages')
-      return 'Fokus, Tab maju/mundur, panah, spasi, Enter dan Escape berfungsi. Fokus kembali ke pemicu.'
+      await snap('-hasil')
+      return 'Kembali browser memulihkan fokus dan centang. Pengiriman dengan keyboard berhasil.'
     }
 
     const hr = await context.newPage()
@@ -512,6 +527,32 @@ try {
   const cameraSizes = [[375,667], [1280,800], [320,568], [390,844], [375,667], [375,667]]
   for (const [i, size] of cameraSizes.entries()) await cameraTest(i + 1, ...size)
   for (const [w,h] of sizes) {
+    await scenario('SK-' + w, w, h, async ({ page, snap }) => {
+      await page.goto('/mitra/register?dokumen=syarat')
+      await page.waitForSelector('.terms')
+      await page.evaluate(() => document.fonts.ready)
+      if (w < 1024) await page.click('.terms .toggle')
+      const metrics = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        width: document.querySelector('.terms article').offsetWidth,
+        count: document.querySelectorAll('.terms section').length,
+      }))
+      await snap()
+      assert.equal(metrics.overflow, 0)
+      assert.equal(metrics.count, 5)
+      if (w === 1280) assert.equal(metrics.width, 811)
+      for (const link of await page.locator('#contents a').all()) {
+        await link.press('Enter')
+        assert.equal(await link.getAttribute('aria-current'), 'location')
+        assert.equal(await link.getAttribute('href'), '#' + await page.evaluate(() => document.activeElement.id))
+      }
+      await page.click('.support button')
+      await page.waitForSelector('dialog[open]')
+      await page.keyboard.press('Escape')
+      await page.click('.terms .back')
+      await page.waitForSelector('#name:visible')
+      return 'Isi ' + metrics.width + ' px, luapan 0 px, 5 tautan dan sorotan, bantuan dan langkah 1.'
+    })
     for (const screen of 'ABCD') await visual(screen,w,h)
   }
   for (let n = 1; n <= 19; n++) await functional(n)

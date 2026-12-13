@@ -43,10 +43,12 @@ router.beforeEach(({ meta }) => {
   if (!current && !guestPage) return '/' + meta.role + '/login'
 })
 
-router.afterEach(({ meta }, _from, failure) => {
+router.afterEach(({ meta, query }, _from, failure) => {
   if (failure) return
   const section = meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
-  document.title = section + ' ' + roles[meta.role].label + ' | rapih.in'
+  document.title = meta.register && query.dokumen === 'syarat'
+    ? 'Syarat & Ketentuan Mitra | rapih.in'
+    : section + ' ' + roles[meta.role].label + ' | rapih.in'
   document.documentElement.dataset.role = meta.role
   const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()
   document.querySelector('meta[name="theme-color"]').content = themeColor

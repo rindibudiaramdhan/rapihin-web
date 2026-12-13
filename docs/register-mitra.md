@@ -1,5 +1,7 @@
 # Rencana mockup dan prototipe pendaftaran Mitra
 
+Pada langkah 2, **Baca Syarat & Ketentuan Kemitraan** membuka halaman penuh di `/mitra/register?dokumen=syarat`. Kembali dengan tombol halaman atau browser untuk melanjutkan draf. Memuat ulang halaman menghapus draf. Persetujuan tetap dilakukan lewat kotak centang (M-28). Dokumen berlabel draf sampai disahkan (M-29). Bantuan WhatsApp masih simulasi (M-34). Lihat [pengujian S&K](testing/register-mitra/syarat.md) dan [konfirmasi bisnis](konfirmasi-bisnis-mitra.md).
+
 Lihat [hasil Tahap 9](testing/register-mitra/tahap-9.md), [galeri tampilan](testing/register-mitra/galeri-visual.md) dan [arsip uji tombol login](testing/register-mitra/tombol-login.md). Pratinjau PDF menampilkan halaman pertama di browser. Dokumen lengkap dapat dibuka melalui tautan di bawahnya.
 
 ## Mengambil selfie
