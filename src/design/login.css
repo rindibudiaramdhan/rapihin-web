@@ -86,6 +86,7 @@
 .text-action:hover, .portal footer button:hover { text-decoration: underline; }
 .text-action:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 .join { justify-content: center; margin-top: 12px; font-size: var(--label); }
+.join a.text-action { display: inline-flex; align-items: center; }
 .demo-hint { text-align: center; margin-top: 12px; }
 .code-hint { background: var(--role-soft); border-radius: 8px; padding: 12px; }
 .code-hint b, #otp { letter-spacing: .15em; }

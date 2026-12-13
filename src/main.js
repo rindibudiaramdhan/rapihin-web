@@ -18,6 +18,11 @@ const router = createRouter({
   routes: [
     { path: '/', redirect: '/customer/login' },
     {
+      path: '/mitra/register',
+      component: () => import('./partner/register/RegisterPage.vue'),
+      meta: { role: 'mitra', register: true },
+    },
+    {
       path: '/mitra/desain',
       component: () => import('./design/MitraGuide.vue'),
       meta: { role: 'mitra', guide: true },
@@ -33,13 +38,14 @@ const router = createRouter({
 router.beforeEach(({ meta }) => {
   if (meta.guide) return
   const current = activeRole.value
-  if (current && (meta.login || current !== meta.role)) return '/' + current
-  if (!current && !meta.login) return '/' + meta.role + '/login'
+  const guestPage = meta.login || meta.register
+  if (current && (guestPage || current !== meta.role)) return '/' + current
+  if (!current && !guestPage) return '/' + meta.role + '/login'
 })
 
 router.afterEach(({ meta }, _from, failure) => {
   if (failure) return
-  const section = meta.guide ? 'Sistem Desain' : meta.login ? 'Login' : 'Beranda'
+  const section = meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
   document.title = section + ' ' + roles[meta.role].label + ' | rapih.in'
   document.documentElement.dataset.role = meta.role
   const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()

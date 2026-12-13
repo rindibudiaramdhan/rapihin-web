@@ -196,7 +196,12 @@ function submit() {
     </button>
   </form>
   <div v-if="step === 'login' && account.publicLogin" class="join">
-    Belum punya akun? <button type="button" class="text-action" @click="changeMethod('email'); go('register')">Daftar {{ account.label }}</button>
+    Belum punya akun?
+    <RouterLink v-if="role === 'mitra'" class="text-action" to="/mitra/register">Daftar Mitra</RouterLink>
+    <button v-else type="button" class="text-action" @click="changeMethod('email'); go('register')">Daftar {{ account.label }}</button>
   </div>
-  <p class="demo-hint">Prototipe · Gunakan data fiktif</p>
+  <p class="demo-hint">Prototipe · Gunakan data fiktif
+    <button v-if="role === 'mitra' && step === 'login'" type="button" class="text-action"
+      @click="changeMethod('email'); go('register')">Coba demo verifikasi HR</button>
+  </p>
 </template>
