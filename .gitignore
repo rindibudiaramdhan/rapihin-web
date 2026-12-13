@@ -1,4 +1,4 @@
 node_modules/
 dist/
 test-results/
-docs/testing/register-mitra/bukti/*
+docs/testing/*/bukti/*
