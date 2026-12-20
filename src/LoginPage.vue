@@ -5,9 +5,11 @@ import BrandMark from './BrandMark.vue'
 import LoginForm from './design/LoginForm.vue'
 import { roles } from './roles'
 import './design/login.css'
+import './design/customer-login.css'
 
 const props = defineProps({ role: { type: String, required: true } })
 const account = roles[props.role]
+const customer = props.role === 'customer'
 const info = ref(null)
 const help = ref(false)
 function showInfo(isHelp) {
@@ -20,14 +22,18 @@ function showInfo(isHelp) {
   <div class="portal">
     <main class="login-layout">
       <aside class="intro-panel">
-        <BrandMark />
+        <div v-if="customer" class="customer-brand">
+          <img src="./design/customer-iron.svg" alt="" width="64" height="64" />
+          <div><strong>RAPIH.IN</strong>Home Care &amp; Services</div>
+        </div>
+        <BrandMark v-else />
         <div class="intro-message">
           <h2>{{ account.headline }}</h2>
           <p>{{ account.intro }}</p>
         </div>
         <div class="service-photo">
           <img src="./design/layanan.jpg" alt="Ruang layanan setrika dengan deretan pakaian yang sudah rapi" />
-          <span><BadgeCheck :size="18" aria-hidden="true" /> Setrika Service &amp; Care</span>
+          <span><BadgeCheck :size="18" aria-hidden="true" /> {{ customer ? 'Dipercaya 1.200+ Pelanggan' : 'Setrika Service & Care' }}</span>
         </div>
         <ul class="benefits">
           <li v-for="[icon, title, detail] in account.benefits" :key="title">
@@ -44,13 +50,22 @@ function showInfo(isHelp) {
       </section>
     </main>
     <footer>
-      <span>© 2026 rapih.in</span>
-      <button type="button" @click="showInfo(false)">Privasi demo</button>
-      <button type="button" @click="showInfo(true)">Bantuan masuk</button>
+      <span>{{ customer ? '© 2026 Rapih.in. All rights reserved.' : '© 2026 rapih.in' }}</span>
+      <button type="button" @click="showInfo(false)">{{ customer ? 'Syarat & Kebijakan' : 'Privasi demo' }}</button>
+      <button type="button" @click="showInfo(true)">{{ customer ? 'Hubungi Customer Support' : 'Bantuan masuk' }}</button>
     </footer>
     <dialog ref="info" aria-labelledby="info-title">
       <button type="button" aria-label="Tutup" @click="info.close()"><X /></button>
-      <h2 id="info-title">{{ help ? 'Bantuan masuk' : 'Privasi demo' }}</h2>
+      <h2 v-if="customer" id="info-title">{{ help ? 'Hubungi Customer Support' : 'Syarat & Kebijakan' }}</h2>
+      <h2 v-else id="info-title">{{ help ? 'Bantuan masuk' : 'Privasi demo' }}</h2>
+      <template v-if="customer && help">
+        <p>Layanan WhatsApp tersedia setiap hari pukul 07.00–21.00 WIB. Nomor resmi belum tersedia dalam demo ini.</p>
+        <h3>Bantuan masuk</h3>
+      </template>
+      <template v-else-if="customer">
+        <p>Dalam demo ini, Anda dapat meninjau berat dan harga sebelum menyetujui pembayaran. Semua transaksi disimulasikan.</p>
+        <h3>Privasi demo</h3>
+      </template>
       <p v-if="help">Pilih “Gunakan akun demo” lalu tekan “Masuk sebagai {{ account.label }}”.
         <template v-if="account.publicLogin">Untuk WhatsApp, coba nomor 81234567890. Salin kode yang muncul di layar.</template>
         Untuk mengganti peran, keluar dahulu atau buka tab terpisah.</p>

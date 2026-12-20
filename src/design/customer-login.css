@@ -1,0 +1,73 @@
+html[data-role="customer"] .portal {
+  & .customer-brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  & .customer-brand strong {
+    display: block;
+    font-size: .75rem;
+    letter-spacing: .08em;
+    margin-bottom: 2px;
+  }
+  & .customer-brand img {
+    padding: 14px;
+    border-radius: var(--radius-card);
+    background: #ffffff26;
+  }
+  & .intro-message h2 { text-wrap: wrap; }
+  & .intro-panel, & .login-content {
+    border-radius: var(--radius-card);
+    box-shadow: 0 12px 28px #001d3112, 0 3px 6px #001d310a;
+  }
+  & .service-photo span {
+    color: white;
+    font-size: var(--label);
+    padding-bottom: 16px;
+    background: linear-gradient(transparent, #001d31b8 62%, #001d31d9);
+  }
+  & .service-photo svg { color: #6ffbbe; }
+  & .benefits svg { width: 44px; height: 44px; padding: 10px; }
+  & footer {
+    min-height: 66px;
+    background: #f2f3ff;
+    color: var(--ink);
+    gap: 0 20px;
+  }
+  & footer button { font-size: inherit; }
+  & dialog h3 { font-size: 1rem; margin: 16px 0 4px; }
+
+  @media (min-width: 881px) {
+    & .login-layout { gap: 40px; }
+    & .intro-panel {
+      background:
+        radial-gradient(circle at 92% 5%, #ffffff14, transparent 22%),
+        radial-gradient(circle at 8% 95%, #6ffbbe14, transparent 22%),
+        linear-gradient(125deg, #007869, #007780, #006d70);
+    }
+    & .intro-panel::before { display: none; }
+    & .benefits li { gap: 16px; background: #ffffff14; }
+    & .benefits p { line-height: 1.375rem; }
+  }
+
+  @media (min-width: 881px) and (min-height: 881px) {
+    & .login-layout { padding-top: calc(4vh + 20px); }
+    & .intro-panel, & .login-content { padding: 40px; }
+    & .intro-message { font-size: 2.125rem; line-height: 2.625rem; }
+    & .intro-message p { font-size: 1rem; line-height: 1.5rem; }
+    & .service-photo { margin-bottom: 8px; }
+    & .service-photo img { height: 192px; }
+    & .benefits { gap: 16px; }
+    & .benefits li { padding: 16px; }
+    & .benefits strong { font-size: 1.125rem; line-height: 1.5rem; display: block; }
+  }
+
+  @media (max-width: 880px) {
+    & .customer-brand { color: var(--ink); font-size: 1rem; gap: 12px; margin-inline: 6px; }
+    & .customer-brand img { width: 48px; height: 48px; padding: 9px; background: var(--role-strong); }
+    & .intro-panel { box-shadow: none; }
+    & footer span { text-align: center; }
+  }
+}

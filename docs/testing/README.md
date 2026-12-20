@@ -6,6 +6,7 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 | Perubahan | Status | Cakupan dan bukti |
 | --- | --- | --- |
+| [Login Customer · Tahap 2A](login-customer/tahap-2a.md) | 12 lulus setelah uji ulang | [Panel layanan, footer dan regresi](login-customer/tahap-2a.md#bukti) |
 | [Login Customer · Tahap 1](login-customer/tahap-1.md) | 8 lulus setelah uji ulang | [Acuan dua metode dan empat peran](login-customer/tahap-1.md#bukti) |
 | [Mitra · Tahap 7](dashboard-mitra/tahap-7.md) | 116 lulus | [Dua perjalanan Mitra](dashboard-mitra/tahap-7-perjalanan.md), regresi, uji logika dan build |
 | [Simulasi pencairan · Tahap 6C](dashboard-mitra/tahap-6c.md) | 16 lulus setelah uji ulang | [Bukti visual](dashboard-mitra/tahap-6c.md#bukti-visual), otomatis, gagal, coba ulang dan dua tab |

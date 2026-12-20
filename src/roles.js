@@ -1,17 +1,17 @@
-import { BadgeCheck, BriefcaseBusiness, Settings2, UserRound, Truck, Wallet, Headset, ReceiptText, MapPin, GraduationCap, ClipboardList, Users } from '@lucide/vue'
+import { BadgeCheck, BriefcaseBusiness, Settings2, UserRound, Truck, Wallet, Headset, ReceiptText, Banknote, GraduationCap, ClipboardList, Users } from '@lucide/vue'
 
 export const roles = {
   customer: {
     label: 'Customer',
     icon: UserRound,
     publicLogin: true,
-    headline: 'Pakaian rapi, tanpa repot',
+    headline: 'Pakaian Rapi & Harum tanpa repot',
     description: 'Pesan layanan setrika dan pantau pesanan Anda.',
-    intro: 'Atur jadwal penjemputan dari rumah. Kami bantu merapikan pakaian dan mengantarkannya kembali.',
+    intro: 'Nikmati waktu luang Anda bersama keluarga. Biarkan tim profesional kami merawat pakaian Anda dengan standar higienis terbaik.',
     benefits: [
-      [Truck, 'Jemput dan antar', 'Pilih jadwal yang sesuai dengan kegiatan Anda.'],
-      [ReceiptText, 'Harga transparan', 'Tinjau berat dan harga sebelum membayar.'],
-      [MapPin, 'Status pesanan', 'Ikuti proses dari penjemputan hingga pengantaran.'],
+      [Truck, 'Tepat Waktu', 'Mitra datang dan mengerjakan pesanan setrika pakaian Anda tepat waktu.'],
+      [Banknote, 'Harga Transparan', 'Tinjau berat dan harga sebelum membayar.'],
+      [Headset, 'Status Pesanan', 'Ikuti proses dari pemesanan hingga selesai disetrika.'],
     ],
     name: 'Rindi Budiaramdhan',
     email: 'customer@rapih.in.test',

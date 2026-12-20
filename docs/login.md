@@ -13,6 +13,8 @@ Setiap role punya URL login sendiri. Setelah berhasil masuk, pengguna diarahkan 
 
 ## Cara mencoba
 
+Pada [login Customer Tahap 2A](testing/login-customer/tahap-2a.md), **Syarat & Kebijakan** membuka ringkasan simulasi dan privasi. **Hubungi Customer Support** menampilkan jam layanan dan bantuan masuk. Nomor WhatsApp resmi belum tersedia. Angka 1.200+ pelanggan merupakan contoh untuk demo.
+
 1. Tambahkan path login ke alamat aplikasi, misalnya `http://localhost:5173/hr/login`.
 2. Klik **Gunakan akun demo** atau isi email dari tabel dan kata sandi `Rapih.in123`.
 3. Klik **Masuk sebagai** sesuai peran. Untuk mencoba role lain di tab yang sama, klik **Keluar** lalu buka URL login role yang dituju.

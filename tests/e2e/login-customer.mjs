@@ -17,11 +17,12 @@ try {
     time: new Date(), revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     os: process.platform + ' ' + release(), node: process.version, browser: browser.version(), results: [],
   }
-  const roles = ['Customer', 'Customer', 'Mitra', 'HR', 'Admin', 'Customer', 'Customer', 'Customer']
+  const roles = ['Customer', 'Customer', 'Mitra', 'HR', 'Admin', 'Customer', 'Customer', 'Customer', 'Customer']
   for (const [i, role] of roles.entries()) {
     const id = 'LC-0' + (i + 1)
     const mobile = i === 5 || i === 6
-    const viewport = mobile ? { width: 390, height: 844 } : { width: 1280, height: 1132 }
+    const viewport = mobile ? { width: 390, height: 844 }
+      : i === 8 ? { width: 1366, height: 768 } : { width: 1280, height: 1132 }
     const email = i === 1 || i === 6
     const publicLogin = ['Customer', 'Mitra'].includes(role)
     const phone = publicLogin && !email
@@ -48,6 +49,7 @@ try {
           action: text('button[type=submit]'), error: text('#login-error'),
           overflow: document.documentElement.scrollWidth - innerWidth,
           intro: rect('.intro-panel'), card: rect('.login-content'), photo: rect('.service-photo'),
+          footer: rect('footer'),
           photoLoaded: document.querySelector('.service-photo img').naturalWidth > 0,
         }
       })
@@ -63,9 +65,38 @@ try {
         || !await page.getByText('Lupa kata sandi?').isVisible()) errors.push('email')
       if (role === 'Mitra' && !await visible('a[href="/mitra/register"]')) errors.push('register')
       if (i === 7 && !data.error.includes('nomor Indonesia')) errors.push('validation')
+      if (role === 'Customer') {
+        if (!await page.getByText('Home Care & Services').isVisible()) errors.push('brand')
+        for (const text of ['Dipercaya 1.200+ Pelanggan', 'Tepat Waktu', 'Harga Transparan', 'Status Pesanan']) {
+          if (!await page.getByText(text, { exact: true }).isVisible()) errors.push(text)
+        }
+        if (!await page.locator('.customer-brand img').evaluate(img => img.naturalWidth > 0)) errors.push('logo')
+        if (viewport.width === 1280) {
+          if (data.intro.join() !== '48,104,572,878' || data.photo.join() !== '88,424,492,192'
+            || data.card[0] !== 660 || data.card[2] !== 572 || data.footer[3] !== 66) errors.push('geometry')
+        }
+      }
       const file = id + '-' + viewport.width + 'x' + viewport.height + '.png'
       await page.screenshot({ path: join(dir, file), fullPage: true })
       report.results.push({ id, path, viewport, file, ...data, errors })
+      if (i === 8) {
+        for (const [caseId, name, content] of [
+          ['LC-10', 'Syarat & Kebijakan', 'Privasi demo'],
+          ['LC-11', 'Hubungi Customer Support', '07.00–21.00 WIB'],
+        ]) {
+          const trigger = page.getByRole('button', { name })
+          await trigger.click()
+          const dialog = page.getByRole('dialog', { name })
+          const body = await dialog.innerText()
+          const file = caseId + '-1366x768.png'
+          await page.screenshot({ path: join(dir, file) })
+          if (caseId === 'LC-10') await page.keyboard.press('Escape')
+          else await dialog.getByRole('button', { name: 'Tutup' }).click()
+          const restored = await trigger.evaluate(el => el === document.activeElement)
+          const ok = body.includes(content) && restored && !await dialog.isVisible()
+          report.results.push({ id: caseId, file, body, restored, errors: ok ? [] : ['dialog'] })
+        }
+      }
     } finally {
       await page.close()
     }
