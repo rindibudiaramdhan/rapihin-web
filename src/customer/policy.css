@@ -1,0 +1,99 @@
+.policy {
+  --edge: max(32px, (100% - 1216px) / 2);
+  color: var(--ink);
+  font-size: .9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+main { margin-inline: var(--edge); }
+nav, footer, header, header span, h2, button, li, #support, .privacy, .payments {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+nav, footer { flex-wrap: wrap; font-size: .875rem; min-height: 82px; gap: 4px 12px; }
+a, button { color: inherit; font-weight: 600; }
+a { text-decoration: none; padding-block: 12px; }
+a:hover, footer button:hover { text-decoration: underline; color: var(--role-strong); }
+button { background: none; border: 0; border-radius: 8px; padding: 8px 14px; min-height: 44px; }
+button:hover { background: #edfaf8; }
+svg { flex: none; width: 18px; height: 18px; color: var(--role-strong); }
+header, article, aside, [role=group] {
+  border: 1px solid #bfc7d299;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #001d3108;
+}
+header { padding: 32px; justify-content: space-between; margin-bottom: 40px; }
+header span {
+  background: #a5f8d6;
+  border-radius: 20px;
+  padding: 4px 12px;
+  width: fit-content;
+  font-size: .8125rem;
+  font-weight: 600;
+  gap: 6px;
+}
+header > svg { width: 64px; height: 64px; background: #f2fffc; padding: 16px; border-radius: 12px; }
+h1 { max-width: 740px; font-size: clamp(1.5rem, 3vw, 2.125rem); line-height: 1.24; margin: 12px 0 8px; color: inherit; letter-spacing: -.035em; }
+.columns { display: grid; grid-template-columns: 6fr minmax(0, 12.5fr); gap: 32px; align-items: start; }
+aside { padding: 20px; }
+aside h2 { font-size: 1.125rem; margin: 0 0 20px; }
+.toggle { display: none; }
+#contents button { text-align: left; width: 100%; margin-top: 6px; min-height: 48px; font-weight: 500; }
+#contents b {
+  flex: none;
+  border-radius: 50%;
+  background: #eaedff;
+  font-size: .8125rem;
+  text-align: center;
+  width: 24px;
+  line-height: 24px;
+}
+#contents [aria-current] { background: #e5fffc; font-weight: 700; }
+#contents [aria-current] b, [aria-pressed=true] { color: white; background: var(--role-strong); }
+#support { margin-top: 20px; padding: 16px 4px 4px; border-top: 1px solid var(--line); font-size: .8125rem; align-items: start; }
+#support:focus { background: #e5fffc; border-radius: 8px; outline: 2px solid var(--role-strong); }
+[role=group] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; }
+[role=group] button { justify-content: center; font-size: .875rem; min-height: 40px; }
+.reading h2 { margin: 24px 0; padding-left: 4px; font-size: 1.25rem; }
+.reading h2::before { content: ''; flex: none; width: 6px; height: 24px; background: var(--brand); border-radius: 4px; }
+article { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 28px; margin-bottom: 24px; }
+.icon { width: 44px; height: 44px; background: #e5fffc; padding: 10px; border-radius: 12px; }
+h3 { font-size: 1.125rem; margin: 0 0 8px; scroll-margin-top: 40px; }
+ul { display: grid; gap: 12px; padding: 0; margin: 16px 0 0; }
+li, .privacy { align-items: start; }
+li svg, .privacy svg { margin-top: 3px; }
+.note, .payments { margin-top: 20px; }
+.note, .payments > div { background: #ccfffa; border-radius: 8px; padding: 16px; }
+.payments > div { display: grid; flex: 1; justify-items: center; font-size: .875rem; }
+.payments svg { margin-bottom: 6px; }
+.privacy { background: #d4fdea; font-size: .875rem; }
+.demo { color: var(--muted); font-size: .875rem; }
+footer { margin-top: 64px; background: white; padding: 12px var(--edge); }
+footer span { margin-right: auto; }
+@media (min-width: 981px) and (min-height: 680px) {
+  aside { position: sticky; top: 16px; }
+}
+@media (max-width: 980px) {
+  .policy { --edge: 16px; }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  header, article { padding: 20px; margin-bottom: 16px; }
+  aside { padding: 12px; }
+  aside h2, #contents:not(.expanded) { display: none; }
+  .toggle { display: flex; width: 100%; padding: 4px; }
+  .toggle svg:last-child { margin-left: auto; }
+  .toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+  #support { margin-top: 8px; padding-top: 12px; }
+}
+@media (max-width: 600px) {
+  header > svg { display: none; }
+  [role=group] { grid-template-columns: 1fr; gap: 2px; }
+  [role=group] button { min-height: 44px; }
+  article { display: block; padding: 16px; }
+  .icon { margin-bottom: 8px; }
+  .payments { display: grid; }
+  footer { margin-top: 32px; justify-content: center; }
+  footer span { width: 100%; text-align: center; }
+  footer button { padding-inline: 0; }
+}

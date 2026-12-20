@@ -15,8 +15,17 @@ const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, adm
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, from) {
+    if (to.meta.policy || from.meta.policy) return { top: 0 }
+  },
   routes: [
     { path: '/', redirect: '/customer/login' },
+    {
+      path: '/customer/syarat-kebijakan',
+      name: 'customer-policy',
+      component: () => import('./customer/CustomerPolicy.vue'),
+      meta: { role: 'customer', policy: true },
+    },
     {
       path: '/mitra/register',
       component: () => import('./partner/register/RegisterPage.vue'),
@@ -36,7 +45,7 @@ const router = createRouter({
 })
 
 router.beforeEach(({ meta }) => {
-  if (meta.guide) return
+  if (meta.guide || meta.policy) return
   const current = activeRole.value
   const guestPage = meta.login || meta.register
   if (current && (guestPage || current !== meta.role)) return '/' + current
@@ -45,7 +54,7 @@ router.beforeEach(({ meta }) => {
 
 router.afterEach(({ meta, query }, _from, failure) => {
   if (failure) return
-  const section = meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
+  const section = meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
   document.title = meta.register && query.dokumen === 'syarat'
     ? 'Syarat & Ketentuan Mitra | rapih.in'
     : section + ' ' + roles[meta.role].label + ' | rapih.in'

@@ -1,6 +1,6 @@
 # Usulan desain login Customer
 
-**Tahap 2A selesai** · 20 Desember 2026 · Acuan awal `5457274`, perubahan lokal di atas `db9127d`
+**Tahap 2B selesai** · 20 Desember 2026 · Acuan awal `5457274`, perubahan lokal di atas `b9cbf55`
 
 Rekomendasi saya adalah menyesuaikan tampilan `/customer/login` sambil memakai kembali alur autentikasi demo. Kedua metode masuk sudah tersedia. Perubahan terbesar ada pada identitas merek, pesan layanan, tata letak dan bantuan di bagian bawah halaman.
 
@@ -83,7 +83,9 @@ Pada simulasi 390 × 844, kedua kartu selebar 362 px dan berada di atas foto. Pe
 
 ## Rencana pengembangan
 
-[Tahap 2A selesai dengan 12 kasus lulus](testing/login-customer/tahap-2a.md). Panel layanan, foto dan footer mencapai ukuran acuan. Ikon setrika diambil dari SVG dan gradasi dipergelap untuk keterbacaan. Kedua tombol footer membuka ringkasan demo. Tahap 2B akan mengganti ringkasan kebijakan dengan halaman publik.
+Tahap 2A menyesuaikan panel layanan, foto dan footer. Tahap 2B mengganti ringkasan kebijakan dengan halaman publik `/customer/syarat-kebijakan`. Filter menampilkan 5, 4 atau 1 bagian. Daftar isi bisa dilipat sampai lebar 980 px. Jam bantuan memakai sumber yang sama dengan dialog login. Formulir registrasi dibuka kembali tanpa menyimpan isian. Konten kebijakan masih berupa contoh untuk demo.
+
+[Laporan lokal Tahap 2B](testing/login-customer/tahap-2b.md) mencatat sepuluh kelompok pemeriksaan lulus. Seluruh tautan ke `docs/testing/` mengacu pada arsip lokal yang dikecualikan dari Git. Pengujian dapat diulang melalui [skrip dokumen](../tests/e2e/customer-policy.mjs) dan [skrip login](../tests/e2e/login-customer.mjs).
 
 | Tahap | Pekerjaan | Kriteria selesai |
 | --- | --- | --- |
@@ -94,4 +96,4 @@ Pada simulasi 390 × 844, kedua kartu selebar 362 px dan berada di atas foto. Pe
 | 4. Layar kecil dan aksesibilitas | Periksa lebar 320, 390, 768, 880 dan 881 px, layar pendek, zoom 200%, navigasi keyboard, fokus dialog, metode aktif, kontras dan pesan kesalahan. | Label dan tombol terbaca, fokus terlihat, kesalahan diumumkan, formulir tetap dapat digunakan tanpa konten bertumpuk atau terpotong. |
 | 5. Regresi dan serah terima | Bandingkan dua metode login dan halaman dokumen dengan masing-masing SVG. Uji akses publik, navigasi kembali dan isolasi sesi. Uji login Mitra, HR dan Admin, pengalihan sesi aktif, logout dan akses dashboard. Jalankan `npm run build`. Perbarui panduan dan [indeks laporan](testing/README.md). | Laporan memuat revisi, lingkungan, hasil aktual, screenshot, keluaran build, kegagalan awal dan uji ulang sesuai standar proyek. Setiap selisih visual yang tersisa dijelaskan. |
 
-Rujukan perilaku saat ini tersedia di [panduan login](login.md). Pengujian tahap 2B hingga 5 belum dijalankan.
+Rujukan perilaku saat ini tersedia di [panduan login](login.md). Pengujian tahap 3 hingga 5 belum dijalankan.

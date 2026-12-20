@@ -80,22 +80,22 @@ try {
       await page.screenshot({ path: join(dir, file), fullPage: true })
       report.results.push({ id, path, viewport, file, ...data, errors })
       if (i === 8) {
-        for (const [caseId, name, content] of [
-          ['LC-10', 'Syarat & Kebijakan', 'Privasi demo'],
-          ['LC-11', 'Hubungi Customer Support', '07.00–21.00 WIB'],
-        ]) {
-          const trigger = page.getByRole('button', { name })
-          await trigger.click()
-          const dialog = page.getByRole('dialog', { name })
-          const body = await dialog.innerText()
-          const file = caseId + '-1366x768.png'
-          await page.screenshot({ path: join(dir, file) })
-          if (caseId === 'LC-10') await page.keyboard.press('Escape')
-          else await dialog.getByRole('button', { name: 'Tutup' }).click()
-          const restored = await trigger.evaluate(el => el === document.activeElement)
-          const ok = body.includes(content) && restored && !await dialog.isVisible()
-          report.results.push({ id: caseId, file, body, restored, errors: ok ? [] : ['dialog'] })
-        }
+        await page.getByRole('link', { name: 'Syarat & Kebijakan' }).click()
+        await page.locator('.policy').waitFor()
+        const articles = await page.locator('article').count()
+        await page.screenshot({ path: join(dir, 'LC-10.png') })
+        report.results.push({ id: 'LC-10', file: 'LC-10.png', articles, errors: articles === 5 ? [] : ['policy'] })
+        await page.getByRole('link', { name: 'Kembali ke login' }).click()
+        const name = 'Hubungi Customer Support'
+        const trigger = page.getByRole('button', { name })
+        await trigger.click()
+        const dialog = page.getByRole('dialog', { name })
+        const body = await dialog.innerText()
+        await page.screenshot({ path: join(dir, 'LC-11.png') })
+        await dialog.getByRole('button', { name: 'Tutup' }).click()
+        const restored = await trigger.evaluate(el => el === document.activeElement)
+        const ok = body.includes('07.00–21.00 WIB') && restored && !await dialog.isVisible()
+        report.results.push({ id: 'LC-11', file: 'LC-11.png', body, restored, errors: ok ? [] : ['dialog'] })
       }
     } finally {
       await page.close()

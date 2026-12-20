@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import CustomerSupport from './customer/CustomerSupport.vue'
 import { BadgeCheck, X } from '@lucide/vue'
 import BrandMark from './BrandMark.vue'
 import LoginForm from './design/LoginForm.vue'
@@ -10,6 +11,12 @@ import './design/customer-login.css'
 const props = defineProps({ role: { type: String, required: true } })
 const account = roles[props.role]
 const customer = props.role === 'customer'
+const form = ref(null)
+const policyLink = computed(() => ({
+  name: 'customer-policy',
+  query: form.value?.step === 'register' ? { from: 'register' }
+    : form.value?.method === 'email' ? { from: 'email' } : {},
+}))
 const info = ref(null)
 const help = ref(false)
 function showInfo(isHelp) {
@@ -45,26 +52,23 @@ function showInfo(isHelp) {
       <section class="login-panel" aria-labelledby="login-title">
         <div class="login-content">
           <span class="mitra-badge"><component :is="account.icon" :size="15" aria-hidden="true" /> Portal {{ account.label }} · Demo</span>
-          <LoginForm :role="role" />
+          <LoginForm ref="form" :role="role" />
         </div>
       </section>
     </main>
     <footer>
       <span>{{ customer ? '© 2026 Rapih.in. All rights reserved.' : '© 2026 rapih.in' }}</span>
-      <button type="button" @click="showInfo(false)">{{ customer ? 'Syarat & Kebijakan' : 'Privasi demo' }}</button>
+      <RouterLink v-if="customer" :to="policyLink">Syarat &amp; Kebijakan</RouterLink>
+      <button v-else type="button" @click="showInfo(false)">Privasi demo</button>
       <button type="button" @click="showInfo(true)">{{ customer ? 'Hubungi Customer Support' : 'Bantuan masuk' }}</button>
     </footer>
     <dialog ref="info" aria-labelledby="info-title">
       <button type="button" aria-label="Tutup" @click="info.close()"><X /></button>
-      <h2 v-if="customer" id="info-title">{{ help ? 'Hubungi Customer Support' : 'Syarat & Kebijakan' }}</h2>
+      <h2 v-if="customer" id="info-title">Hubungi Customer Support</h2>
       <h2 v-else id="info-title">{{ help ? 'Bantuan masuk' : 'Privasi demo' }}</h2>
-      <template v-if="customer && help">
-        <p>Layanan WhatsApp tersedia setiap hari pukul 07.00–21.00 WIB. Nomor resmi belum tersedia dalam demo ini.</p>
+      <template v-if="customer">
+        <CustomerSupport />
         <h3>Bantuan masuk</h3>
-      </template>
-      <template v-else-if="customer">
-        <p>Dalam demo ini, Anda dapat meninjau berat dan harga sebelum menyetujui pembayaran. Semua transaksi disimulasikan.</p>
-        <h3>Privasi demo</h3>
       </template>
       <p v-if="help">Pilih “Gunakan akun demo” lalu tekan “Masuk sebagai {{ account.label }}”.
         <template v-if="account.publicLogin">Untuk WhatsApp, coba nomor 81234567890. Salin kode yang muncul di layar.</template>

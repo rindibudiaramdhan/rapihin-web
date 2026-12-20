@@ -13,7 +13,7 @@ Setiap role punya URL login sendiri. Setelah berhasil masuk, pengguna diarahkan 
 
 ## Cara mencoba
 
-Pada [login Customer Tahap 2A](testing/login-customer/tahap-2a.md), **Syarat & Kebijakan** membuka ringkasan simulasi dan privasi. **Hubungi Customer Support** menampilkan jam layanan dan bantuan masuk. Nomor WhatsApp resmi belum tersedia. Angka 1.200+ pelanggan merupakan contoh untuk demo.
+Di login Customer, **Syarat & Kebijakan** membuka `/customer/syarat-kebijakan` tanpa perlu masuk. Pilih semua dokumen, ketentuan layanan atau privasi dan gunakan daftar isi untuk berpindah bagian. Tautan Registrasi muncul jika dokumen dibuka dari pendaftaran. Saat kembali, formulir dibuka kosong. **Hubungi Customer Support** menampilkan jam layanan dan bantuan masuk. Nomor resmi belum tersedia. Angka 1.200+ pelanggan dan ketentuan layanan merupakan contoh untuk demo.
 
 1. Tambahkan path login ke alamat aplikasi, misalnya `http://localhost:5173/hr/login`.
 2. Klik **Gunakan akun demo** atau isi email dari tabel dan kata sandi `Rapih.in123`.

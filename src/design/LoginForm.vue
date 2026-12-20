@@ -10,8 +10,11 @@ const props = defineProps({ role: { type: String, required: true } })
 const role = props.role
 const account = roles[role]
 const router = useRouter()
-const method = ref(account.publicLogin && useRoute().query.method !== 'email' ? 'whatsapp' : 'email')
-const step = ref('login')
+const query = useRoute().query
+const registering = role === 'customer' && query.step === 'register'
+const method = ref(account.publicLogin && !registering && query.method !== 'email' ? 'whatsapp' : 'email')
+const step = ref(registering ? 'register' : 'login')
+defineExpose({ step, method })
 const phone = ref('')
 const email = ref('')
 const password = ref('')
