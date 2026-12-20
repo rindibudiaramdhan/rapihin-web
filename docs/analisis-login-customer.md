@@ -1,6 +1,6 @@
 # Usulan desain login Customer
 
-**Keputusan desain dicatat · Implementasi belum dimulai** · 20 Desember 2026 · Acuan kode `656cac9`
+**Tahap 1 selesai · Tahap 2A belum dimulai** · 20 Desember 2026 · Acuan pengujian `5457274`
 
 Rekomendasi saya adalah menyesuaikan tampilan `/customer/login` sambil memakai kembali alur autentikasi demo. Kedua metode masuk sudah tersedia. Perubahan terbesar ada pada identitas merek, pesan layanan, tata letak dan bantuan di bagian bawah halaman.
 
@@ -14,7 +14,7 @@ SVG tidak memperlihatkan versi ponsel, verifikasi OTP, pendaftaran, pemulihan, k
 
 ## Perbandingan dengan kode
 
-Analisis berdasarkan struktur, teks berbentuk kurva dan aset SVG serta pembacaan kode. Ukuran aplikasi di bawah berasal dari aturan CSS. Perbandingan screenshot aplikasi menunggu tahap implementasi.
+Analisis awal berdasarkan struktur, teks berbentuk kurva dan aset SVG serta pembacaan kode. Ukuran CSS di bawah dilengkapi pengukuran browser pada Tahap 1.
 
 | Area | Desain yang diterima | Kondisi saat ini dan dampak |
 | --- | --- | --- |
@@ -62,9 +62,28 @@ Tabel ini merangkum naskah dalam desain untuk ditinjau sebelum publikasi. Perset
 | 4. Jaminan dan klaim | Lapor maksimal 1 × 24 jam setelah pengantaran dengan foto dan nomor pesanan. Tindak lanjut maksimal dua hari kerja. | Bantuan pesanan saat ini berupa panduan. Alur pengajuan klaim dan batas waktu layanan perlu dikonfirmasi. |
 | 5. Privasi dan data pribadi | Tujuan penggunaan dan batas pembagian data, pembaruan serta permintaan penghapusan melalui profil atau layanan pelanggan. | Demo memakai penyimpanan browser. Belum tersedia pengaturan profil Customer untuk memenuhi alur tersebut. Pertahankan keterangan privasi demo. |
 
-## Rencana pengembangan setelah persetujuan
+## Hasil Tahap 1 dan batas perubahan
 
-Tahapan berikut berurutan. Belum ada tahap implementasi yang dimulai.
+[Laporan pengujian dan delapan screenshot](testing/login-customer/tahap-1.md) merekam kondisi awal. Berikut hasil Chrome pada viewport 1280 × 1132 dalam piksel CSS yang dibulatkan. Posisi dihitung dari sudut kiri atas halaman tanpa judul presentasi SVG.
+
+| Elemen | Aplikasi saat ini | Desain | Implikasi |
+| --- | --- | --- | --- |
+| Panel layanan | 573 × 739 di (48, 166) | 572 × 878 di (48, 104) | Pertahankan margin kiri. Susun ulang isi dan jarak vertikal. |
+| Foto | 496 × 200 | 492 × 192 | Gunakan foto yang sama dan sesuaikan pemotongan. |
+| Kartu WhatsApp | 573 × 600 di (659, 236) | 572 × 554 di (660, 288) | Pindahkan pintasan demo. Sediakan ruang tambahan untuk kesalahan. |
+| Kartu Email | 573 × 673 di (659, 200) | 572 × 666 di (660, 232) | Pertahankan pemusatan vertikal yang independen dari tinggi panel kiri. |
+
+Pada simulasi 390 × 844, kedua kartu selebar 362 px dan berada di atas foto. Pertahankan urutan ini. Jangan tetapkan tinggi kartu secara kaku karena pesan validasi menambah 52 px pada LC-08. Acuan desktop boleh berbeda untuk kontras, peringatan demo dan akses bantuan sesuai keputusan di atas.
+
+**Batas teknis untuk tahap berikutnya**
+
+- Gunakan `html[data-role="customer"] .portal` sebagai batas gaya login. Router sudah menetapkan peran dan LoginPage memiliki elemen akar `.portal`. Hindari mengubah variabel global di `:root` dan komponen merek untuk seluruh portal.
+- Gunakan properti `role` di LoginPage dan LoginForm untuk konten khusus Customer. Batasi label baru pada langkah masuk. Pertahankan perilaku OTP, registrasi, pemulihan, sesi dan rute yang ada. Jangan menggandakan logika autentikasi.
+- Bandingkan kembali Mitra, HR dan Admin dengan LC-03 sampai LC-05. Pisahkan halaman publik Tahap 2B dari aturan login dan dashboard.
+
+## Rencana pengembangan
+
+Tahap 1 selesai. Tahap berikutnya dimulai dari 2A.
 
 | Tahap | Pekerjaan | Kriteria selesai |
 | --- | --- | --- |
@@ -75,4 +94,4 @@ Tahapan berikut berurutan. Belum ada tahap implementasi yang dimulai.
 | 4. Layar kecil dan aksesibilitas | Periksa lebar 320, 390, 768, 880 dan 881 px, layar pendek, zoom 200%, navigasi keyboard, fokus dialog, metode aktif, kontras dan pesan kesalahan. | Label dan tombol terbaca, fokus terlihat, kesalahan diumumkan, formulir tetap dapat digunakan tanpa konten bertumpuk atau terpotong. |
 | 5. Regresi dan serah terima | Bandingkan dua metode login dan halaman dokumen dengan masing-masing SVG. Uji akses publik, navigasi kembali dan isolasi sesi. Uji login Mitra, HR dan Admin, pengalihan sesi aktif, logout dan akses dashboard. Jalankan `npm run build`. Perbarui panduan dan [indeks laporan](testing/README.md). | Laporan memuat revisi, lingkungan, hasil aktual, screenshot, keluaran build, kegagalan awal dan uji ulang sesuai standar proyek. Setiap selisih visual yang tersisa dijelaskan. |
 
-Rujukan perilaku saat ini tersedia di [panduan login](login.md). Seluruh skenario di tabel adalah rencana pengujian mendatang.
+Rujukan perilaku saat ini tersedia di [panduan login](login.md). Pengujian tahap 2A hingga 5 belum dijalankan.
