@@ -1,5 +1,7 @@
 # Login rapih.in
 
+[Keputusan desain dan rencana login Customer](analisis-login-customer.md) mencakup [desain syarat dan kebijakan pelanggan](referensi-syarat-customer.svg). Implementasi belum dimulai. Panduan di bawah menjelaskan aplikasi saat ini.
+
 Setiap role punya URL login sendiri. Setelah berhasil masuk, pengguna diarahkan ke beranda role yang sama.
 
 | Role | Halaman login | Beranda | Email demo |
