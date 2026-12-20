@@ -1,12 +1,14 @@
 <script setup>
 import {
   ArrowDown, CalendarDays, Check, CircleHelp, ClipboardList, Clock3,
-  LogOut, MapPin, Package, Plus, ReceiptText, Shirt, Star, X,
+  MapPin, Package, ReceiptText, Shirt, Star, X,
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signOut } from '../auth'
-import BrandMark from '../BrandMark.vue'
+import CustomerHeader from './CustomerHeader.vue'
+import CustomerHero from './CustomerHero.vue'
+import CustomerActiveOrder from './CustomerActiveOrder.vue'
 import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
 import { roles } from '../roles'
@@ -28,6 +30,13 @@ const store = computed(() => route.query.demo === 'kosong' ? emptyDemo : demo)
 const orders = computed(() => store.value.orders.value)
 const storageWarning = computed(() => store.value.warning.value)
 const activeOrders = computed(() => orders.value.filter((order) => order.status !== 'delivered'))
+function priority(order) {
+  if (['review', 'payment'].includes(order.status)) return 0
+  if (['ironing', 'returning', 'ready', 'paid'].includes(order.status)) return 1
+  return 2
+}
+const featured = computed(() => [...activeOrders.value].sort((a,b) =>
+  priority(a) - priority(b) || b.id.localeCompare(a.id, 'id', { numeric: true }))[0])
 const history = computed(() => orders.value.filter((order) => order.status === 'delivered')
   .sort((a, b) => (b.deliveredAt ?? b.deliveredDay ?? b.day).localeCompare(a.deliveredAt ?? a.deliveredDay ?? a.day)))
 const allHistory = ref(false)
@@ -180,31 +189,14 @@ async function logout() {
 
 <template>
   <div class="customer-home">
-    <header class="customer-header">
-      <div class="customer-header-inner">
-        <BrandMark />
-        <nav class="customer-nav" aria-label="Navigasi beranda">
-          <a href="#pesanan-aktif">Pesanan aktif</a>
-          <a href="#riwayat">Riwayat</a>
-          <a href="#bantuan">Bantuan</a>
-        </nav>
-        <button class="button secondary customer-logout" type="button" @click="logout"><LogOut :size="16" aria-hidden="true" /> Keluar</button>
-      </div>
-    </header>
+    <CustomerHeader :name="customer.name" :help-open="mode === 'help'" @help="openDialog('help')" @logout="logout" />
 
     <main class="customer-content">
-      <section class="customer-hero" aria-labelledby="customer-title">
-        <div class="customer-hero-copy">
-          <h1 id="customer-title">Halo, {{ firstName }}!</h1>
-          <p>Jadwalkan penjemputan, lalu pantau pakaianmu sampai kembali rapi.</p>
-          <button class="button order-cta" type="button" @click="openDialog('create')"><Plus :size="20" aria-hidden="true" /> Pesan setrika</button>
-        </div>
-        <div class="customer-hero-art" aria-hidden="true">
-          <span class="hero-ring outer"></span><span class="hero-ring inner"></span>
-          <span class="hero-shirt"><Shirt :size="94" :stroke-width="1.2" /></span>
-          <span class="hero-spark"></span>
-        </div>
-      </section>
+      <div class="customer-overview">
+        <CustomerHero :first-name="firstName" @create="openDialog('create')" />
+        <CustomerActiveOrder :order="featured" :label="featured && customerStatus(featured).label"
+          @open="openDialog('order', featured)" @create="openDialog('create')" />
+      </div>
 
       <p v-if="message" class="customer-notice" role="status"><Check :size="18" aria-hidden="true" /> {{ message }}</p>
       <p v-if="storageWarning" class="customer-notice warning" role="status">{{ storageWarning }}</p>

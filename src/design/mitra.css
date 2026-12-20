@@ -42,7 +42,7 @@
 }
 
 [data-role] {
-  & .intro-panel, & .customer-hero, & .ops-heading, & .partner-intro, & .mitra-hero { background: var(--hero); color: white; }
+  & .intro-panel, & .ops-heading, & .partner-intro, & .mitra-hero { background: var(--hero); color: white; }
   & .brand-period { color: var(--role-strong); }
   & .intro-panel .brand-period, & .mitra-hero .brand-period { color: var(--sun); }
   & .intro-message { font-size: var(--display); line-height: 1.22; letter-spacing: -.035em; font-weight: 700; }
@@ -53,12 +53,11 @@
     font-size: var(--body);
   }
   & .button { font-weight: 600; }
-  & .customer-hero h1, & .partner-intro h1, & .ops-heading h1 {
+  & .partner-intro h1, & .ops-heading h1 {
     font-size: var(--display);
     letter-spacing: -.035em;
     overflow-wrap: anywhere;
   }
-  & .customer-hero p { color: white; }
   & .ops-section, & .partner-panel, & .customer-panel { border-radius: var(--radius-card); box-shadow: var(--shadow); }
   & .button:disabled { background: #e5e8ef; color: var(--muted); cursor: not-allowed; opacity: 1; }
   & .field { min-width: 0; gap: var(--space-2); }
