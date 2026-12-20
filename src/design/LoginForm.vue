@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Eye, EyeOff, KeyRound, MessageCircle } from '@lucide/vue'
+import { ArrowRight, BadgeCheck, Eye, EyeOff, KeyRound, MessageCircle, ShieldCheck, X } from '@lucide/vue'
 import { demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
 import { roles } from '../roles'
 import LoginMethod from './LoginMethod.vue'
@@ -9,6 +9,10 @@ import LoginMethod from './LoginMethod.vue'
 const props = defineProps({ role: { type: String, required: true } })
 const role = props.role
 const account = roles[role]
+const customer = role === 'customer'
+const phoneLabel = customer ? 'Nomor WhatsApp / HP' : 'WhatsApp'
+const helpDialog = ref(null)
+const submitButton = ref(null)
 const router = useRouter()
 const query = useRoute().query
 const registering = role === 'customer' && query.step === 'register'
@@ -31,11 +35,11 @@ let deadline, timer, purpose
 const whatsapp = computed(() => step.value === 'login' && method.value === 'whatsapp')
 const showPassword = computed(() => !whatsapp.value && ['login', 'register', 'reset'].includes(step.value))
 const title = computed(() => ({
-  login: 'Masuk ke akun ' + account.label, register: 'Daftar sebagai ' + account.label,
+  login: customer ? 'Masuk ke Akun Anda' : 'Masuk ke akun ' + account.label, register: 'Daftar sebagai ' + account.label,
   recover: 'Lupa kata sandi?', verify: 'Verifikasi kode OTP', reset: 'Buat kata sandi baru',
 })[step.value])
 const action = computed(() => ({
-  login: whatsapp.value ? 'Masuk dengan OTP WhatsApp' : 'Masuk sebagai ' + account.label,
+  login: whatsapp.value ? 'Masuk dengan OTP WhatsApp' : customer ? 'Masuk' : 'Masuk sebagai ' + account.label,
   register: 'Daftar dan verifikasi', recover: 'Minta kode pemulihan',
   verify: 'Verifikasi kode', reset: 'Simpan kata sandi',
 })[step.value])
@@ -60,6 +64,10 @@ function fillDemoAccount() {
   changeMethod('email')
   email.value = account.email
   password.value = demoAccount(role).password
+  if (customer) {
+    helpDialog.value.close()
+    nextTick(() => submitButton.value.focus())
+  }
 }
 
 function issueCode() {
@@ -135,23 +143,36 @@ function submit() {
 </script>
 
 <template>
+  <div v-if="customer && step === 'login'" class="customer-intro">
+    <span><ShieldCheck :size="15" aria-hidden="true" /> Layanan Care Pakaian Terpercaya</span>
+    <button type="button" class="text-action" aria-haspopup="dialog" @click="helpDialog.showModal()">Bantuan masuk</button>
+    <dialog ref="helpDialog" aria-labelledby="demo-help-title">
+      <button type="button" aria-label="Tutup" @click="helpDialog.close()"><X /></button>
+      <h2 id="demo-help-title">Bantuan masuk</h2>
+      <p>Untuk WhatsApp, coba nomor 812-3456-7890. Kode OTP demo hanya muncul di layar.</p>
+      <p>Untuk mencoba Email, pilih “Gunakan akun demo” lalu tekan “Masuk”.</p>
+      <button class="button primary" type="button" @click="fillDemoAccount">
+        <KeyRound :size="18" aria-hidden="true" /> Gunakan akun demo
+      </button>
+    </dialog>
+  </div>
   <h1 id="login-title" ref="heading" tabindex="-1">{{ title }}</h1>
-  <p class="description" v-if="step === 'login'">{{ account.description }}</p>
+  <p class="description" v-if="step === 'login'">{{ customer ? 'Silakan masuk untuk mulai memesan layanan setrika pakaian.' : account.description }}</p>
   <p class="description" v-else-if="step === 'verify'">Kode untuk {{ purpose === 'phone' ? '+62 ' + number : email }} hanya tampil di sini.</p>
   <p class="description" v-else-if="step === 'register'">{{ role === 'mitra' ? 'Profil fiktif akan masuk ke antrean verifikasi HR.' : 'Gunakan profil Customer dan pesanan contoh.' }} Akun berlaku sampai halaman dimuat ulang.</p>
   <p class="description" v-else-if="step === 'recover'">Masukkan email akun {{ account.label }} untuk melihat kode demo.</p>
   <p class="description" v-else>Perubahan hanya berlaku sampai halaman dimuat ulang.</p>
 
   <form class="login-form" @submit.prevent="submit" @input="error = note = ''">
-    <LoginMethod v-if="step === 'login' && account.publicLogin" :model-value="method" @update:model-value="changeMethod" />
+    <LoginMethod v-if="step === 'login' && account.publicLogin" :phone-label="phoneLabel" :model-value="method" @update:model-value="changeMethod" />
     <div v-if="whatsapp" class="field">
-      <label for="phone">Nomor WhatsApp</label>
+      <label for="phone">{{ customer ? phoneLabel : 'Nomor WhatsApp' }}</label>
       <div class="phone-field">
         <span>+62</span>
         <input id="phone" v-model="phone" type="tel" inputmode="tel" autocomplete="off" required maxlength="22"
-          placeholder="812 3456 7890" :aria-invalid="!!error" aria-describedby="phone-hint login-error" />
+          :placeholder="customer ? '812-3456-7890' : '812 3456 7890'" :aria-invalid="!!error" aria-describedby="phone-hint login-error" />
       </div>
-      <small id="phone-hint">OTP demo hanya muncul di layar.</small>
+      <small id="phone-hint">{{ customer ? 'Contoh 81234567890 (masukkan nomor tanpa angka 0 di depan).' : 'OTP demo hanya muncul di layar.' }}</small>
     </div>
     <div v-else-if="step === 'verify'" class="field">
       <label for="otp">Kode OTP 6 digit</label>
@@ -168,7 +189,7 @@ function submit() {
     <div v-else-if="step !== 'reset'" class="field">
       <label for="email">Email</label>
       <input id="email" v-model.trim="email" type="email" required autocomplete="off" maxlength="120"
-        :placeholder="step === 'register' ? 'nama@contoh.test' : account.email" :aria-invalid="!!error" aria-describedby="login-error" />
+        :placeholder="step === 'register' ? 'nama@contoh.test' : customer ? 'Masukkan email Anda' : account.email" :aria-invalid="!!error" aria-describedby="login-error" />
     </div>
     <div v-if="showPassword" class="field">
       <div class="label-row">
@@ -177,7 +198,7 @@ function submit() {
       </div>
       <div class="password-field">
         <input id="password" v-model="password" :type="visible ? 'text' : 'password'" required
-          :minlength="step === 'login' ? 1 : 8" :placeholder="step === 'login' ? 'Masukkan kata sandi' : 'Minimal 8 karakter'"
+          :minlength="step === 'login' ? 1 : 8" :placeholder="step !== 'login' ? 'Minimal 8 karakter' : customer ? 'Masukkan kata sandi Anda' : 'Masukkan kata sandi'"
           :autocomplete="step === 'login' ? 'current-password' : 'new-password'" :aria-invalid="!!error" aria-describedby="login-error" />
         <button class="visibility" type="button" :aria-label="visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'" @click="visible = !visible">
           <component :is="visible ? EyeOff : Eye" :size="20" aria-hidden="true" />
@@ -186,24 +207,24 @@ function submit() {
     </div>
     <p id="login-error" v-show="error" class="error" role="alert">{{ error }}</p>
     <p v-if="note" role="status">{{ note }}</p>
-    <button class="button primary" :disabled="busy || (step === 'verify' && !remaining)" type="submit">
-      <MessageCircle v-if="whatsapp" :size="18" aria-hidden="true" />
+    <button ref="submitButton" class="button primary" :disabled="busy || (step === 'verify' && !remaining)" type="submit">
+      <component v-if="whatsapp" :is="customer ? BadgeCheck : MessageCircle" :size="18" aria-hidden="true" />
       {{ busy ? 'Memproses…' : action }}
-      <ArrowRight v-if="!whatsapp" :size="18" aria-hidden="true" />
+      <ArrowRight v-if="!whatsapp && (!customer || step !== 'login')" :size="18" aria-hidden="true" />
     </button>
-    <button v-if="step === 'login'" class="button secondary" type="button" @click="fillDemoAccount">
+    <button v-if="step === 'login' && !customer" class="button secondary" type="button" @click="fillDemoAccount">
       <KeyRound :size="17" aria-hidden="true" /> Gunakan akun demo
     </button>
-    <button v-else class="text-action" type="button" @click="go(step === 'verify' && purpose !== 'phone' ? purpose : 'login')">
+    <button v-else-if="step !== 'login'" class="text-action" type="button" @click="go(step === 'verify' && purpose !== 'phone' ? purpose : 'login')">
       {{ step === 'verify' ? 'Ubah data' : 'Kembali ke halaman masuk' }}
     </button>
   </form>
   <div v-if="step === 'login' && account.publicLogin" class="join">
     Belum punya akun?
     <RouterLink v-if="role === 'mitra'" class="text-action" to="/mitra/register">Daftar Mitra</RouterLink>
-    <button v-else type="button" class="text-action" @click="changeMethod('email'); go('register')">Daftar {{ account.label }}</button>
+    <button v-else type="button" class="text-action" @click="changeMethod('email'); go('register')">Daftar Sekarang</button>
   </div>
-  <p class="demo-hint">Prototipe · Gunakan data fiktif
+  <p class="demo-hint">{{ customer ? 'Demo · Gunakan data fiktif' : 'Prototipe · Gunakan data fiktif' }}
     <button v-if="role === 'mitra' && step === 'login'" type="button" class="text-action"
       @click="changeMethod('email'); go('register')">Coba demo verifikasi HR</button>
   </p>

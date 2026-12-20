@@ -2,12 +2,13 @@
 import { Mail, MessageSquare } from '@lucide/vue'
 
 const method = defineModel({ required: true })
+defineProps({ phoneLabel: { type: String, default: 'WhatsApp' } })
 </script>
 
 <template>
   <div class="methods" role="group" aria-label="Metode masuk">
     <button type="button" :aria-pressed="method === 'whatsapp'" @click="method = 'whatsapp'">
-      <MessageSquare :size="18" aria-hidden="true" /> WhatsApp
+      <MessageSquare :size="18" aria-hidden="true" /> {{ phoneLabel }}
     </button>
     <button type="button" :aria-pressed="method === 'email'" @click="method = 'email'">
       <Mail :size="18" aria-hidden="true" /> Email

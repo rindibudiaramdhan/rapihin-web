@@ -51,7 +51,7 @@ function showInfo(isHelp) {
       </aside>
       <section class="login-panel" aria-labelledby="login-title">
         <div class="login-content">
-          <span class="mitra-badge"><component :is="account.icon" :size="15" aria-hidden="true" /> Portal {{ account.label }} · Demo</span>
+          <span v-if="!customer" class="mitra-badge"><component :is="account.icon" :size="15" aria-hidden="true" /> Portal {{ account.label }} · Demo</span>
           <LoginForm ref="form" :role="role" />
         </div>
       </section>
@@ -66,11 +66,8 @@ function showInfo(isHelp) {
       <button type="button" aria-label="Tutup" @click="info.close()"><X /></button>
       <h2 v-if="customer" id="info-title">Hubungi Customer Support</h2>
       <h2 v-else id="info-title">{{ help ? 'Bantuan masuk' : 'Privasi demo' }}</h2>
-      <template v-if="customer">
-        <CustomerSupport />
-        <h3>Bantuan masuk</h3>
-      </template>
-      <p v-if="help">Pilih “Gunakan akun demo” lalu tekan “Masuk sebagai {{ account.label }}”.
+      <CustomerSupport v-if="customer" />
+      <p v-else-if="help">Pilih “Gunakan akun demo” lalu tekan “Masuk sebagai {{ account.label }}”.
         <template v-if="account.publicLogin">Untuk WhatsApp, coba nomor 81234567890. Salin kode yang muncul di layar.</template>
         Untuk mengganti peran, keluar dahulu atau buka tab terpisah.</p>
       <p v-else>Gunakan data fiktif. Tidak ada pesan yang dikirim. Akun baru dan perubahan kata sandi hilang saat halaman dimuat ulang. Sesi berlaku di tab ini. Pesanan dan profil simulasi untuk verifikasi HR tersimpan di browser dan dapat terlihat di tab lain.</p>

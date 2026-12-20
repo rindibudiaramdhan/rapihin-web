@@ -54,10 +54,12 @@ try {
         }
       })
       const visible = selector => page.locator(selector).isVisible()
-      if (!data.title.includes(role) || data.overflow > 0 || !data.photoLoaded) errors.push('page')
+      if (data.title !== (role === 'Customer' ? 'Masuk ke Akun Anda' : 'Masuk ke akun ' + role)
+        || data.overflow > 0 || !data.photoLoaded) errors.push('page')
       if (mobile ? data.card[1] + data.card[3] > data.photo[1]
         : data.intro[0] + data.intro[2] > data.card[0]) errors.push('layout')
-      if (publicLogin ? data.method !== (phone ? 'WhatsApp' : 'Email') : await visible('.methods')) errors.push('method')
+      const phoneLabel = role === 'Customer' ? 'Nomor WhatsApp / HP' : 'WhatsApp'
+      if (publicLogin ? data.method !== (phone ? phoneLabel : 'Email') : await visible('.methods')) errors.push('method')
       if (phone) {
         if (!await visible('#phone') || !await page.getByText('+62', { exact: true }).isVisible()
           || !data.action.includes('OTP')) errors.push('phone')
@@ -79,12 +81,15 @@ try {
       const file = id + '-' + viewport.width + 'x' + viewport.height + '.png'
       await page.screenshot({ path: join(dir, file), fullPage: true })
       report.results.push({ id, path, viewport, file, ...data, errors })
+      writeFileSync(join(dir, 'hasil.json'), JSON.stringify(report, null, 2))
+      if (errors.length) throw new Error(id + ': ' + errors.join(', '))
       if (i === 8) {
         await page.getByRole('link', { name: 'Syarat & Kebijakan' }).click()
         await page.locator('.policy').waitFor()
         const articles = await page.locator('article').count()
         await page.screenshot({ path: join(dir, 'LC-10.png') })
         report.results.push({ id: 'LC-10', file: 'LC-10.png', articles, errors: articles === 5 ? [] : ['policy'] })
+        if (articles !== 5) throw new Error('LC-10: policy')
         await page.getByRole('link', { name: 'Kembali ke login' }).click()
         const name = 'Hubungi Customer Support'
         const trigger = page.getByRole('button', { name })

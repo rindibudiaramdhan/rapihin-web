@@ -4,6 +4,7 @@ async function login(page, role) {
   if (page.url() === 'about:blank' || !page.url().includes('/' + role + '/login')) {
     await page.goto('/' + role + '/login')
   }
+  if (role === 'customer') await page.getByRole('button', { name: 'Bantuan masuk' }).click()
   await page.getByText('Gunakan akun demo', { exact: true }).click()
   await page.click('.login-form .primary')
   await page.waitForSelector(role === 'mitra' ? '.board' : '#pesanan-aktif')

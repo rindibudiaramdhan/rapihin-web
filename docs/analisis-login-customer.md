@@ -1,6 +1,6 @@
-# Usulan desain login Customer
+# Desain dan implementasi login Customer
 
-**Tahap 2B selesai** · 20 Desember 2026 · Acuan awal `5457274`, perubahan lokal di atas `b9cbf55`
+**Tahap 1–5 selesai** · 20 Desember 2026 · Acuan awal `5457274`, perubahan akhir di atas `0b070db`
 
 Rekomendasi saya adalah menyesuaikan tampilan `/customer/login` sambil memakai kembali alur autentikasi demo. Kedua metode masuk sudah tersedia. Perubahan terbesar ada pada identitas merek, pesan layanan, tata letak dan bantuan di bagian bawah halaman.
 
@@ -96,4 +96,8 @@ Tahap 2A menyesuaikan panel layanan, foto dan footer. Tahap 2B mengganti ringkas
 | 4. Layar kecil dan aksesibilitas | Periksa lebar 320, 390, 768, 880 dan 881 px, layar pendek, zoom 200%, navigasi keyboard, fokus dialog, metode aktif, kontras dan pesan kesalahan. | Label dan tombol terbaca, fokus terlihat, kesalahan diumumkan, formulir tetap dapat digunakan tanpa konten bertumpuk atau terpotong. |
 | 5. Regresi dan serah terima | Bandingkan dua metode login dan halaman dokumen dengan masing-masing SVG. Uji akses publik, navigasi kembali dan isolasi sesi. Uji login Mitra, HR dan Admin, pengalihan sesi aktif, logout dan akses dashboard. Jalankan `npm run build`. Perbarui panduan dan [indeks laporan](testing/README.md). | Laporan memuat revisi, lingkungan, hasil aktual, screenshot, keluaran build, kegagalan awal dan uji ulang sesuai standar proyek. Setiap selisih visual yang tersisa dijelaskan. |
 
-Rujukan perilaku saat ini tersedia di [panduan login](login.md). Pengujian tahap 3 hingga 5 belum dijalankan.
+## Hasil akhir
+
+Formulir Customer mengikuti [panduan login](login.md). Tombol **Bantuan masuk** membuka pintasan akun demo. Dialog dukungan tetap terpisah. Pada 1280 × 1132, kartu WhatsApp berukuran 572 × 554 di (660, 288) dan Email 572 × 666 di (660, 232). Panel layanan tetap di (48, 104). Kontrol utama setinggi 56 px pada ukuran acuan. Warna tombol #007E72 memberi kontras 4,97 banding 1 dengan teks putih. Tampilan menambahkan bantuan dan penanda demo serta memakai gradasi lebih gelap dari SVG.
+
+[Laporan lokal Tahap 3–5](testing/login-customer/tahap-3-5.md) mencatat 12 kelompok lulus, termasuk OTP simulasi, pendaftaran, pemulihan, navigasi keyboard, dokumen, empat sesi terpisah dan build produksi. [Skrip akses](../tests/e2e/customer-access.mjs) melengkapi skrip regresi. Pengujian responsif memakai viewport simulasi. Nomor dukungan, jumlah pelanggan dan naskah kebijakan masih perlu dikonfirmasi sebelum produksi.
