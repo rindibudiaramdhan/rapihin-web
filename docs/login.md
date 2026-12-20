@@ -13,7 +13,7 @@ Setiap role punya URL login sendiri. Setelah berhasil masuk, pengguna diarahkan 
 
 ## Cara mencoba
 
-Di login Customer, **Syarat & Kebijakan** membuka `/customer/syarat-kebijakan` tanpa perlu masuk. Pilih semua dokumen, ketentuan layanan atau privasi dan gunakan daftar isi untuk berpindah bagian. Tautan Registrasi muncul jika dokumen dibuka dari pendaftaran. Saat kembali, formulir dibuka kosong. **Hubungi Customer Support** menampilkan jam layanan. Nomor resmi belum tersedia. Angka 1.200+ pelanggan dan ketentuan layanan merupakan contoh untuk demo.
+Di login Customer, **Syarat & Kebijakan** membuka `/customer/syarat-kebijakan` tanpa perlu masuk. Pilih semua dokumen, ketentuan layanan atau privasi dan gunakan daftar isi untuk berpindah bagian. Jika dokumen dibuka dari pendaftaran, tautan **Registrasi** mengembalikan draf selama tab belum dimuat ulang. **Hubungi Customer Support** menampilkan jam layanan. Nomor resmi belum tersedia. Angka 1.200+ pelanggan dan ketentuan layanan merupakan contoh untuk demo.
 
 Customer dapat membuka `/customer/login?method=email` atau memilih **Nomor WhatsApp / HP** dan mencoba `812-3456-7890`. Tekan **Masuk dengan OTP WhatsApp** lalu salin kode dari layar ke kolom verifikasi.
 
@@ -28,7 +28,8 @@ Gunakan data fiktif. Prototipe tidak mengirim WhatsApp atau email dan tidak terh
 
 - **WhatsApp** tersedia untuk Customer dan Mitra. Nomor Mitra yang terdaftar di memori tab membuka profil terkait. Nomor valid lainnya membuka profil bawaan. Kode enam digit muncul di layar, berlaku 120 detik dan dapat diminta ulang setelah 30 detik.
 - **Daftar Mitra** membuka [formulir dua langkah dan simulasi hasil](register-mitra.md) di `/mitra/register`. Gunakan data fiktif dan dua berkas contoh. Pendaftaran berhasil membuat akun demo dan memasukkan profil kerja ke antrean HR. Email dan nomor WhatsApp diperiksa terhadap akun dalam memori tab.
-- Untuk demo akun, pilih **Daftar Sekarang** di login Customer atau **Coba demo verifikasi HR** di login Mitra. Isi email fiktif dan kata sandi contoh minimal delapan karakter. Masukkan kode yang tampil di layar. Customer masuk ke dashboard contoh. Mitra mendapat profil fiktif untuk verifikasi.
+- **Daftar Sekarang** membuka [pendaftaran Customer](analisis-register-customer.md) di `/customer/register`. Isi nama, WhatsApp, alamat dan kata sandi fiktif minimal enam karakter. Centang persetujuan dan daftar. Kembali ke login lalu gunakan nomor yang sama dan OTP demo. Sandi hanya untuk simulasi validasi formulir. Dashboard tetap memakai profil contoh.
+- Untuk **Coba demo verifikasi HR** di login Mitra, isi email fiktif dan kata sandi contoh minimal delapan karakter. Masukkan kode yang tampil di layar untuk membuka profil fiktif.
 - **Verifikasi Mitra** dapat dicoba dengan membuka `/hr/login` di tab terpisah pada alamat aplikasi yang sama. Masuk sebagai HR, cari nama yang tertera di tab Mitra dan setujui pelatihan. Kembali ke tab Mitra, centang materi pelatihan, selesaikan, lalu buka dashboard demo. Formulir dua langkah membutuhkan penyimpanan lokal untuk menambahkan profil HR.
 - **Lupa kata sandi** tersedia di formulir email semua peran. Gunakan email dari tabel atau akun yang baru didaftarkan. Verifikasi kode, simpan kata sandi baru, lalu coba masuk kembali.
 

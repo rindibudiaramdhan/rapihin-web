@@ -5,6 +5,21 @@ import { createDemoApplicant } from './applicants'
 const sessionKey = 'rapih.in.login-demo'
 const applicantKey = 'rapih.in.current-applicant'
 const phones = new Map()
+const customerPhones = new Map()
+
+export function resetCustomerAccounts() {
+  customerPhones.clear()
+}
+
+export function customerAccount(phone) {
+  return customerPhones.get(normalizePhone(phone))
+}
+
+export function registerCustomer(phone) {
+  if (customerAccount(phone)) return false
+  customerPhones.set(normalizePhone(phone), { path: '/customer', pending: true })
+  return true
+}
 const accounts = new Map(Object.entries(roles).map(([role, { email }]) =>
   [role + ':' + email, { password: 'Rapih.in123', path: '/' + role }]))
 

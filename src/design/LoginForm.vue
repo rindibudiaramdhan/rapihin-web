@@ -2,7 +2,7 @@
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, BadgeCheck, Eye, EyeOff, KeyRound, MessageCircle, ShieldCheck, X } from '@lucide/vue'
-import { demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
+import { customerAccount, demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
 import { roles } from '../roles'
 import LoginMethod from './LoginMethod.vue'
 
@@ -15,9 +15,8 @@ const helpDialog = ref(null)
 const submitButton = ref(null)
 const router = useRouter()
 const query = useRoute().query
-const registering = role === 'customer' && query.step === 'register'
-const method = ref(account.publicLogin && !registering && query.method !== 'email' ? 'whatsapp' : 'email')
-const step = ref(registering ? 'register' : 'login')
+const method = ref(account.publicLogin && query.method !== 'email' ? 'whatsapp' : 'email')
+const step = ref('login')
 defineExpose({ step, method })
 const phone = ref('')
 const email = ref('')
@@ -126,7 +125,11 @@ function submit() {
         return
       }
       clearInterval(timer)
-      if (purpose === 'phone') return enter((role === 'mitra' && phoneAccount(phone.value)) || demoAccount(role))
+      if (purpose === 'phone') {
+        const registered = customer ? customerAccount(phone.value) : phoneAccount(phone.value)
+        if (customer && registered) registered.pending = false
+        return enter(registered || demoAccount(role))
+      }
       if (purpose === 'recover') return go('reset')
       if (!registerDemo(role, email.value, password.value)) {
         go('login')
@@ -222,7 +225,7 @@ function submit() {
   <div v-if="step === 'login' && account.publicLogin" class="join">
     Belum punya akun?
     <RouterLink v-if="role === 'mitra'" class="text-action" to="/mitra/register">Daftar Mitra</RouterLink>
-    <button v-else type="button" class="text-action" @click="changeMethod('email'); go('register')">Daftar Sekarang</button>
+    <RouterLink v-else class="text-action" to="/customer/register">Daftar Sekarang</RouterLink>
   </div>
   <p class="demo-hint">{{ customer ? 'Demo · Gunakan data fiktif' : 'Prototipe · Gunakan data fiktif' }}
     <button v-if="role === 'mitra' && step === 'login'" type="button" class="text-action"

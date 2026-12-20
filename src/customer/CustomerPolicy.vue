@@ -8,7 +8,7 @@ import {
 import { activeRole } from '../auth'
 import CustomerSupport from './CustomerSupport.vue'
 
-const from = useRoute().query.from
+const { from, doc } = useRoute().query
 const home = computed(() => activeRole.value ? '/' + activeRole.value
   : from === 'email' ? '/customer/login?method=email' : '/customer/login')
 const filters = ['Semua Dokumen', 'Syarat & Ketentuan', 'Kebijakan Privasi']
@@ -55,13 +55,13 @@ const sections = [
     ],
   },
 ]
-const filter = ref(0)
+const filter = ref(doc === 'privacy' ? 2 : doc === 'terms' ? 1 : 0)
 const visible = computed(() => {
   if (filter.value === 1) return sections.filter(s => s.id < 5)
   if (filter.value === 2) return sections.filter(s => s.id === 5)
   return sections
 })
-const current = ref(1)
+const current = ref(visible.value[0].id)
 const expanded = ref(false)
 
 function selectFilter(index) {
@@ -94,7 +94,7 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
       <nav aria-label="Jejak halaman">
         <RouterLink :to="home">{{ activeRole ? 'Beranda' : 'Masuk' }}</RouterLink>
         <template v-if="from === 'register' && !activeRole">
-          <ChevronRight /><RouterLink to="/customer/login?step=register">Registrasi</RouterLink>
+          <ChevronRight /><RouterLink to="/customer/register">Registrasi</RouterLink>
         </template>
         <ChevronRight /><strong aria-current="page">Syarat &amp; Kebijakan</strong>
       </nav>

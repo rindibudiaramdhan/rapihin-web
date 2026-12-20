@@ -122,10 +122,16 @@ try {
     })
     await scenario('T3-4', async ({ page, login, button, submit, capture, verify }) => {
       await login()
-      await button('Daftar Sekarang').click()
-      await page.fill('#email', 'contoh@example.test')
+      await page.getByRole('link', { name: 'Daftar Sekarang' }).click()
+      await page.fill('#name', 'Budi Santoso')
+      await page.fill('#phone', '81234567890')
+      await page.fill('#address', 'Jl. Contoh No. 12')
       await capture('daftar')
       await page.fill('#password', randomUUID())
+      await page.check('#consent')
+      await page.locator('.signup button[type=submit]').click()
+      await page.getByRole('link', { name: 'Kembali ke Halaman Login' }).click()
+      await page.fill('#phone', '81234567890')
       await submit()
       await verify()
       await page.locator('.customer-home').waitFor()
@@ -245,11 +251,12 @@ try {
         assert.equal(await tab.locator('html').getAttribute('data-role'), role)
         const file = 'T5-3-' + role + '.png'
         await tab.locator(selector + ' > header').first().screenshot({
-          path: join(dir, file), mask: [tab.locator('.ops-account, .avatar')],
+          path: join(dir, file), mask: [tab.locator('.ops-account, .avatar, .customer-profile')],
         })
         result.screenshots.push(file)
         result.sessions.push({ role, redirectedTo: new URL(tab.url()).pathname, selector })
       }
+      await page.locator('.customer-profile-trigger').click()
       await page.locator('.customer-logout').click()
       await page.waitForURL('**/customer/login')
       await page.goto('/customer')

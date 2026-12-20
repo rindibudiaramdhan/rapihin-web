@@ -7,6 +7,7 @@ import AdminHome from './operations/AdminHome.vue'
 import HrHome from './operations/HrHome.vue'
 import PartnerHome from './partner/PartnerHome.vue'
 import { activeRole } from './auth'
+import { resetRegistration } from './customer/useCustomerRegister'
 import { roles } from './roles'
 import './style.css'
 import './design/mitra.css'
@@ -20,6 +21,11 @@ const router = createRouter({
   },
   routes: [
     { path: '/', redirect: '/customer/login' },
+    {
+      path: '/customer/register',
+      component: () => import('./customer/CustomerRegister.vue'),
+      meta: { role: 'customer', register: true },
+    },
     {
       path: '/customer/syarat-kebijakan',
       name: 'customer-policy',
@@ -44,7 +50,8 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(({ meta }) => {
+router.beforeEach(({ meta, query }) => {
+  if (meta.login && meta.role === 'customer' && query.step === 'register') return '/customer/register'
   if (meta.guide || meta.policy) return
   const current = activeRole.value
   const guestPage = meta.login || meta.register
@@ -52,10 +59,14 @@ router.beforeEach(({ meta }) => {
   if (!current && !guestPage) return '/' + meta.role + '/login'
 })
 
-router.afterEach(({ meta, query }, _from, failure) => {
+router.afterEach(({ meta, query }, from, failure) => {
   if (failure) return
+  if (from.meta.role === 'customer' && (from.meta.register || from.meta.policy)
+      && !(meta.role === 'customer' && (meta.register || (meta.policy && query.from === 'register')))) {
+    resetRegistration()
+  }
   const section = meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
-  document.title = meta.register && query.dokumen === 'syarat'
+  document.title = meta.register && meta.role === 'mitra' && query.dokumen === 'syarat'
     ? 'Syarat & Ketentuan Mitra | rapih.in'
     : section + ' ' + roles[meta.role].label + ' | rapih.in'
   if (router.currentRoute.value.path === '/mitra' && query.panel === 'pencairan') {

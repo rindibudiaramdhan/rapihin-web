@@ -1,0 +1,105 @@
+<script setup>
+import { ref, nextTick } from 'vue'
+import { BadgeCheck, Check, Crosshair, Eye, EyeOff, LockKeyhole, MapPin, MessageCircle, ShieldCheck, UserRound } from '@lucide/vue'
+import { resetRegistration, useCustomerRegister } from './useCustomerRegister'
+import { resetCustomerAccounts } from '../auth'
+import CustomerRegisterResult from './CustomerRegisterResult.vue'
+import './register.css'
+
+const { state, detectLocation, sendRegistration } = useCustomerRegister()
+const visible = ref(false)
+const form = ref(null)
+
+async function retry(reset = false) {
+  if (reset) {
+    resetCustomerAccounts()
+    resetRegistration()
+  }
+  state.result = ''
+  visible.value = false
+  await nextTick()
+  form.value.querySelector('#name').focus()
+  window.scrollTo(0, 0)
+}
+
+async function submit() {
+  if (!sendRegistration()) {
+    await nextTick()
+    form.value?.querySelector('[aria-invalid="true"]')?.focus()
+    return
+  }
+  window.scrollTo(0, 0)
+}
+
+const fields = [
+  { id: 'name', label: 'Nama Lengkap', icon: UserRound, placeholder: 'Contoh: Budi Santoso' },
+  { id: 'phone', label: 'Nomor WhatsApp Aktif', type: 'tel', placeholder: '812 3456 7890' },
+  { id: 'address', label: 'Alamat Utama', icon: MapPin, placeholder: 'Jl. Contoh No. 12', hint: 'Nama jalan, nomor rumah, atau patokan' },
+  { id: 'password', label: 'Kata Sandi', type: 'password', icon: LockKeyhole, placeholder: 'Minimal 6 karakter' },
+]
+const benefits = [
+  [ShieldCheck, 'Jaminan Keamanan Data', 'Gunakan data fiktif. Nomor WhatsApp dan alamat hanya digunakan untuk simulasi di tab ini.'],
+  [BadgeCheck, 'Standar Kualitas Tinggi', 'Pakaian wangi, bebas kusut, dan siap pakai dengan penanganan khusus tiap jenis kain.'],
+]
+</script>
+
+<template>
+  <main class="signup">
+    <CustomerRegisterResult v-if="state.result" @retry="retry()" @reset="retry(true)" />
+    <div v-else class="signup-grid">
+      <aside>
+        <span class="signup-badge"><Check :size="16" /> Gratis Biaya Pendaftaran</span>
+        <h2>Pakaian Rapi Tanpa Repot</h2>
+        <p>Daftar dalam 1 menit dan langsung jadwalkan perawatan pakaian dari rumah Anda.</p>
+        <article v-for="[icon, title, copy] in benefits" :key="title">
+          <span><component :is="icon" /></span>
+          <div><strong>{{ title }}</strong><p>{{ copy }}</p></div>
+        </article>
+      </aside>
+      <form ref="form" novalidate @submit.prevent="submit">
+        <h1>Buat Akun Anda</h1>
+        <p>Lengkapi data singkat di bawah ini untuk mulai memesan.</p>
+        <div v-for="field in fields" :key="field.id" class="signup-field">
+          <label :for="field.id">{{ field.label }} <b aria-hidden="true">*</b></label>
+          <div class="signup-control">
+            <component v-if="field.icon" :is="field.icon" :size="22" aria-hidden="true" />
+            <span v-else>+62</span>
+            <input :id="field.id" v-model="state.data[field.id]" :placeholder="field.placeholder"
+              :type="field.id === 'password' && visible ? 'text' : field.type || 'text'"
+              :aria-invalid="!!state.errors[field.id]" @input="state.errors[field.id] = ''"
+              :aria-describedby="state.errors[field.id] ? field.id + '-error' : field.hint ? field.id + '-hint' : undefined"
+              required autocomplete="off" />
+            <button v-if="field.id === 'address'" type="button" @click="detectLocation"><Crosshair :size="16" /> Deteksi Lokasi</button>
+            <button v-if="field.id === 'password'" type="button" @click="visible = !visible"
+              :aria-label="visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
+              <component :is="visible ? EyeOff : Eye" :size="22" />
+            </button>
+          </div>
+          <small v-if="field.hint" :id="field.id + '-hint'">{{ field.hint }}</small>
+          <small v-if="field.id === 'address' && state.locationNotice" role="status">{{ state.locationNotice }}</small>
+          <small v-if="state.errors[field.id]" :id="field.id + '-error'" role="alert">{{ state.errors[field.id] }}</small>
+          <small v-if="field.id === 'phone'"><MessageCircle :size="14" /> Notifikasi status via WhatsApp (simulasi).</small>
+        </div>
+        <div class="signup-consent">
+          <input id="consent" v-model="state.data.consent" type="checkbox" required aria-labelledby="consent-copy"
+            :aria-invalid="!!state.errors.consent" :aria-describedby="state.errors.consent ? 'consent-error' : undefined"
+            @change="state.errors.consent = ''" />
+          <span id="consent-copy"><label for="consent">Saya menyetujui </label>
+            <RouterLink to="/customer/syarat-kebijakan?from=register&doc=terms">Syarat &amp; Ketentuan</RouterLink> serta
+            <RouterLink to="/customer/syarat-kebijakan?from=register&doc=privacy">Kebijakan Privasi</RouterLink> layanan Rapih.in.
+          </span>
+        </div>
+        <small v-if="state.errors.consent" id="consent-error" role="alert">{{ state.errors.consent }}</small>
+        <button type="submit">Daftar &amp; Buat Akun</button>
+        <footer><span><ShieldCheck :size="16" /> Demo · Data fiktif</span><span><BadgeCheck :size="16" /> Gratis Biaya Pendaftaran</span></footer>
+        <details>
+          <summary>Pengaturan demo</summary>
+          <label><input type="checkbox" v-model="state.locationFailed" /> Simulasikan lokasi gagal</label>
+          <label><input type="checkbox" v-model="state.failOnce" /> Gagalkan pendaftaran sekali</label>
+          <label><input type="checkbox" v-model="state.supportFailed" /> Simulasikan CS gagal</label>
+          <button type="button" @click="retry(true)">Reset demo</button>
+        </details>
+      </form>
+    </div>
+  </main>
+</template>
