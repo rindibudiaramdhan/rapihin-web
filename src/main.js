@@ -17,9 +17,25 @@ const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, adm
 const router = createRouter({
   history: createWebHistory(),
   scrollBehavior(to, from) {
-    if (to.meta.policy || from.meta.policy) return { top: 0 }
+    if (to.path === '/customer' && to.hash === '#pesanan-aktif') return { el: to.hash }
+    if (to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },
   routes: [
+    {
+      path: '/customer/profil/alamat/:id/ubah',
+      component: () => import('./customer/CustomerAddressForm.vue'),
+      meta: { role: 'customer', account: 'Ubah Alamat', address: true },
+    },
+    {
+      path: '/customer/profil/alamat/baru',
+      component: () => import('./customer/CustomerAddressForm.vue'),
+      meta: { role: 'customer', account: 'Tambah Alamat Baru', address: true },
+    },
+    {
+      path: '/customer/profil',
+      component: () => import('./customer/CustomerProfile.vue'),
+      meta: { role: 'customer', account: 'Profil & Alamat Saya' },
+    },
     { path: '/', redirect: '/customer/login' },
     {
       path: '/customer/register',
@@ -65,7 +81,7 @@ router.afterEach(({ meta, query }, from, failure) => {
       && !(meta.role === 'customer' && (meta.register || (meta.policy && query.from === 'register')))) {
     resetRegistration()
   }
-  const section = meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
+  const section = meta.account ? meta.account : meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
   document.title = meta.register && meta.role === 'mitra' && query.dokumen === 'syarat'
     ? 'Syarat & Ketentuan Mitra | rapih.in'
     : section + ' ' + roles[meta.role].label + ' | rapih.in'

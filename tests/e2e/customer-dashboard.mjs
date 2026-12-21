@@ -5,7 +5,7 @@ import { release } from 'node:os'
 import assert from 'node:assert/strict'
 
 const stage = process.argv[2]
-const dir = 'docs/testing/dashboard-customer/bukti/tahap-' + (stage === 'awal' ? 1 : stage)
+const dir = process.env.DASHBOARD_EVIDENCE || 'docs/testing/dashboard-customer/bukti/tahap-' + (stage === 'awal' ? 1 : stage)
 mkdirSync(dir, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 5194 } })
 let browser, page, id
@@ -41,6 +41,7 @@ async function snap(name) {
     mask: [page.locator('.login-form input, .customer-profile-name, .customer-avatar')] })
 }
 async function logins(moment) {
+  await page.mouse.move(0, 0)
   for (const role of ['customer', 'mitra', 'hr', 'admin']) {
     await page.goto('/' + role + '/login')
     await page.locator('.login-content h1').waitFor()
@@ -62,7 +63,10 @@ async function login() {
 }
 try {
   await server.listen()
-  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
+  browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' }),
+    args: ['--disable-gpu', '--disable-partial-raster'],
+  })
   page = await browser.newPage({ baseURL: server.resolvedUrls.local[0], viewport: {width:1280,height:900}, reducedMotion:'reduce' })
   page.setDefaultTimeout(6000)
   page.on('pageerror', e=>errors.push(e.name))
@@ -109,12 +113,14 @@ try {
     assert.ok(await profile.evaluate(e=>document.activeElement===e))
     await page.keyboard.press('Enter')
     await page.keyboard.press('Tab')
+    assert.ok(await page.locator('.profile-link').evaluate(e=>document.activeElement===e))
+    await page.keyboard.press('Tab')
     await snap(id)
     assert.ok(await page.locator('.customer-logout').evaluate(e=>document.activeElement===e))
     await page.keyboard.press('Escape')
     await snap(id+'-kembali')
     assert.ok(await profile.evaluate(e=>document.activeElement===e && e.getAttribute('aria-expanded')==='false'))
-    log.push([id,'Profil → Keluar → Profil'])
+    log.push([id,'Profil → Profil & Alamat Saya → Keluar → Profil'])
     id = 'T1-04'
     await profile.click()
     await page.locator('.customer-logout').click()

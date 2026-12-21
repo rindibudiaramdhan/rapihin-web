@@ -3,7 +3,7 @@ import {
   ArrowDown, CalendarDays, Check, CircleHelp, ClipboardList, Clock3,
   MapPin, Package, ReceiptText, Shirt, Star, X,
 } from '@lucide/vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signOut } from '../auth'
 import CustomerHeader from './CustomerHeader.vue'
@@ -11,7 +11,7 @@ import CustomerHero from './CustomerHero.vue'
 import CustomerActiveOrder from './CustomerActiveOrder.vue'
 import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
-import { roles } from '../roles'
+import { customer } from './useCustomerProfile'
 import OrderProgress from './OrderProgress.vue'
 import {
   appendOrderEvent, blankOrder, deliveryFee, formatDate, isoDay, money, orderStates,
@@ -22,8 +22,14 @@ import './customer.css'
 
 const route = useRoute()
 const router = useRouter()
-const customer = roles.customer
-const firstName = customer.name.split(' ')[0]
+onMounted(async () => {
+  const { aksi, ...query } = route.query
+  if (aksi === 'help' || aksi === 'create') {
+    await router.replace({ path: '/customer', query })
+    await openDialog(aksi)
+  }
+})
+const firstName = computed(() => customer.name.split(' ')[0])
 const demo = useOrders()
 const emptyDemo = useOrders(true)
 const store = computed(() => route.query.demo === 'kosong' ? emptyDemo : demo)

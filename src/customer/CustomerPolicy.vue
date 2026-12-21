@@ -8,8 +8,9 @@ import {
 import { activeRole } from '../auth'
 import CustomerSupport from './CustomerSupport.vue'
 
-const { from, doc } = useRoute().query
-const home = computed(() => activeRole.value ? '/' + activeRole.value
+const { from, doc, demo } = useRoute().query
+const home = computed(() => activeRole.value === 'customer' && demo === 'kosong' ? '/customer?demo=kosong'
+  : activeRole.value ? '/' + activeRole.value
   : from === 'email' ? '/customer/login?method=email' : '/customer/login')
 const filters = ['Semua Dokumen', 'Syarat & Ketentuan', 'Kebijakan Privasi']
 const sections = [

@@ -1,3 +1,5 @@
+@import './account.css';
+
 .customer-home {
   --customer-accent: #16b8a6;
   --customer-link: #00776d;
