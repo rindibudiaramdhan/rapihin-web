@@ -5,6 +5,7 @@ Beranda `/customer` membantu pengguna membuat pesanan dan melihat tindakan berik
 | Bagian | Fungsi |
 |---|---|
 | Profil & Alamat Saya | Pilih avatar lalu buka `/customer/profil` untuk menyunting profil, menambah, mengubah atau menghapus alamat sekunder, dan memilih alamat utama. Data demo kembali ke kondisi awal saat refresh atau keluar. [Panduan dan laporan uji](testing/profil-customer/README.md) |
+| Ubah Foto | Di profil, pilih **Ambil Foto** melalui HTTPS atau localhost, lalu **Potret** dan **Gunakan Foto**. Atau pilih **Unggah Gambar** untuk JPEG, PNG atau WebP hingga 5.000.000 byte. Periksa potongan tengah dan tekan **Simpan Perubahan**. Foto hanya tersimpan di memori tab sampai halaman dimuat ulang atau pengguna keluar. [Alur dan desain](analisis-profil-alamat-customer-demo.md#rencana-demo-ubah-foto-profil) |
 | Pesan setrika | Pilih jenis layanan, estimasi berat, parfum, alamat, tanggal dan jam jemput, lalu tambahkan foto opsional. Harga yang tampil saat checkout adalah estimasi. |
 | Pesanan aktif | Lihat progres, jadwal, serta harga final setelah mitra mencatat berat aktual. Tombol kartu mengikuti status, misalnya **Tinjau harga** dan **Bayar sekarang**. |
 | Riwayat pesanan | Lihat pesanan selesai, total, dan tanggal serah terima. Pilih **Beri rating** untuk menilai pesanan selesai sekali dengan 1–5 bintang. Rating tersimpan di browser dan tampil di riwayat serta detail pesanan. |

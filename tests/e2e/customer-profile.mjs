@@ -1,13 +1,16 @@
-﻿import { chromium } from 'playwright-core'
+import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { release } from 'node:os'
+import { relative, sep } from 'node:path'
 import assert from 'node:assert/strict'
 
 const replay = process.argv[2] === 'demo'
 const n = replay ? 8 : Number(process.argv[2])
-const root = 'docs/testing/profil-customer'
+const isolated = process.env.PROFILE_EVIDENCE
+const root = isolated || 'docs/testing/profil-customer'
+const reportLink = path => relative(root, path).split(sep).join('/')
 const read = path => readFileSync(path,'utf8').replaceAll('\r','')
 const plan = read('docs/analisis-profil-alamat-customer-demo.md')
 const rows = replay ? ['1280 × 1074','390 × 844'].map((viewport,i)=>[
@@ -55,7 +58,7 @@ function report() {
 
 ## Rencana
 
-[Acuan SVG, data dan risiko](../../analisis-profil-alamat-customer-demo.md) · [Skrip](../../../tests/e2e/customer-profile.mjs)
+[Acuan SVG, data dan risiko](${reportLink('docs/analisis-profil-alamat-customer-demo.md')}) · [Skrip](${reportLink('tests/e2e/customer-profile.mjs')})
 
 Pengujian di revisi ${rev} dengan perubahan lokal. Gunakan data fiktif R1 Rumah, K1 Kantor dan A3 Apartemen sesuai rencana. Jalankan \`node tests/e2e/customer-profile.mjs ${process.argv[2]}\` dari root dengan Node 22.12+, dependensi proyek dan Edge. Vite lokal, Playwright, jaringan luar diblokir. ${replay ? 'Keseluruhan alur diulang dalam dua sesi baru dengan viewport tetap sesuai tabel.' : 'D memakai 1280 × 1074 untuk A1/A2 dan 1280 × 1226 untuk B1/B2. R memakai 768 × 1024, 390 × 844 dan 320 × 568.'} Semua ukuran adalah simulasi. Bukti awal berupa desain, fitur baru belum memiliki screenshot implementasi terdahulu.
 
@@ -83,6 +86,7 @@ ${pics}
 
 ${state} · ${passed} dari ${rows.length} kasus lulus pada percobaan terakhir. Cakupan terbatas pada simulasi lokal.
 `)
+  if (isolated) return
   const lines=read(index).split('\n').filter(l=>!l.includes('(profil-customer/'+slug+'.md)'))
   lines.splice(lines.findIndex(l=>l.startsWith('| ---'))+1,0,'| [Profil Customer · '+stageName+'](profil-customer/'+slug+'.md) | '+state+' · '+passed+'/'+rows.length+' | '+title+' |')
   writeFileSync(index,lines.join('\n'))
@@ -166,6 +170,22 @@ async function test(i,fn){
   report()
 }
 const trigger='.customer-profile-trigger'
+async function chooseAvatar(){
+  const data=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas')
+    const g=canvas.getContext('2d')
+    g.fillStyle='#315dac'
+    g.fillRect(0,0,300,150)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await click('.change-photo')
+  const [chooser]=await Promise.all([
+    p.waitForEvent('filechooser'),
+    click('.photo-picker button:has-text("Unggah Gambar")'),
+  ])
+  await chooser.setFiles({name:'contoh.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})
+  await wait('.identity-top .customer-avatar img')
+}
 try{
 await test(1,async()=>{
   await open()
@@ -256,13 +276,13 @@ await test(2,async()=>{
 })
 await test(2,async()=>{
   await open()
-  await click('.change-photo')
+  await chooseAvatar()
   await dita()
   await click('.identity-form .account-primary')
-  await wait('header .alternate')
+  await wait('header .customer-avatar img')
   await snap('profil')
   await home()
-  await wait('header .alternate')
+  await wait('header .customer-avatar img')
   assert.match(await loc('h1').innerText(),/Dita/)
   await snap('beranda')
   await account()
@@ -299,11 +319,11 @@ await test(2,async()=>{
   await open()
   const name=await loc('[name=name]').inputValue()
   await dita()
-  await click('.change-photo')
+  await chooseAvatar()
   await click('.identity-form .account-primary')
   await click('.security-card button')
   await wait('.security-card [role=status]')
-  eq(await loc('input[type=password],input[type=file]').count(),0)
+  eq(await loc('.security-card input[type=password],.security-card input[type=file]').count(),0)
   await snap('keamanan')
   await click('.security-card button')
   await click(trigger)
@@ -315,19 +335,19 @@ await test(2,async()=>{
   await wait('#pesanan-aktif')
   await account()
   eq(await loc('[name=name]').inputValue(),name)
-  eq(await loc('.alternate').count(),0)
-  return 'Tidak ada input sandi atau file, nama dan avatar awal kembali sesudah login ulang'
+  eq(await loc('.customer-avatar img').count(),0)
+  return 'Kartu keamanan tanpa input sandi atau file, nama dan avatar awal kembali sesudah login ulang'
 })
 await test(2,async()=>{
   await open()
   const name=await loc('[name=name]').inputValue()
   await dita()
-  await click('.change-photo')
+  await chooseAvatar()
   await snap('draf')
   await home()
   await account()
   eq(await loc('[name=name]').inputValue(),name)
-  eq(await loc('.alternate').count(),0)
+  eq(await loc('.customer-avatar img').count(),0)
   return 'Draf Dita dan avatar kedua dibuang saat kembali ke beranda'
 })
 const card=id=>'[data-id="'+id+'"]'
@@ -699,7 +719,7 @@ await test(6,async()=>{
     await key('Tab')
     eq(await focus(confirmDelete),true)
     eq(await loc(modal).evaluate(e=>e.scrollWidth<=e.clientWidth),true)
-    eq(await loc('.identity-form').evaluate(e=>{e.querySelector('input').focus();return e.contains(document.activeElement)}),false)
+    eq(await loc('.identity-form').evaluate(e=>{e.querySelector('[name=name]').focus();return e.contains(document.activeElement)}),false)
   })
   return 'Judul panjang tanpa luapan, tombol konfirmasi terjangkau dan fokus latar diblokir'
 })
@@ -902,9 +922,9 @@ async function journey(w,h){
   await primary('R1')
   await snap('01-awal')
   await dita()
-  await click('.change-photo')
+  await chooseAvatar()
   await click('.identity-form .account-primary')
-  await wait('header .alternate')
+  await wait('header .customer-avatar img')
   await click('.security-card button')
   await wait('.security-card [role=status]')
   await snap('02-profil')

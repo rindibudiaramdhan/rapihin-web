@@ -4,10 +4,14 @@ import { activeRole, normalizePhone } from '../auth'
 import { roles } from '../roles'
 
 function initialProfile() {
-  return { name: roles.customer.name, email: roles.customer.email, phone: '+62 81200000000', avatar: false }
+  return { name: roles.customer.name, email: roles.customer.email, phone: '+62 81200000000', avatar: '' }
 }
 
 export const customer = reactive(initialProfile())
+
+export function commitProfile({ name, phone, email, avatar }) {
+  Object.assign(customer, { name: name.trim(), phone, email: email.trim(), avatar })
+}
 
 function initialBook() {
   return {

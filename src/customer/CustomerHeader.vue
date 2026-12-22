@@ -1,12 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { LogOut, Smile } from '@lucide/vue'
+import { ref } from 'vue'
+import { LogOut } from '@lucide/vue'
+import CustomerAvatar from './CustomerAvatar.vue'
 import { customer } from './useCustomerProfile'
 import BrandMark from '../BrandMark.vue'
 
-const props = defineProps({ name: String, helpOpen: Boolean, account: Boolean })
+defineProps({ name: String, helpOpen: Boolean, account: Boolean })
 defineEmits(['help', 'logout'])
-const initials = computed(() => props.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase())
 const ordersSelected = ref(window.location.hash === '#pesanan-aktif')
 const expanded = ref(false)
 const trigger = ref(null)
@@ -36,9 +36,7 @@ function closeProfile() {
         @focusout="!$event.currentTarget.contains($event.relatedTarget) && (expanded = false)">
         <button ref="trigger" class="customer-profile-trigger" type="button" :aria-expanded="expanded"
           aria-controls="customer-account" :aria-label="'Profil ' + name" @click="expanded = !expanded">
-          <span class="customer-avatar" :class="{ alternate: customer.avatar }" aria-hidden="true">
-            <Smile v-if="customer.avatar" :size="25" /><template v-else>{{ initials }}</template>
-          </span>
+          <CustomerAvatar :name="name" :photo="customer.avatar" />
           <span v-if="!account" class="customer-profile-name">{{ name }}</span>
         </button>
         <div v-show="expanded" id="customer-account">

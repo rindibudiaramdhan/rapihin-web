@@ -9,7 +9,13 @@
 .identity-top { display: flex; gap: 20px; align-items: center; margin-bottom: 6px; padding-bottom: 24px; border-bottom: 1px solid #bfc7d266; }
 .identity-top h2 { font-size: 20px; }
 .identity-top .customer-avatar { flex: none; width: 78px; height: 78px; font-size: 26px; font-weight: 700; }
-.customer-avatar.alternate { background: #eaedff; color: #514795; }
+.identity-top > div { min-width: 0; }
+.photo-feedback { display: grid; justify-items: start; gap: 8px; font-size: 14px; }
+.photo-feedback p, .profile-result { width: 100%; padding: 12px 14px; border-radius: 10px; color: #3f568a; background: #edf2ff; }
+.profile-result { background: #e2fef2; color: var(--customer-link); font-size: 14px; }
+.photo-feedback [role=alert], .profile-result.failed { color: #ac2328; background: #fff0ef; }
+.photo-feedback button { padding: 6px 0; border: 0; color: var(--customer-link); background: transparent; font-weight: 650; }
+.account-page .identity-form .account-primary:disabled { color: #576579; background: #e6eaf1; cursor: wait; }
 .customer-profile-name { max-width: 22vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .change-photo { display: flex; gap: 7px; align-items: center; font-size: 14px; font-weight: 600; color: var(--customer-link); background: none; border: none; padding: 6px 0 0; }
 .account-field { display: grid; gap: 8px; font-size: 14px; font-weight: 600; line-height: 20px; min-width: 0; }
