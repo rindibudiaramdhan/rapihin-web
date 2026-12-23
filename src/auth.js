@@ -1,3 +1,4 @@
+import { clearAttempts } from './customer/paymentAttempt'
 import { ref } from 'vue'
 import { roles } from './roles'
 import { createDemoApplicant } from './applicants'
@@ -75,6 +76,7 @@ export function startDemoSession(role, applicantId = null) {
 }
 
 export function signOut() {
+  clearAttempts()
   activeRole.value = null
   activeApplicant.value = null
   try {

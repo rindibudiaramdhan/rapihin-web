@@ -1,7 +1,9 @@
 import { onMounted, onUnmounted, ref } from 'vue'
-import { appendOrderEvent, demoOrders, money, orderStates } from './orders'
+import { canCancel, appendOrderEvent, demoOrders, money, orderStates, unitOf } from './orders'
 
 const ordersKey = 'rapih.in.customer.orders'
+const temporary = new Map()
+const storageWarning = 'Penyimpanan browser tidak tersedia. Perubahan hanya berlaku di tab ini sampai dimuat ulang.'
 
 function readOrders(key, fallback) {
   try {
@@ -18,10 +20,10 @@ export function useOrders(empty = false) {
   const defaults = empty ? [] : demoOrders()
   const sampleOffer = defaults.find((order) => order.status === 'requested')
   const orders = ref(load(defaults))
-  const warning = ref('')
+  const warning = ref(temporary.has(key) ? storageWarning : '')
 
   function load(fallback) {
-    const current = readOrders(key, fallback)
+    const current = temporary.get(key) ?? readOrders(key, fallback)
     if (sampleOffer && !current.some((order) => order.id === sampleOffer.id)) {
       return [...current, { ...sampleOffer }]
     }
@@ -30,6 +32,8 @@ export function useOrders(empty = false) {
 
   function refresh(event) {
     if (event.key === key || event.key === null) {
+      temporary.delete(key)
+      warning.value = ''
       orders.value = load(empty ? [] : demoOrders())
     }
   }
@@ -44,9 +48,11 @@ export function useOrders(empty = false) {
     if (result === false) return false
     try {
       localStorage.setItem(key, JSON.stringify(current))
+      temporary.delete(key)
       warning.value = ''
     } catch {
-      warning.value = 'Penyimpanan browser tidak tersedia. Perubahan hanya berlaku di tab ini sampai dimuat ulang.'
+      temporary.set(key, orders.value)
+      warning.value = storageWarning
     }
     return result
   }
@@ -55,8 +61,9 @@ export function useOrders(empty = false) {
     return update((current) => {
       const order = current.find((item) => item.id === id)
       if (order?.status !== expected || (expected === 'requested' && order.declined)) return false
+      if(fields.status==='cancelled'&&!canCancel(order))return false
       Object.assign(order, fields)
-      const note = fields.actual != null ? order.actual + ' kg · ' + money(order.total) : ''
+      const note = fields.actual != null ? order.actual + ' ' + unitOf(order) + ' · ' + money(order.total) : ''
       appendOrderEvent(order, actor, fields.declined ? 'Tawaran ditolak' : orderStates[order.status].label, note)
       return true
     })

@@ -1,4 +1,5 @@
 <script setup>
+import {isActive} from '../orders'
 import { CircleAlert, ClipboardList, PackageCheck, ReceiptText, X } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { appendOrderEvent, formatDate, money, orderStates, serviceArea, serviceName } from '../orders'
@@ -20,7 +21,7 @@ const paid = (order) => Boolean(order.method)
 const needsAttention = (order) => (order.status === 'requested' && order.declined) || order.status === 'disputed'
 const filters = [
   { id: 'attention', label: 'Perlu tindak lanjut', icon: CircleAlert, test: needsAttention },
-  { id: 'active', label: 'Pesanan aktif', icon: ClipboardList, test: (order) => order.status !== 'delivered' },
+  { id: 'active', label: 'Pesanan aktif', icon: ClipboardList, test: isActive },
   { id: 'paid', label: 'Sudah dibayar', icon: ReceiptText, test: paid },
   { id: 'finished', label: 'Selesai', icon: PackageCheck, test: (order) => order.status === 'delivered' },
 ]
@@ -119,8 +120,8 @@ function save(action) {
           <div><dt>Mitra</dt><dd>{{ selected.status === 'requested' ? 'Belum menerima tugas' : roles.mitra.name }}</dd></div>
           <div><dt>Alamat jemput</dt><dd>{{ selected.address }}</dd></div>
           <div><dt>Jadwal jemput</dt><dd>{{ formatDate(selected.day) }} · {{ selected.slot }} WIB</dd></div>
-          <div><dt>Estimasi ({{ selected.weight }} kg)</dt><dd>{{ money(selected.estimate) }}</dd></div>
-          <div v-if="selected.actual !== null"><dt>Harga final ({{ selected.actual }} kg)</dt><dd>{{ money(selected.total) }}</dd></div>
+          <div><dt>Estimasi ({{ selected.quantity ?? selected.weight }} {{selected.unit || "kg"}})</dt><dd>{{ money(selected.estimate) }}</dd></div>
+          <div v-if="selected.actual !== null"><dt>Harga final ({{ selected.actual }} {{selected.unit || "kg"}})</dt><dd>{{ money(selected.total) }}</dd></div>
           <div><dt>Pembayaran</dt><dd>{{ paid(selected) ? selected.method + ' · Simulasi dibayar' : 'Belum dibayar' }}</dd></div>
           <div v-if="selected.handover"><dt>Serah terima</dt><dd>{{ selected.handover }}</dd></div>
         </dl>

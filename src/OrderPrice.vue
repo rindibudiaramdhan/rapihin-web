@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { deliveryFee, money } from './orders'
+import { deliveryFee, money, amountOf, unitOf } from './orders'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -12,13 +12,13 @@ const difference = computed(() => props.total - props.order.estimate)
 
 <template>
   <div class="price-review" aria-live="polite">
-    <div>Estimasi ({{ order.weight }} kg) <span>{{ money(order.estimate) }}</span></div>
-    <div v-if="total != null">Harga final ({{ weight }} kg) <strong>{{ money(total) }}</strong></div>
+    <div>Estimasi ({{ amountOf(order) }} {{ unitOf(order) }}) <span>{{ money(order.estimate) }}</span></div>
+    <div v-if="total != null">Harga final ({{ weight }} {{ unitOf(order) }}) <strong>{{ money(total) }}</strong></div>
     <div v-if="total != null" class="difference">
       {{ difference === 0 ? 'Harga tetap' : difference > 0 ? 'Kenaikan harga' : 'Penurunan harga' }}
       <strong>{{ money(Math.abs(difference)) }}</strong>
     </div>
-    <small>Termasuk antar-jemput {{ money(deliveryFee) }}. Biaya setrika minimal 1 kg.</small>
+    <small>Termasuk antar-jemput {{ money(deliveryFee) }}. <template v-if="unitOf(order)==='kg'">Biaya setrika minimal 1 kg.</template></small>
   </div>
 </template>
 

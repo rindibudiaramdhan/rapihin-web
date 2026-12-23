@@ -16,7 +16,7 @@ const plan = read('docs/analisis-profil-alamat-customer-demo.md')
 const rows = replay ? ['1280 × 1074','390 × 844'].map((viewport,i)=>[
   '', 'Demo', 'U8.'+(i+1)+' · '+viewport, 'Sesi baru dan akun Customer demo',
   'Masuk lewat Bantuan masuk, ubah profil Dita dan avatar, buka keamanan, tambah A3, jadikan utama, ubah alamat, batalkan lalu konfirmasi hapus K1, buka dan tutup checkout, kembali ke profil, refresh dan keluar.',
-  'Dua kartu awal menjadi tiga lalu dua. A3 utama memuat Jl. Contoh 9. Pesanan tidak berubah, checkout kosong, refresh memulihkan R1 dan K1, logout menuju login.',
+  'Dua kartu awal menjadi tiga lalu dua. A3 utama memuat Jl. Contoh 9. Pesanan tidak berubah, catatan pesanan kosong, refresh memulihkan R1 dan K1, logout menuju login.',
 ]) : plan.split('\n').filter(l=>l.startsWith('| T'+n+' | U'+n+'.')).map(l=>l.split('|').map(x=>x.trim()))
 assert(rows.length)
 const title = replay ? 'Uji ulang alur demo' : plan.split('### Uji T'+n+' · ')[1].split('\n')[0]
@@ -795,12 +795,20 @@ await test(7,async()=>{
             await wait('.reading [aria-pressed=true]')
             eq(await loc('.reading [aria-pressed=true]').innerText(),'Syarat & Ketentuan')
           }else{
+            if(label==='Buat Pesanan'){
+              await wait('.create-order')
+              eq(await loc('.create-order textarea').inputValue(),'')
+              eq(new URL(p.url()).searchParams.get('demo'),demo?'kosong':null)
+              r.nav.push([url,part,label,new URL(p.url()).pathname,count])
+              await p.goBack()
+              await wait('.account-main')
+              continue
+            }
             await wait('#pesanan-aktif')
-            if(label==='Bantuan'||label==='Buat Pesanan'){
+            if(label==='Bantuan'){
               await wait('dialog[open]')
               eq(await loc('dialog[open]').count(),1)
-              if(label==='Buat Pesanan')eq(await loc('dialog textarea').inputValue(),'')
-              else await p.getByRole('dialog',{name:'Bantuan pesanan'}).waitFor()
+              await p.getByRole('dialog',{name:'Bantuan pesanan'}).waitFor()
               assert(!p.url().includes('aksi='))
               if(url===profile&&part==='header')await snap(label.split(' ')[0]+count)
               await key('Escape')
@@ -809,6 +817,7 @@ await test(7,async()=>{
               eq(await loc('dialog[open]').count(),0)
             }
             if(label==='Pesanan Saya')await p.waitForFunction(()=>{const y=document.querySelector('#pesanan-aktif').getBoundingClientRect().top;return y>=-1&&y<innerHeight})
+            if(await loc('.history-toggle[aria-expanded=true]').count())await click('.history-toggle')
             eq(await loc('.active-order').count(),count)
           }
           eq(new URL(p.url()).searchParams.get('demo'),demo?'kosong':null)
@@ -821,7 +830,7 @@ await test(7,async()=>{
     }
   }
   eq(r.nav.length,48)
-  return '48 jalur dari 3 layar dan 2 mode. Dialog sekali, checkout kosong, filter syarat aktif dan jumlah pesanan tetap'
+  return '48 jalur dari 3 layar dan 2 mode. Dialog sekali, catatan pesanan kosong, filter syarat aktif dan jumlah pesanan tetap'
 })
 await test(7,async()=>{
   for(const role of [null,'mitra','admin','hr','customer']){
@@ -958,10 +967,11 @@ async function journey(w,h){
   eq(await loc(card('K1')).count(),0)
   await snap('07-daftar')
   await click('.account-create')
-  await wait('dialog[open] textarea')
-  eq(await loc('dialog textarea').inputValue(),'')
+  await wait('.create-order textarea')
+  eq(await loc('.create-order textarea').inputValue(),'')
   await snap('08-checkout')
-  await key('Escape')
+  await click('.create-order a')
+  await wait('#pesanan-aktif')
   eq(await loc('.active-order').count(),initialCount)
   eq(await orders(),before)
   await account()
@@ -977,7 +987,7 @@ async function journey(w,h){
   await click('.customer-logout')
   await p.waitForURL('**/customer/login')
   await wait('.login-form')
-  return w+' × '+h+' · Dita, 2 → 3 → 2 alamat, A3 utama di Jl. Contoh 9, checkout kosong, '+initialCount+' pesanan aktif tetap, reset R1/K1 dan logout'
+  return w+' × '+h+' · Dita, 2 → 3 → 2 alamat, A3 utama di Jl. Contoh 9, catatan pesanan kosong, '+initialCount+' pesanan aktif tetap, reset R1/K1 dan logout'
 }
 await test(8,()=>journey(1280,1074))
 await test(8,()=>journey(390,844))

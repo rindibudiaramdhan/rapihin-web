@@ -57,7 +57,7 @@ const days = computed(() => {
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(today.getTime() + (i - 6) * 86400000)
     const key = day.toLocaleDateString('sv-SE', { timeZone })
-    const kg = orders.reduce((n, order) => n + (order.ironedDay === key ? order.actual : 0), 0)
+    const kg = orders.reduce((n, order) => n + (order.unit!=='pcs' && order.ironedDay === key ? order.actual : 0), 0)
     return { key, label: i === 6 ? 'Hari ini' : day.toLocaleDateString('id-ID', { weekday: 'short', timeZone }), kg }
   })
 })
@@ -149,7 +149,7 @@ function show(title) {
             <template v-else>
               <div class="row">
                 <span class="chip">{{ group.key === 'history' ? money(earnings(order.total)) :
-                  (order.actual == null ? 'Estimasi berat ' : 'Berat pakaian ') + (order.actual ?? order.weight) + ' kg' }}</span>
+                  order.unit==='pcs' ? (order.actual ?? order.quantity)+' pcs' : (order.actual == null ? 'Estimasi berat ' : 'Berat pakaian ') + (order.actual ?? order.weight) + ' kg' }}</span>
                 <span class="code">#{{ order.id }}</span>
               </div>
               <h3>{{ order.customer || 'Pelanggan' }}</h3>
@@ -165,7 +165,7 @@ function show(title) {
                 <div class="actions">
                   <button class="detail" @click="$emit('detail', order)">Detail</button>
                   <button v-if="tasks[order.status].action" class="action" :class="{ blue: order.status === 'paid' }"
-                    @click="$emit('task', order)">{{ tasks[order.status].action }}</button>
+                    @click="$emit('task', order)">{{ order.unit==='pcs' && tasks[order.status].form==='weight' ? 'Catat jumlah aktual' : tasks[order.status].action }}</button>
                   <button v-if="!tasks[order.status].action || tasks[order.status].form === 'weight'" class="action" disabled>Mulai setrika</button>
                 </div>
               </div>

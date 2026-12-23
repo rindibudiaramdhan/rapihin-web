@@ -30,7 +30,7 @@ function logout() {
         <RouterLink v-for="link in links" :key="link.label" :to="link.to">{{ link.label }}</RouterLink>
       </nav>
       <RouterLink class="account-primary account-create"
-        :to="{ path: home.path, query: { ...home.query, aksi: 'create' } }">Buat Pesanan</RouterLink>
+        :to="{ path: '/customer/pesanan/baru', query: home.query }">Buat Pesanan</RouterLink>
     </CustomerHeader>
     <main class="account-main" :class="{ 'address-main': route.meta.address }">
       <nav class="account-trail" aria-label="Jejak halaman">

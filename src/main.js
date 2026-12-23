@@ -18,9 +18,17 @@ const router = createRouter({
   history: createWebHistory(),
   scrollBehavior(to, from) {
     if (to.path === '/customer' && to.hash === '#pesanan-aktif') return { el: to.hash }
-    if (to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
+    if (to.meta.orderPage || from.meta.orderPage || to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },
   routes: [
+    { path:'/customer/pesanan/:id', component:()=>import('./customer/CustomerTracking.vue'), meta:{role:'customer',orderPage:'Detail Pesanan'} },
+    { path:'/customer/pesanan/:id/batal', component:()=>import('./customer/CustomerCancelOrder.vue'), meta:{role:'customer',orderPage:'Batalkan Pesanan'} },
+    { path:'/customer/pesanan/:id/pembayaran/qris', component:()=>import('./customer/CustomerPayment.vue'), meta:{role:'customer',orderPage:'Konfirmasi Pembayaran'} },
+    { path:'/customer/pesanan/:id/pembayaran/transfer-bank', component:()=>import('./customer/CustomerPayment.vue'), meta:{role:'customer',orderPage:'Transfer Bank'} },
+    { path:'/customer/pesanan/:id/pembayaran/gagal', component:()=>import('./customer/CustomerFailed.vue'), meta:{role:'customer',orderPage:'Pembayaran Gagal'} },
+    { path:'/customer/pesanan/:id/pembayaran/berhasil', component:()=>import('./customer/CustomerSuccess.vue'), meta:{role:'customer',orderPage:'Pembayaran Berhasil'} },
+    { path:'/customer/pesanan/:id/struk', component:()=>import('./customer/CustomerReceipt.vue'), meta:{role:'customer',orderPage:'Struk Pembayaran'} },
+    { path:'/customer/pesanan/baru', component:()=>import('./customer/CustomerCreateOrder.vue'), meta:{role:'customer',orderPage:'Buat Pesanan'} },
     {
       path: '/customer/profil/alamat/:id/ubah',
       component: () => import('./customer/CustomerAddressForm.vue'),
@@ -81,7 +89,7 @@ router.afterEach(({ meta, query }, from, failure) => {
       && !(meta.role === 'customer' && (meta.register || (meta.policy && query.from === 'register')))) {
     resetRegistration()
   }
-  const section = meta.account ? meta.account : meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda'
+  const section = meta.orderPage || (meta.account ? meta.account : meta.policy ? 'Syarat & Kebijakan' : meta.guide ? 'Sistem Desain' : meta.register ? 'Daftar' : meta.login ? 'Login' : 'Beranda')
   document.title = meta.register && meta.role === 'mitra' && query.dokumen === 'syarat'
     ? 'Syarat & Ketentuan Mitra | rapih.in'
     : section + ' ' + roles[meta.role].label + ' | rapih.in'

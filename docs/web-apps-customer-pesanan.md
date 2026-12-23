@@ -1,8 +1,8 @@
 # Web Apps Customer - Pesanan
 
-**Rencana demo · Menunggu persetujuan** · 23 Desember 2026 · Revisi `263660c`
+**Demo lokal · P01–P12 lulus** · 23 Desember 2026 · Basis implementasi `f705e09` dengan perubahan lokal
 
-**10 desain · 12 tahap pengerjaan · 120 kasus uji asal · 12 pemeriksaan integrasi.** Semua kasus **Belum diuji**. Gunakan P01–P12 untuk menentukan lingkup pekerjaan. Nomor T dan U di tiap analisis hanya berlaku untuk layar terkait.
+**10 desain · 12 tahap pengerjaan · 120 kasus uji asal · 12 pemeriksaan integrasi.** [Indeks hasil dan bukti per tahap](testing/web-apps-customer-pesanan/README.md) · [Uji ulang alur demo](testing/web-apps-customer-pesanan/P13.md). Status dalam analisis desain mencerminkan kondisi saat perencanaan. Gunakan P01–P12 untuk menentukan lingkup pekerjaan. Nomor T dan U di tiap analisis hanya berlaku untuk layar terkait.
 
 ## Acuan desain
 
@@ -110,9 +110,9 @@ Buka judul layar untuk melihat desain dan tautan analisisnya. SVG asli tetap ber
 
 Saat pemeriksaan awal, status Git bersih. Sepuluh analisis mengacu pada `fcdf8aa`. Perbandingan dengan `263660c` tidak menunjukkan perubahan di src, tests atau package.json. [Panduan Customer](dashboard-customer.md) menjelaskan perilaku yang sudah tersedia. Desain dan usulan sebelumnya belum menjadi bukti implementasi.
 
-[Manifes](../package.json) dan vite.config.js menunjukkan satu aplikasi JavaScript Vue 3.5, Vue Router 4, Vite 8 serta Playwright Core. Tidak ditemukan alur CI di .github/workflows. [Router](../src/main.js) menjaga peran. [CustomerHome](../src/customer/CustomerHome.vue) memakai dialog untuk membuat, meninjau dan membayar pesanan. [Data pesanan](../src/orders.js) dan [useOrders](../src/useOrders.js) dipakai bersama oleh Customer, Mitra dan Admin. Profil, alamat, login dan kebijakan yang sudah ada masuk pengujian regresi.
+[Manifes](../package.json) dan vite.config.js menunjukkan satu aplikasi JavaScript Vue 3.5, Vue Router 4, Vite 8 serta Playwright Core. Tidak ditemukan alur CI di .github/workflows. [Router](../src/main.js) menjaga peran. [CustomerHome](../src/customer/CustomerHome.vue) memakai halaman khusus untuk membuat dan membayar pesanan serta dialog untuk meninjau harga. [Data pesanan](../src/orders.js) dan [useOrders](../src/useOrders.js) dipakai bersama oleh Customer, Mitra dan Admin. Profil, alamat, login dan kebijakan yang sudah ada masuk pengujian regresi.
 
-## Keputusan lintas layar yang diusulkan
+## Keputusan lintas layar untuk demo
 
 | ID | Perbedaan yang perlu disepakati | Pilihan untuk demo terpadu |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ Saat pemeriksaan awal, status Git bersih. Sepuluh analisis mengacu pada `fcdf8aa
 | A7 | Rencana QRIS menyebut VA dalam dialog. D07 menampilkan halaman penuh | Dua halaman dengan pemilih metode, nominal dan tenggat bersama 15 menit per pesanan. Ganti metode dan refresh tidak memperpanjang waktu. Gagal tetap payment, sukses paid sekali |
 | A8 | D09 mengusulkan PNG langsung. D10 menampilkan halaman struk | Lihat Struk membuka halaman. Unduh PDF / Cetak Struk membuka dialog browser dengan Simpan sebagai PDF bila tersedia. Beri tanda DEMO, hilangkan kontak dan alamat dari cetakan. Tidak ada unduhan PNG struk terpisah |
 
-Semua keputusan A1–A8 masih usulan. A6 memperluas lingkup dua analisis pembatalan. Jika belum disetujui, batasi P05–P06 ke contoh terisolasi dan tandai uji pembatalan lintas tab terhambat.
+Implementasi demo menggunakan A1–A8 sebagai asumsi kerja. Pembatalan A6 tersimpan di browser dan diperiksa lintas tab. Panel D04 mengikuti rancangan usulan karena SVG hanya memuat latar.
 
 ## Tahapan pengerjaan
 
@@ -165,10 +165,10 @@ Setiap tautan memuat matriks kebutuhan, bukti SVG, selisih kode dan langkah uji 
 
 ### Penyesuaian kasus yang saling bertentangan
 
-Jika keputusan di atas disetujui, catat perubahan ekspektasi ini sebelum menguji. Pertahankan ID asal dan riwayat hasil. Jangan menghitung satu kasus dua kali karena melewati dua tahap.
+Pengujian mengikuti penyesuaian berikut. Pertahankan ID asal dan riwayat hasil. Jangan menghitung satu kasus dua kali karena melewati dua tahap.
 
 - **D01 dan D02** — ubah pemeriksaan dialog buat menjadi navigasi halaman. Pertahankan validasi, biaya, akses dari akun dan jumlah ID. Dua opsi lama digantikan oleh tiga layanan baru untuk draf, sementara pesanan linen lama tetap terbaca.
-- **D04 dan D05** — pindahkan kegagalan simpan dan pencegahan pengiriman ganda ke konfirmasi form. Uji pop-up memastikan klik lanjut hanya membuka satu formulir. Bila A6 disetujui, refresh mempertahankan pembatalan dan tab lain ikut diperbarui. Reset dilakukan di konteks browser baru.
+- **D04 dan D05** — pindahkan kegagalan simpan dan pencegahan pengiriman ganda ke konfirmasi form. Uji pop-up memastikan klik lanjut hanya membuka satu formulir. Sesuai A6, refresh mempertahankan pembatalan dan tab lain ikut diperbarui. Reset dilakukan di konteks browser baru.
 - **D06, D07 dan D08** — dialog memilih metode lalu membuka halaman yang sesuai. Kegagalan membuka halaman gagal. Tombol coba lagi mengembalikan pelanggan ke konfirmasi, tanpa membayar otomatis.
 - **D09-U08 dan D10** — ganti ekspektasi unduhan PNG struk dengan navigasi ke struk, cetak PDF dan pemulihan saat cetak gagal. PNG ilustrasi QR pada D06 tetap terpisah.
 
@@ -193,18 +193,18 @@ Gunakan Windows, Node 22.12+, Chrome atau Edge lokal dan Playwright Core. Periks
 
 | Tahap | ID uji | Kondisi awal dan data fiktif | Langkah atau perintah | Ekspektasi terukur | Bukti yang akan dikumpulkan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| P01 | I01 | Tamu, data standar dan konteks kosong | Buka /customer, masuk lalu bandingkan mode standar, kosong dan refresh | Tamu ke login, contoh standar terbaca, konteks kosong bersih memiliki nol pesanan, data lama tidak berubah | URL, jumlah dan layar awal | Belum diuji |
-| P02 | I02 | Satu aktif dan tiga selesai | Perluas, lipat, buka ID dan beri rating dua kali | Jumlah 3 → 4 → 3, ID sama, hanya satu rating tersimpan | Tabel dan detail | Belum diuji |
-| P03 | I03 | Tiga layanan, R1 dan K1 | Ganti layanan, coba foto rusak, lokasi gagal, lalu foto valid dan klik kirim dua kali. Buka Pesan Lagi | Tiga estimasi sesuai tabel, gagal tanpa ID, valid satu ID, draf ulang tidak membawa foto atau rating | Draf, validasi, daftar dan tab Mitra | Belum diuji |
-| P04 | I04 | Pesanan baru dua tab | Terima, mulai jemput, lacak, simulasikan kontak gagal lalu sukses, timbang, minta tinjau ulang dan setujui | Detail ID sama, tahap kedua saat pickup, tidak ada pesan eksternal, payment hanya setelah persetujuan | Status dua tab dan jaringan | Belum diuji |
-| P05 | I05 | RPH-1047 | Buka pop-up, Tab, Shift+Tab, Escape, ulang dan lanjutkan dua kali | Fokus kembali setelah Escape, satu form terbuka, nol pembatalan pada pop-up | Rekaman fokus dan ID | Belum diuji |
-| P06 | I06 | Tiga tab sebelum berangkat | Kirim gagal lalu ulang, refresh. Ulangi dari awal dengan keberangkatan sebelum kirim | Jika A6 disetujui satu cancelled, nol tugas aktif atau penawaran ulang. Kasus pickup ditolak | Status Customer, Mitra dan Admin | Belum diuji |
-| P07 | I07 | RPH-1048 disetujui, jam simulasi | Periksa QR, gagalkan unduh lalu ulang. Refresh menit 5, majukan ke menit 15 | Rp38.000, satu PNG demo, 10:00 lalu 00:00 dan konfirmasi terkunci | QR, jam dan berkas | Belum diuji |
-| P08 | I08 | Sesi QR aktif | Pindah ke VA, tolak salin, coba lagi dan kembali ke QRIS | Hanya kode DEMO disalin saat berhasil, ID dan tagihan sama, tenggat tetap | Clipboard tiruan dan kedua layar | Belum diuji |
-| P09 | I09 | QRIS dan VA dalam konteks terpisah | Simulasikan koneksi gagal dan kedaluwarsa. Buka bantuan, pilih ulang atau ganti metode | Penyebab tepat, payment tetap, Mitra belum dapat mulai. Sesi kedaluwarsa perlu diperbarui | Layar gagal, jam dan tab Mitra | Belum diuji |
-| P10 | I10 | Dua tab Customer pada ID sama | Konfirmasi setelah gagal, klik ganda, ulang dari tab kedua dan refresh | Satu paid dan satu nomor struk, waktu tetap, Mitra dapat mulai | Aktivitas dan hasil kedua metode | Belum diuji |
-| P11 | I11 | Pembayaran berhasil dan satu gagal | Buka struk, gagalkan cetak, ulang ke PDF lokal, kembali ke ID awal. Akses ID gagal | PDF bertanda demo, nominal dan waktu sama, nol aktivitas baru serta nol struk untuk ID gagal | PDF, pratinjau dan detail | Belum diuji |
-| P12 | I12 | Konteks bersih, lalu penyimpanan diblokir | Ulang alur utama sampai delivered dan rating, cabang batal serta gagal. Jalankan regresi di bawah | Reset dapat diulang, peringatan saat penyimpanan gagal, tanpa gulir horizontal, seluruh perintah selesai dengan kode 0 | Galeri, keluaran dan rangkuman kasus | Belum diuji |
+| P01 | I01 | Tamu, data standar dan konteks kosong | Buka /customer, masuk lalu bandingkan mode standar, kosong dan refresh | Tamu ke login, contoh standar terbaca, konteks kosong bersih memiliki nol pesanan, data lama tidak berubah | URL, jumlah dan layar awal | [Lulus](testing/web-apps-customer-pesanan/P01.md) |
+| P02 | I02 | Satu aktif dan tiga selesai | Perluas, lipat, buka ID dan beri rating dua kali | Jumlah 3 → 4 → 3, ID sama, hanya satu rating tersimpan | Tabel dan detail | [Lulus](testing/web-apps-customer-pesanan/P02.md) |
+| P03 | I03 | Tiga layanan, R1 dan K1 | Ganti layanan, coba foto rusak, lokasi gagal, lalu foto valid dan klik kirim dua kali. Buka Pesan Lagi | Tiga estimasi sesuai tabel, gagal tanpa ID, valid satu ID, draf ulang tidak membawa foto atau rating | Draf, validasi, daftar dan tab Mitra | [Lulus](testing/web-apps-customer-pesanan/P03.md) |
+| P04 | I04 | Pesanan baru dua tab | Terima, mulai jemput, lacak, simulasikan kontak gagal lalu sukses, timbang, minta tinjau ulang dan setujui | Detail ID sama, tahap kedua saat pickup, tidak ada pesan eksternal, payment hanya setelah persetujuan | Status dua tab dan jaringan | [Lulus](testing/web-apps-customer-pesanan/P04.md) |
+| P05 | I05 | RPH-1047 | Buka pop-up, Tab, Shift+Tab, Escape, ulang dan lanjutkan dua kali | Fokus kembali setelah Escape, satu form terbuka, nol pembatalan pada pop-up | Rekaman fokus dan ID | [Lulus](testing/web-apps-customer-pesanan/P05.md) |
+| P06 | I06 | Tiga tab sebelum berangkat | Kirim gagal lalu ulang, refresh. Ulangi dari awal dengan keberangkatan sebelum kirim | Satu cancelled, nol tugas aktif atau penawaran ulang. Kasus pickup ditolak | Status Customer, Mitra dan Admin | [Lulus](testing/web-apps-customer-pesanan/P06.md) |
+| P07 | I07 | RPH-1048 disetujui, jam simulasi | Periksa QR, gagalkan unduh lalu ulang. Refresh menit 5, majukan ke menit 15 | Rp38.000, satu PNG demo, 10:00 lalu 00:00 dan konfirmasi terkunci | QR, jam dan berkas | [Lulus](testing/web-apps-customer-pesanan/P07.md) |
+| P08 | I08 | Sesi QR aktif | Pindah ke VA, tolak salin, coba lagi dan kembali ke QRIS | Hanya kode DEMO disalin saat berhasil, ID dan tagihan sama, tenggat tetap | Clipboard tiruan dan kedua layar | [Lulus](testing/web-apps-customer-pesanan/P08.md) |
+| P09 | I09 | QRIS dan VA dalam konteks terpisah | Simulasikan koneksi gagal dan kedaluwarsa. Buka bantuan, pilih ulang atau ganti metode | Penyebab tepat, payment tetap, Mitra belum dapat mulai. Sesi kedaluwarsa perlu diperbarui | Layar gagal, jam dan tab Mitra | [Lulus](testing/web-apps-customer-pesanan/P09.md) |
+| P10 | I10 | Dua tab Customer pada ID sama | Konfirmasi setelah gagal, klik ganda, ulang dari tab kedua dan refresh | Satu paid dan satu nomor struk, waktu tetap, Mitra dapat mulai | Aktivitas dan hasil kedua metode | [Lulus](testing/web-apps-customer-pesanan/P10.md) |
+| P11 | I11 | Pembayaran berhasil dan satu gagal | Buka struk, gagalkan cetak, ulang ke PDF lokal, kembali ke ID awal. Akses ID gagal | PDF bertanda demo, nominal dan waktu sama, nol aktivitas baru serta nol struk untuk ID gagal | PDF, pratinjau dan detail | [Lulus](testing/web-apps-customer-pesanan/P11.md) |
+| P12 | I12 | Konteks bersih, lalu penyimpanan diblokir | Ulang alur utama sampai delivered dan rating, cabang batal serta gagal. Jalankan regresi di bawah | Reset dapat diulang, peringatan saat penyimpanan gagal, tanpa gulir horizontal, seluruh perintah selesai dengan kode 0 | Galeri, keluaran dan rangkuman kasus | [Lulus](testing/web-apps-customer-pesanan/P12.md) |
 
 ### Regresi dan bukti
 
@@ -212,11 +212,9 @@ Gunakan Windows, Node 22.12+, Chrome atau Edge lokal dan Playwright Core. Periks
 - Setelah menyesuaikan selektor lama, jalankan `npm.cmd run build` dan `node tests/e2e/customer-dashboard.mjs 1`, ulangi dengan argumen 2 dan 3. Skrip dashboard membuka Vite sendiri. Jalankan `npm.cmd run test:mitra` dengan server lokal sesuai QA_URL. Perintah tersedia dalam manifes dan skrip. Cek juga [profil](../tests/e2e/customer-profile.mjs), [foto](../tests/e2e/customer-profile-photo.mjs), [alur pesanan](../tests/e2e/order-flow.mjs) dan [perjalanan lintas peran](../tests/e2e/journey.mjs).
 - Gunakan direktori bukti baru untuk DASHBOARD_EVIDENCE, PROFILE_EVIDENCE dan QA_DIR. Simpan bukti per ID di `docs/testing/web-apps-customer-pesanan/bukti/<tahap>/`. Catat waktu, penguji, revisi aktual, perubahan lokal, lingkungan dan hasil. Tampilkan screenshot langsung di Markdown, sertakan keluaran tersaring serta tautan PDF fiktif. Pertahankan kegagalan awal, hambatan dan uji ulang. Perbarui indeks, tautkan laporan dan hitung hanya status terakhir setiap ID.
 
-## Risiko dan keputusan terbuka
+## Batas demo
 
-- **Urutan pembayaran dan batas pembatalan** menentukan status mana yang boleh membuka setiap layar. Putuskan A1, A5 dan A6 sebelum mengubah alur lintas peran.
-- **Satuan dan tarif** memengaruhi formulir, hitungan Mitra, pendapatan, tagihan dan struk. Putuskan A2–A3 sebelum P03. Jaga pesanan lama tetap terbaca.
-- **Acuan visual** D03 dan D04 belum menunjukkan keadaan target sepenuhnya. Putuskan A4 dan tampilan dialog usulan sebelum P04–P05. Konfirmasi A7–A8 sebelum mengerjakan pembayaran.
-- localStorage tidak menjamin pembaruan atomik antartab. Periksa status terbaru saat menyimpan. Gunakan data fiktif. Pengujian demo tidak membuktikan keamanan transaksi atau integrasi produksi.
-
-**Menunggu keputusan pengguna** · Pilih revisi, tunda, izinkan P01 saja atau izinkan P01–P12 setelah meninjau A1–A8.
+- Gunakan sesi browser baru untuk mengulang dari data awal. Masuk sebagai Customer dan Mitra di dua tab pada alamat lokal yang sama. Buka tab Admin untuk memeriksa pembatalan.
+- Kamera pakaian, lokasi, pesan, pembayaran, bank dan waktu kedaluwarsa dapat disimulasikan secara lokal. Saat penyimpanan ditolak, data sementara hanya berlaku di tab yang sama sampai dimuat ulang.
+- localStorage tidak menjamin pembaruan atomik antartab. Aplikasi memeriksa status dan tagihan kembali saat menyimpan. Pengujian ini tidak membuktikan keamanan transaksi produksi.
+- Dialog cetak akhir dan perangkat fisik bergantung pada lingkungan pengguna. Laporan memuat keluaran PDF Edge dan pemeriksaan isi PDF.

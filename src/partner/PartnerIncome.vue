@@ -6,7 +6,7 @@ import { commissionPercent, incomeBreakdown } from './workflow'
 
 const props = defineProps({ order: { type: Object, required: true } })
 const payout = computed(() => incomeBreakdown(props.order.total))
-const kg = value => value.toLocaleString('id-ID') + ' kg'
+const kg = value => value.toLocaleString('id-ID') + (props.order.unit==='pcs'?' pcs':' kg')
 const serviceLabel = computed(() => {
   const { serviceId, actual, total } = props.order
   const rate = services.find(service => service.id === serviceId)?.rate
@@ -20,7 +20,7 @@ const serviceLabel = computed(() => {
   <section class="income-detail" aria-label="Rincian pendapatan">
     <h3><ReceiptText :size="19" aria-hidden="true" /> Rincian pendapatan</h3>
     <p v-if="order.actual != null">
-      Berat aktual {{ kg(order.actual) }}<template v-if="order.actual < 1"> · Minimum tagihan 1 kg</template>
+      {{order.unit==='pcs'?'Jumlah aktual':'Berat aktual'}} {{ kg(order.actual) }}<template v-if="order.actual < 1"> · Minimum tagihan 1 kg</template>
     </p>
     <dl>
       <div><dt>Setrika · {{ serviceLabel }}</dt><dd>{{ money(payout.service) }}</dd></div>

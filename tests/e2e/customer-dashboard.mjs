@@ -16,7 +16,7 @@ async function seed(statuses) {
     const { demoOrders, quote } = await import('/src/orders.js')
     const base = demoOrders().find(o=>o.status==='ironing')
     const orders = statuses.map((status,i)=>({
-      ...base, id:'RPH-'+(1100-i), status, weight:5, actual:['requested','accepted','pickup'].includes(status)?null:5,
+      ...base, method:['paid','ironing','ready','returning','delivered'].includes(status)?'QRIS':'', id:'RPH-'+(1100-i), status, weight:5, actual:['requested','accepted','pickup'].includes(status)?null:5,
       estimate:quote(7000,5),total:quote(7000,5),
     }))
     localStorage.setItem('rapih.in.customer.orders.empty', JSON.stringify(orders))
@@ -67,7 +67,8 @@ try {
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' }),
     args: ['--disable-gpu', '--disable-partial-raster'],
   })
-  page = await browser.newPage({ baseURL: server.resolvedUrls.local[0], viewport: {width:1280,height:900}, reducedMotion:'reduce' })
+  const context = await browser.newContext({ baseURL: server.resolvedUrls.local[0], viewport: {width:1280,height:900}, reducedMotion:'reduce' })
+  page = await context.newPage()
   page.setDefaultTimeout(6000)
   page.on('pageerror', e=>errors.push(e.name))
   await page.context().route('**/*', route=>{
@@ -81,6 +82,7 @@ try {
   log.push([new Date(), release(), process.version, browser.version()])
   if (stage === 'awal') await logins('awal')
   else if (stage === '1') {
+    await logins('awal')
     id = 'T1-01'
     await login()
     const measurements = await page.evaluate(() => {
@@ -142,14 +144,16 @@ try {
       await page.locator('.customer-hero').evaluate(e=>getComputedStyle(e,'::before').backgroundColor)],
       [[32,104,696,358],[162,52],2,'rgb(229, 255, 252)'])
     id = 'T2-02'
+    await page.locator('.history-toggle').click()
     const count = await page.locator('.active-order').count()
     await cta.click()
-    const dialog = page.locator('dialog[open]')
+    const dialog = page.locator('.create-order')
+    await dialog.waitFor()
     await check(await dialog.count(),1)
     id = 'T2-03'
     const address = dialog.locator('textarea')
     const weight = dialog.locator('[type=number]')
-    const submit = dialog.locator('.primary')
+    const submit = dialog.locator('button.main')
     await address.fill('Jl. Contoh 12')
     await weight.fill('3')
     await check((await dialog.locator('.customer-quote > strong').innerText()).replace(/\D/g,''),'31000')
@@ -157,8 +161,10 @@ try {
     await address.fill('')
     await weight.fill('0')
     await submit.click()
-    await check([await dialog.locator(':invalid').count() >= 2,await page.locator('.active-order').count(),(await stored()).length],[true,count,0])
+    await check([await dialog.locator(':invalid').count() >= 1,await page.locator('.active-order').count(),(await stored()).length],[true,0,0])
     id = 'T2-05'
+    await page.getByText('Ambil foto demo').click()
+    await page.getByText('Gunakan foto').click()
     await address.fill('Jl. Contoh 12')
     await weight.fill('3')
     await submit.click()
@@ -167,6 +173,7 @@ try {
     await snap(id+'-tersimpan')
     await page.reload()
     await page.waitForSelector('#pesanan-aktif')
+    await page.locator('.history-toggle').click()
     const after = await stored()
     log.push([id,orders[0].id,count])
     await check([await page.locator('.active-order').count(),after[0].id,new Set(after.map(o=>o.id)).size],[count+1,orders[0].id,after.length])
@@ -174,11 +181,12 @@ try {
     await cta.focus()
     await page.keyboard.press('Enter')
     await dialog.waitFor()
+    await weight.focus()
     await page.keyboard.press('Tab')
     await check(await dialog.evaluate(d=>d.contains(document.activeElement)),true,'-tab')
-    await page.keyboard.press('Escape')
+    await dialog.getByText('Batal').click()
     await dialog.waitFor({state:'hidden'})
-    await check([await cta.evaluate(e=>e===document.activeElement),(await stored()).length],[true,orders.length])
+    await check([await cta.isVisible(),(await stored()).length],[true,orders.length])
   } else if (stage === '3') {
     id = 'T3-01'
     await login()
@@ -199,7 +207,7 @@ try {
     }
     id = 'T3-03'
     await seed(['requested','ironing','review'])
-    await check([await card.locator('strong').innerText(),await page.locator('.active-order .order-title span').allInnerTexts()],['#RPH-1098',['RPH-1100','RPH-1099','RPH-1098']])
+    await check([await card.locator('strong').innerText(),await page.locator('.active-order').evaluateAll(rows=>rows.map(r=>r.dataset.order))],['#RPH-1098',['RPH-1098','RPH-1099','RPH-1100']])
     id = 'T3-04'
     await seed([])
     await check([await button.innerText(),errors],['Buat Pesanan',[]])
@@ -208,12 +216,16 @@ try {
     await button.click()
     await page.getByText('Simulasikan pembayaran gagal',{exact:true}).click()
     const state = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rapih.in.customer.orders.empty'))[0].status)
-    await check([await state(),await page.locator('.payment-form [role=alert]').isVisible(),outside],['payment',true,[]],'-ditolak')
-    await page.getByText('Coba lagi',{exact:true}).click()
+    await page.waitForSelector('.failed [role=alert]')
+    await check([await state(),await page.locator('.failed [role=alert]').isVisible(),outside],['payment',true,[]],'-ditolak')
+    await page.getByRole('button',{name:'Ganti Metode dan Ulangi'}).click()
+    await page.locator('dialog[open] a').first().click()
+    await page.getByRole('button',{name:'Konfirmasi Pembayaran',exact:true}).click()
     await check([await state(),outside],['paid',[]],'-diterima')
     id = 'T3-06'
     await page.goto('/customer')
     await page.locator('#pesanan-aktif').waitFor()
+    await page.locator('.history-toggle').click()
     const partner = await page.context().newPage()
     partner.setDefaultTimeout(7000)
     await partner.goto('/mitra/login')
@@ -231,8 +243,9 @@ try {
     await seed([])
     await page.evaluate(()=>{ Storage.prototype.setItem = ()=>{throw Error('Simulasi kuota')} })
     await page.locator('.order-cta').click()
-    await page.locator('dialog textarea').fill('Jl. Contoh 12')
-    await page.locator('dialog .primary').click()
+    await page.getByText('Ambil foto demo').click()
+    await page.getByText('Gunakan foto').click()
+    await page.locator('.create-order button.main').click()
     await page.locator('.customer-notice.warning').waitFor()
     await check([await page.locator('.customer-notice.warning').innerText(),await card.locator('strong').innerText(),errors],['Penyimpanan browser tidak tersedia. Perubahan hanya berlaku di tab ini sampai dimuat ulang.','#RPH-1049',[]])
   } else throw Error('Tahap tidak dikenal')

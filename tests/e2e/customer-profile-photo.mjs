@@ -11,7 +11,7 @@ const plan = read('docs/analisis-profil-alamat-customer-demo.md')
 const cases = plan.split('\n').filter(line => line.startsWith('| F'+n+' | UF'))
   .map(line => line.split('|').map(cell => cell.trim()))
 assert(cases.length)
-const root = 'docs/testing/foto-profil-customer'
+const root = process.env.PHOTO_EVIDENCE || 'docs/testing/foto-profil-customer'
 const stage = 'tahap-'+n
 const dir = root+'/bukti/'+stage
 const index = 'docs/testing/README.md'
@@ -79,6 +79,7 @@ ${gallery}
 
 ${state} · ${counts[0]} dari ${rows.length} kasus lulus pada percobaan terakhir.
 `)
+  if(process.env.PHOTO_EVIDENCE)return
   const rel='foto-profil-customer/'+stage+'.md'
   const lines=read(index).split('\n').filter(l=>!l.includes('('+rel+')'))
   lines.splice(lines.findIndex(l=>l.startsWith('| ---'))+1,0,'| [Foto profil · F'+n+']('+rel+') | '+state+' · '+counts[0]+'/'+cases.length+' | '+title+' |')
@@ -800,13 +801,14 @@ await test('4.2',async()=>{
   await preview()
   const a=await commit()
   await click('.account-create')
-  await wait('dialog[open] textarea')
-  await loc('dialog[open] input[type=file]').setInputFiles(await fixture('B'))
-  await wait('.customer-photo')
-  assert(await src('.customer-photo')!==a)
+  await wait('.create-order textarea')
+  await loc('.create-order input[type=file]').setInputFiles(await fixture('B'))
+  await wait('.photo-zone img')
+  assert(await src('.photo-zone img')!==a)
   await saved(a)
   await snap('pakaian')
-  await key('Escape')
+  await click('.create-order a')
+  await wait('#pesanan-aktif')
   await saved(a)
   eq(await p.evaluate(()=>[sessionStorage,localStorage].some(store=>Object.values(store).some(s=>s.includes('data:image')))),false)
   eq(await p.evaluate(()=>localStorage.getItem('rapih.in.customer.orders')),null)
@@ -868,11 +870,12 @@ await test('4.4',async()=>{
       await saved(a)
       await snap(tag+'alamat')
       await click('.account-create')
-      await wait('dialog[open] textarea')
-      eq(await loc('dialog[open] textarea').inputValue(),'')
-      eq(await loc('.customer-photo').count(),0)
+      await wait('.create-order textarea')
+      eq(await loc('.create-order textarea').inputValue(),'')
+      eq(await loc('.photo-zone img').count(),0)
       await snap(tag+'checkout')
-      await key('Escape')
+      await click('.create-order a')
+      await wait('#pesanan-aktif')
       eq(await loc('.active-order').count(),orders)
       await account()
       await saved(a)

@@ -29,7 +29,7 @@ const progress = computed(() => {
     <template v-if="order">
       <div class="summary-facts">
         <strong>#{{ order.id }}</strong>
-        <span>{{ order.actual == null ? 'Estimasi berat' : 'Berat' }}: {{ order.actual ?? order.weight }} kg</span>
+        <span>{{ order.unit==='pcs' ? 'Jumlah' : order.actual == null ? 'Estimasi berat' : 'Berat' }}: {{ order.actual ?? order.quantity ?? order.weight }} {{order.unit || "kg"}}</span>
       </div>
       <p><Clock3 :size="16" aria-hidden="true" />
         <template v-if="status === 'ironing'">Estimasi selesai hari ini 17:00 WIB</template>

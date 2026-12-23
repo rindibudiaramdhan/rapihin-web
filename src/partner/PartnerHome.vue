@@ -12,7 +12,7 @@ import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import PartnerDashboard from './PartnerDashboard.vue'
 import PartnerIncome from './PartnerIncome.vue'
-import { formatDate, isoDay, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
+import { formatDate, isoDay, validAmount, unitOf, amountOf, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
 import { roles } from '../roles'
 import { useOrders } from '../useOrders'
 import { earnings, onboarding, tasks, trainingTopics } from './workflow'
@@ -33,8 +33,8 @@ const initialStatus = ref('')
 const dialogMode = ref('')
 const actualWeight = ref(0)
 const trackedId = ref('')
-const validWeight = computed(() => Number.isFinite(actualWeight.value) && actualWeight.value >= 0.5 &&
-  actualWeight.value <= 30 && Number.isInteger(actualWeight.value * 10))
+const pieces = computed(()=>selected.value?.unit==='pcs')
+const validWeight = computed(()=>validAmount(pieces.value?'pcs':'kg',actualWeight.value))
 const handover = ref('')
 const experience = ref('')
 const checkedTopics = ref([])
@@ -92,7 +92,7 @@ async function followOrder(id) {
 
 function respond(order, accept) {
   if (!available.value) return
-  const changed = transition(order.id, 'requested', accept ? { status: 'accepted' } : { declined: true }, 'Mitra')
+  const changed = transition(order.id, 'requested', accept ? { status: 'accepted', partnerName:'Mitra Demo', plate:'DEMO-01' } : { declined: true }, 'Mitra')
   if (changed && accept) followOrder(order.id)
   message.value = changed
     ? order.id + (accept ? ' diterima. Alamat dan jadwal tersedia di tugas berjalan.' : ' ditolak.')
@@ -109,7 +109,7 @@ async function openOrder(order, mode = 'detail') {
   selectedId.value = order.id
   initialStatus.value = order.status
   dialogMode.value = mode
-  actualWeight.value = order.actual ?? order.weight
+  actualWeight.value = order.actual ?? amountOf(order)
   handover.value = ''
   await nextTick()
   dialog.value.showModal()
@@ -216,7 +216,7 @@ async function logout() {
 
     <dialog ref="dialog" class="partner-dialog" aria-labelledby="partner-dialog-title">
       <header class="partner-dialog-header">
-        <h2 id="partner-dialog-title">{{ { weight: 'Catat berat aktual', handover: 'Catat serah terima', detail: 'Detail tugas' }[dialogMode] }}</h2>
+        <h2 id="partner-dialog-title">{{ { weight: pieces ? 'Catat jumlah aktual' : 'Catat berat aktual', handover: 'Catat serah terima', detail: 'Detail tugas' }[dialogMode] }}</h2>
         <button class="partner-close" type="button" aria-label="Tutup dialog" @click="dialog.close()"><X :size="20" aria-hidden="true" /></button>
       </header>
       <div v-if="selected" class="partner-dialog-body">
@@ -225,13 +225,13 @@ async function logout() {
           Status pesanan telah berubah. Tutup dan periksa detail terbaru.
         </p>
         <form v-else-if="dialogMode === 'weight'" class="partner-form" @submit.prevent="saveWeight">
-          <p v-if="selected.status === 'disputed'" class="partner-notice warning">Pelanggan meminta timbang ulang. Hasil sebelumnya {{ selected.actual }} kg, {{ money(selected.total) }}.</p>
-          <label>Berat aktual (kg)<input v-model.number="actualWeight" type="number" inputmode="decimal" min="0.5" max="30" step="0.1" required
+          <p v-if="selected.status === 'disputed'" class="partner-notice warning">Pelanggan meminta timbang ulang. Hasil sebelumnya {{ selected.actual }} {{unitOf(selected)}}, {{ money(selected.total) }}.</p>
+          <label>{{pieces?'Jumlah aktual (pcs)':'Berat aktual (kg)'}}<input v-model.number="actualWeight" type="number" inputmode="decimal" :min="pieces?1:0.5" :max="pieces?undefined:30" :step="pieces?1:0.1" required
             aria-describedby="weight-rule" :aria-invalid="!validWeight" /></label>
-          <p id="weight-rule" class="partner-form-note" :class="{ invalid: !validWeight }">Masukkan 0,5–30 kg dengan maksimal satu angka desimal.</p>
+          <p id="weight-rule" class="partner-form-note" :class="{ invalid: !validWeight }">{{pieces?'Masukkan jumlah potong bulat positif.':'Masukkan 0,5–30 kg dengan maksimal satu angka desimal.'}}</p>
           <OrderPrice :order="selected" :weight="validWeight ? actualWeight : undefined" :total="validWeight ? weightQuote : undefined" />
           <p class="partner-form-note">Pelanggan perlu menyetujui harga dan membayar sebelum Anda mulai menyetrika.</p>
-          <button class="button primary" :disabled="!validWeight">Simpan berat</button>
+          <button class="button primary" :disabled="!validWeight">{{pieces?'Simpan jumlah':'Simpan berat'}}</button>
         </form>
         <form v-else-if="dialogMode === 'handover'" class="partner-form" @submit.prevent="saveHandover">
           <label>Catatan penerima<textarea v-model.trim="handover" rows="2" maxlength="180" required placeholder="Contoh: Diterima langsung oleh customer"></textarea></label>
@@ -243,6 +243,7 @@ async function logout() {
           <div v-if="selected.status === 'requested'"><dt>Area jemput</dt><dd>{{ selected.area || serviceArea }}</dd></div>
           <div v-else><dt><MapPin :size="16" aria-hidden="true" /> Alamat</dt><dd>{{ selected.address }}</dd></div>
           <div><dt><Clock3 :size="16" aria-hidden="true" /> Jadwal jemput</dt><dd>{{ formatDate(selected.day) }} · {{ selected.slot }} WIB</dd></div>
+          <div v-if="selected.note && selected.status!=='requested'"><dt>Catatan</dt><dd>{{selected.note}}</dd></div>
           <div><dt>Parfum</dt><dd>{{ selected.perfume }}</dd></div>
           <div v-if="selected.status === 'requested'"><dt>Estimasi bersih Mitra</dt><dd>{{ money(earnings(selected.estimate)) }}</dd></div>
           <div v-if="selected.status === 'delivered'"><dt>Tanggal serah terima</dt><dd>{{ formatDate(deliveryDay(selected)) }}</dd></div>
@@ -255,7 +256,7 @@ async function logout() {
           <strong>{{ tasks[selected.status].label }}</strong>
           <p class="partner-muted">{{ tasks[selected.status].detail }}</p>
           <div class="partner-actions">
-            <button v-if="tasks[selected.status].action" class="button primary" @click="dialog.close(); runTask(selected)">{{ tasks[selected.status].action }}</button>
+            <button v-if="tasks[selected.status].action" class="button primary" @click="dialog.close(); runTask(selected)">{{ pieces && tasks[selected.status].form==='weight' ? 'Catat jumlah aktual' : tasks[selected.status].action }}</button>
             <a v-else class="button secondary" href="/customer/login" target="_blank" rel="noopener">Buka demo pelanggan di tab baru</a>
           </div>
         </template>

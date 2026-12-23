@@ -1,5 +1,7 @@
 export const services = [
-  { id: 'daily', name: 'Pakaian sehari-hari', rate: 7000 },
+  { id: 'daily', name: 'Setrika Reguler', rate: 7000, info: 'Pakaian harian dilipat rapi & wangi tahan lama' },
+  { id: 'hanger', name: 'Setrika + Hanger', rate: 8000, info: 'Kemeja, jas, dan gaun digantung rapi dengan plastik pelindung.' },
+  { id: 'sensitive', name: 'Perawatan Bahan Sensitif', rate: 15000, unit: 'pcs', info: 'Khusus untuk sutra, batik tulis, wol, dan pakaian berpayet.' },
   { id: 'linen', name: 'Kain rumah tangga', rate: 10000 },
 ]
 
@@ -8,7 +10,25 @@ export const slots = ['09.00–12.00', '12.00–15.00', '15.00–18.00']
 export const deliveryFee = 10000
 export const serviceArea = 'Cilandak, Jakarta Selatan'
 
+export const unitOf = order => order.unit === 'pcs' ? 'pcs' : 'kg'
+export const amountOf = order => unitOf(order) === 'pcs' ? order.quantity : order.weight
+export const validAmount = (unit, value) => Number.isFinite(value) && (unit === 'pcs'
+  ? Number.isSafeInteger(value) && value > 0
+  : value >= .5 && value <= 30 && Number.isInteger(value * 10))
+export const canCancel = order => !!order && ['requested', 'accepted'].includes(order.status) && !order.declined && !order.method
+export const isPaid = order => ['paid', 'ironing', 'ready', 'returning', 'delivered'].includes(order?.status)
+export const isActive = order => !['delivered', 'cancelled'].includes(order.status)
+export function nextOrderId(orders) {
+  const numbers = orders.filter(o => /^RPH-\d+$/.test(o.id)).map(o => Number(o.id.slice(4)))
+  return 'RPH-' + (Math.max(1048, ...numbers) + 1)
+}
+export const orderPath = (id, page) => '/customer/pesanan/' + encodeURIComponent(id) + (page ? '/' + page : '')
+export const formatWib = value => new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
+}).format(new Date(value)) + ' WIB'
+
 export const orderStates = {
+  cancelled: { label: 'Dibatalkan', action: 'Lihat detail', progress: 0, message: 'Pesanan ini telah dibatalkan.' },
   requested: { label: 'Jemput dijadwalkan', action: 'Lihat detail', progress: 0, message: 'Pantau jadwal penjemputan pakaianmu.' },
   accepted: { label: 'Tugas diterima mitra', action: 'Lihat detail', progress: 0, message: 'Mitra sudah menerima tugas penjemputan.' },
   pickup: { label: 'Mitra menuju lokasi', action: 'Lihat detail', progress: 0, message: 'Siapkan pakaian untuk diserahkan ke mitra.' },
@@ -29,7 +49,7 @@ const dateLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'lon
 const dateInput = new Intl.DateTimeFormat('sv-SE', { timeZone })
 
 export const money = (amount) => currency.format(amount)
-export const formatDate = (date) => dateLabel.format(new Date(date + 'T12:00:00+07:00'))
+export const formatDate = (date) => Number.isFinite(Date.parse(date + 'T12:00:00+07:00')) ? dateLabel.format(new Date(date + 'T12:00:00+07:00')) : '—'
 export const isoDay = (offset = 0) => dateInput.format(Date.now() + offset * 86_400_000)
 export const quote = (rate, weight) => Math.round(rate * Math.max(1, Number(weight) || 0)) + deliveryFee
 
