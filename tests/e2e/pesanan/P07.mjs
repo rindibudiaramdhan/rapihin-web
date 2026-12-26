@@ -27,7 +27,7 @@ export default function(e){
  a.equal((await orders()).length,0);await snap();return 'Empat akses ditolak, nol penulisan.'
  }
  await c('.customer-summary button');await b('Setujui harga');await c('.customer-summary button');await has('#RPH-1048');await snap('kartu')
- await c('.back-orders');await b('Bayar sekarang',row(1048));await has('#RPH-1048');await c('footer a');await v('#pesanan-aktif');await goto(qr);await c('.customer-nav a:last-child');await v('dialog[open]');return 'Tamu → login, kartu dan daftar → RPH-1048, footer beranda dan bantuan aktif.'
+ await c('.back-orders');await b('Bayar sekarang',row(1048));await has('#RPH-1048');await c('footer a');await v('#pesanan-aktif');await goto(qr);await c('.customer-nav a:last-child');await v('.help-page');return 'Tamu → login, kartu dan daftar → RPH-1048, footer beranda dan bantuan aktif.'
  })
  test('U03 U04 U07 U08 U09 U10 U11 U12',async id=>{
  await ready(id==='U08'?'?gagal=qris':'',id==='U04'?{total:45000,actual:5,address:''}:id==='U11'?{address:'Z'.repeat(300)}:{})

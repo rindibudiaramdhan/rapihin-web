@@ -4,7 +4,7 @@ import {Truck,Headphones,MessageCircle,Receipt,Check,MapPin,Shirt} from '@lucide
 import {formatWib,money,unitOf,amountOf,serviceName,deliveryFee,orderStates} from '../orders'
 import {useOrderPage} from './useOrderPage'
 import OrderLayout from './OrderLayout.vue'
-const {order:o,list,warning}=useOrderPage()
+const {order:o,list,warning,link}=useOrderPage()
 const steps=['Pesanan Dibuat','Mitra Dalam Perjalanan','Pesanan Ditimbang','Sedang Disetrika','Pesanan Selesai']
 const times=computed(()=>['Pesanan dibuat',orderStates.pickup.label].map(label=>{
  const at=o.value?.activity?.find(item=>item.label===label)?.at
@@ -38,7 +38,7 @@ watch(o,()=>dialog.value?.close())
  </section>
  <section class="panel stack"><h2><MapPin/>Alamat Penjemputan</h2><strong>{{o.customer}} {{o.phone}}</strong><p>{{o.address}}</p><p>{{o.day}} · {{o.slot}} WIB</p></section>
  <section class="panel stack"><h2>Informasi Mitra</h2><strong>{{o.partnerName||'Kontak Mitra belum tersedia'}}</strong><p>{{o.plate}}</p>
- <button class="op-btn main" :disabled="!o.partnerName" @click="contact('Mitra')"><MessageCircle/>Hubungi Mitra</button></section>
+ <button class="op-btn main" :disabled="!o.partnerName" @click="$router.push(link('chat'))"><MessageCircle/>Hubungi Mitra</button></section>
  </div>
  </template>
  <h1 v-else role="status">{{o?'Status pesanan '+o.id+' berubah. '+orderStates[o.status]?.label:'Pesanan tidak ditemukan'}}</h1>

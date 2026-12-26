@@ -98,13 +98,14 @@ try {
     const nav = page.locator('.customer-nav')
     for (const label of ['Pesanan Saya','Beranda','Bantuan']) {
       await nav.getByText(label,{ exact:true }).click()
+      if (label === 'Bantuan') await page.locator('.help-page').waitFor()
       const active = await nav.locator('[aria-current]').allTextContents()
       log.push([id,active])
       await snap(id + '-' + label.split(' ')[0])
       assert.deepEqual(active,[label])
       if (label === 'Pesanan Saya') assert.ok(await page.locator('#pesanan-aktif').evaluate(e=>Math.abs(e.getBoundingClientRect().top)<30))
       if (label === 'Beranda') assert.equal(await page.evaluate(()=>scrollY),0)
-      if (label === 'Bantuan') await page.getByRole('dialog',{name:'Bantuan pesanan'}).waitFor()
+      if (label === 'Bantuan') { await page.goBack(); await page.locator('#pesanan-aktif').waitFor() }
     }
     await page.keyboard.press('Escape')
     await page.locator('dialog').waitFor({state:'hidden'})

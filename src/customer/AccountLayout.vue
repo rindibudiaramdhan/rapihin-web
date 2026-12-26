@@ -14,7 +14,7 @@ const home = { path: '/customer', query: { demo: route.query.demo } }
 const links = [
   { label: 'Beranda', to: home },
   { label: 'Pesanan Saya', to: { ...home, hash: '#pesanan-aktif' } },
-  { label: 'Bantuan', to: { path: home.path, query: { ...home.query, aksi: 'help' } } },
+  { label: 'Bantuan', to: { path: '/customer/bantuan', query: home.query } },
 ]
 onMounted(() => title.value.focus({ preventScroll: true }))
 function logout() {

@@ -15,6 +15,8 @@ Di PowerShell, gunakan `npm.cmd` dan `npx.cmd` jika eksekusi skrip PowerShell di
 
 ## 2. Buat konfigurasi Wrangler
 
+Contoh ini hanya melayani frontend. Saat menambahkan API, ikuti [rencana integrasi Neon](rencana-neon.md) dan pertahankan konfigurasi binding serta entry point Worker yang aktif.
+
 Buat file `wrangler.jsonc` di folder yang sama dengan `package.json`.
 
 ```json

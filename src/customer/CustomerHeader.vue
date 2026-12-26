@@ -5,8 +5,8 @@ import CustomerAvatar from './CustomerAvatar.vue'
 import { customer } from './useCustomerProfile'
 import BrandMark from '../BrandMark.vue'
 
-defineProps({ name: String, helpOpen: Boolean, account: Boolean })
-defineEmits(['help', 'logout', 'orders'])
+defineProps({ name: String, account: Boolean })
+defineEmits(['logout', 'orders'])
 const ordersSelected = ref(window.location.hash === '#pesanan-aktif')
 const expanded = ref(false)
 const trigger = ref(null)
@@ -24,12 +24,11 @@ function closeProfile() {
       <template v-else>
         <BrandMark />
         <nav class="customer-nav" aria-label="Navigasi beranda">
-          <button type="button" :aria-current="!helpOpen && !ordersSelected ? 'page' : null"
+          <button type="button" :aria-current="!ordersSelected ? 'page' : null"
             @click="ordersSelected = false; $el.scrollIntoView()">Beranda</button>
-          <a href="#pesanan-aktif" :aria-current="!helpOpen && ordersSelected ? 'location' : null"
+          <a href="#pesanan-aktif" :aria-current="ordersSelected ? 'location' : null"
             @click="ordersSelected = true; $emit('orders')">Pesanan Saya</a>
-          <button type="button" aria-haspopup="dialog" :aria-current="helpOpen ? 'true' : null"
-            @click="$emit('help')">Bantuan</button>
+          <RouterLink :to="{path:'/customer/bantuan',query:{demo:$route.query.demo}}">Bantuan</RouterLink>
         </nav>
       </template>
       <div class="customer-profile" @keydown.esc="closeProfile"

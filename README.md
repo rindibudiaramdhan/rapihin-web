@@ -28,5 +28,6 @@ Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing
 | [Dashboard HR](docs/dashboard-hr.md) | Ide dashboard, verifikasi, revisi, dan pemantauan training. |
 | [Dashboard Admin](docs/dashboard-admin.md) | Ide dashboard, pemantauan pesanan, pembayaran, dan tindak lanjut. |
 | [Deploy ke Cloudflare](docs/deploy-cloudflare.md) | Build, konfigurasi SPA, deploy, dan pengujian URL langsung. |
+| [Rencana Neon PostgreSQL](docs/rencana-neon.md) | Integrasi Workers, skema, pengujian latensi di Jawa, pemulihan dan migrasi. |
 
 Untuk demo lintas role, buka masing-masing URL login di tab tersendiri pada browser dan alamat aplikasi yang sama. Login dan pembayaran disimulasikan. Data pesanan dan verifikasi tersimpan di browser.

@@ -33,7 +33,7 @@ export default function(e){
  await snap();await c('.account-trail a');await v('#pesanan-aktif')
  await goto('/customer'+empty);await b('Buat Pesanan');await v('#amount');a.ok(e.page.url().includes('demo=kosong'))
  await c('.customer-profile-trigger');await c('.profile-link');await v('.account-create');await c('.account-create');await v('#amount')
- await c('footer a');await v('#pesanan-aktif');await goto(path+empty);await c('.customer-nav a:last-child');await v('dialog[open]');a.equal((await orders(true)).length,0)
+ await c('footer a');await v('#pesanan-aktif');await goto(path+empty);await c('.customer-nav a:last-child');await v('.help-page');a.equal((await orders(true)).length,0)
  return 'Tamu ke login, akses beranda, profil, mode kosong dan bantuan aktif. Header 64 px, lebar 1216, margin 32 dan sela 24. Nol pesanan.'
  })
  test('U04',async()=>{

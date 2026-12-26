@@ -36,7 +36,7 @@ onMounted(async () => {
     allHistory.value = true
     await router.replace({path:'/customer', query})
   }
-  if (aksi === 'help' || aksi === 'create') {
+  if (aksi === 'create') {
     await router.replace({ path: '/customer', query })
     await openDialog(aksi)
   }
@@ -73,7 +73,7 @@ const message = ref('')
 
 
 const dialogTitle = computed(() => {
-  if (mode.value === 'help') return 'Bantuan pesanan'
+
   if (mode.value === 'rating') return 'Beri rating'
   if (!selectedOrder.value) return ''
   if (selectedOrder.value.status === 'review') return 'Tinjau harga final'
@@ -145,7 +145,7 @@ async function logout() {
 
 <template>
   <div class="customer-home">
-    <CustomerHeader @orders="allHistory = true" :name="customer.name" :help-open="mode === 'help'" @help="openDialog('help')" @logout="logout" />
+    <CustomerHeader @orders="allHistory = true" :name="customer.name" @logout="logout" />
 
     <main class="customer-content">
       <div class="customer-overview">
@@ -202,7 +202,7 @@ async function logout() {
       <nav aria-label="Navigasi bawah">
         <a href="#" @click.prevent="$el.scrollIntoView()">Beranda</a>
         <a href="#pesanan-aktif" @click="allHistory=true">Pesanan Saya</a>
-        <button @click="openDialog('help')">Bantuan</button>
+        <RouterLink :to="{path:'/customer/bantuan',query:{demo:route.query.demo}}">Bantuan</RouterLink>
         <RouterLink :to="{path:'/customer/syarat-kebijakan',query:{demo:route.query.demo,doc:'terms'}}">Syarat &amp; Ketentuan</RouterLink>
       </nav></div></footer>
 
@@ -258,11 +258,7 @@ async function logout() {
         <OrderActivity :events="selectedOrder.activity" />
       </div>
 
-      <div v-if="mode === 'help'" class="customer-dialog-body customer-help">
-        <details><summary>Penjemputan</summary><p>Buka detail pesanan aktif untuk melihat alamat dan jadwal jemput. Siapkan pakaian sesuai jenis layanan saat mitra tiba.</p></details>
-        <details><summary>Harga dan pembayaran</summary><p>Harga final mengikuti hasil timbang. Pilih <strong>Minta tinjau ulang</strong> saat memeriksa harga jika berat atau totalnya berbeda dari yang kamu harapkan.</p></details>
-        <details><summary>Kondisi pakaian</summary><p>Buka detail di riwayat, lalu catat nomor pesanan dan kondisi pakaian. Pelaporan ke tim bantuan belum tersedia di demo.</p></details>
-      </div>
+
     </dialog>
     <CancelOrderDialog v-if="mode==='order'" ref="cancellation" :order="selectedOrder" @continue="router.push({path:orderPath($event,'batal'),query:{demo:route.query.demo,gagal:route.query.gagal}})"/>
   </div>

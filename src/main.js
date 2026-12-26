@@ -21,7 +21,9 @@ const router = createRouter({
     if (to.meta.orderPage || from.meta.orderPage || to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },
   routes: [
+    { path:'/customer/bantuan', component:()=>import('./customer/CustomerHelp.vue'), meta:{role:'customer',orderPage:'Pusat Bantuan'} },
     { path:'/customer/pesanan/:id', component:()=>import('./customer/CustomerTracking.vue'), meta:{role:'customer',orderPage:'Detail Pesanan'} },
+    { path:'/customer/pesanan/:id/chat', component:()=>import('./customer/CustomerChat.vue'), meta:{role:'customer',orderPage:'Chat dengan Mitra'} },
     { path:'/customer/pesanan/:id/batal', component:()=>import('./customer/CustomerCancelOrder.vue'), meta:{role:'customer',orderPage:'Batalkan Pesanan'} },
     { path:'/customer/pesanan/:id/pembayaran/qris', component:()=>import('./customer/CustomerPayment.vue'), meta:{role:'customer',orderPage:'Konfirmasi Pembayaran'} },
     { path:'/customer/pesanan/:id/pembayaran/transfer-bank', component:()=>import('./customer/CustomerPayment.vue'), meta:{role:'customer',orderPage:'Transfer Bank'} },
@@ -74,7 +76,10 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(({ meta, query }) => {
+router.beforeEach(({ path, meta, query }) => {
+  if (path === '/customer' && query.aksi === 'help') {
+    return { path: '/customer/bantuan', query: { demo: query.demo }, replace: true }
+  }
   if (meta.login && meta.role === 'customer' && query.step === 'register') return '/customer/register'
   if (meta.guide || meta.policy) return
   const current = activeRole.value

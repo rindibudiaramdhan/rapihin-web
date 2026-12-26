@@ -77,9 +77,9 @@ Kriteria matching pada diagram: **aktif**, **tersedia/idle**, dan **rating bagus
 
 ```mermaid
 flowchart TB
-  U[Customer / Mitra / HR / Admin] --> FE[Cloudflare Pages: Vue 3 + Vite + Tailwind]
+  U[Customer / Mitra / HR / Admin] --> FE[Workers Static Assets: Vue 3 + Vite + Tailwind]
   FE --> API[Cloudflare Workers: Hono + TypeScript]
-  API --> DB[(Cloudflare D1: SQLite)]
+  API --> HD[Hyperdrive] --> DB[(Neon PostgreSQL Singapore)]
   API --> OBJ[Cloudflare R2: foto dan dokumen]
   API --> BOT[Cloudflare Turnstile]
   API --> PG[Payment Gateway - integrasi eksternal]
@@ -89,13 +89,13 @@ flowchart TB
 | Lapisan | Pilihan | Alasan |
 |---|---|---|
 | Frontend | Vue 3, Vite, Tailwind CSS | Responsive, mobile-first |
-| Hosting frontend | Cloudflare Pages | Static hosting dan deployment mudah |
+| Hosting frontend | Workers Static Assets | Sesuai panduan deploy SPA |
 | API | Cloudflare Workers + Hono (TypeScript) | Tanpa VPS, sesuai runtime edge |
-| Database | Cloudflare D1 (SQLite) | SQL terkelola, free tier |
+| Database | Neon PostgreSQL melalui Hyperdrive | [Rencana penerapan dan validasi](docs/rencana-neon.md) |
 | ORM/migrasi | Drizzle ORM | Skema dan migrasi terstruktur |
 | Object storage | Cloudflare R2 | Foto pakaian dan berkas onboarding |
 | Proteksi bot | Cloudflare Turnstile | Proteksi registrasi/login |
-| Auth | Session cookie `HttpOnly`, `Secure`, `SameSite`; session di D1 | Kendali sesi server-side |
+| Auth | Cookie `HttpOnly`, `Secure`, `SameSite` dengan sesi di PostgreSQL | Kendali sesi server-side |
 | CI/CD | GitHub Actions / integrasi Git | Deploy otomatis |
 
 **Tidak digunakan pada MVP:** VPS, Kubernetes, Kafka, Redis, microservices, aplikasi mobile native. Laravel tidak dipilih untuk target Workers karena runtime utamanya bukan PHP.
@@ -139,7 +139,7 @@ Status `DELIVERED` dan proses pengantaran balik **belum ada dalam diagram asli**
 
 | Area | Strategi |
 |---|---|
-| Frontend | Static assets di Pages; cache seperlunya |
+| Frontend | Workers Static Assets dengan cache seperlunya |
 | API | Endpoint ringkas, pagination, hindari polling berlebihan |
 | Tracking | Polling 15–30 detik hanya ketika halaman tracking aktif; optimasi berdasarkan trafik |
 | Foto | Kompres dan batasi ukuran sebelum upload; lifecycle/retensi |
@@ -157,11 +157,10 @@ Batas yang **sebelumnya dicatat dalam diskusi** (bukan hasil pemeriksaan harga l
 | Layanan | Angka referensi yang perlu dicek ulang |
 |---|---|
 | Workers Free | 100.000 request/hari |
-| D1 | 5 juta rows read/hari, 100.000 rows written/hari, 500 MB per database |
+| Neon dan Hyperdrive | Periksa jam compute, penyimpanan, transfer dan jumlah kueri |
 | R2 | 10 GB-month, 1 juta operasi Class A, 10 juta Class B per bulan |
-| Pages | 500 builds/bulan |
 
-Dokumentasi resmi: [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/), [R2](https://developers.cloudflare.com/r2/pricing/), [Pages](https://developers.cloudflare.com/pages/platform/limits/).
+Periksa harga [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [Neon](https://neon.com/pricing), [Hyperdrive](https://developers.cloudflare.com/hyperdrive/platform/pricing/) dan [R2](https://developers.cloudflare.com/r2/pricing/).
 
 **Biaya awal infrastruktur bisa Rp0 selama dalam batas gratis**, tetapi domain khusus, biaya payment gateway, notifikasi, transfer bank, serta operasional bisnis tidak otomatis gratis. Free tier juga tidak menjamin tidak ada pembatasan request atau gangguan saat kuota habis.
 
@@ -177,15 +176,14 @@ Dokumentasi resmi: [Workers](https://developers.cloudflare.com/workers/platform/
 - Minimalkan data pribadi yang dikumpulkan, tetapkan retensi dan mekanisme penghapusan sesuai kebutuhan hukum dan bisnis.
 - Verifikasi webhook pembayaran menggunakan signature penyedia dan idempotency key; jangan percaya status pembayaran dari frontend.
 - Untuk wallet/withdrawal: audit trail, kontrol akses admin, rekonsiliasi, perlindungan double-spend, dan proses pemulihan kegagalan.
-- Siapkan backup D1 dan uji restore; tetapkan monitoring error, audit status, dan alert kuota.
-- Evaluasi kembali D1 untuk transaksi keuangan berkonkurensi tinggi; PostgreSQL terkelola dapat menjadi opsi migrasi jika kebutuhan berkembang.
+- Uji pemulihan PostgreSQL, pantau kesalahan dan kuota, lalu validasi transaksi bersamaan sesuai rencana Neon.
 
 ## 9. Tahapan implementasi
 
 | Fase | Lingkup | Kriteria selesai ringkas |
 |---|---|---|
 | 0. Discovery | Finalisasi aturan bisnis, wireframe, acceptance criteria, model harga | Keputusan penting terdokumentasi |
-| 1. Fondasi | Repo, Pages/Workers/D1/R2, auth, role, responsive layout | Login dan otorisasi berjalan |
+| 1. Fondasi | Repo, Workers Static Assets, Workers API, Hyperdrive, Neon, R2, auth, role, responsive layout | Login dan otorisasi berjalan |
 | 2. Onboarding | Profil, area, HR verification, training | Mitra dapat mencapai status ACTIVE |
 | 3. Customer ordering | Katalog, estimasi, parfum, foto, checkout | Customer dapat membuat order |
 | 4. Matching dan eksekusi | Assignment, accept/reject, perjalanan, timbang, setrika, selesai | Satu order diproses end-to-end oleh satu mitra |

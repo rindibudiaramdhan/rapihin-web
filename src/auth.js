@@ -1,3 +1,4 @@
+import { clearChats } from './customer/useDemoChat'
 import { clearAttempts } from './customer/paymentAttempt'
 import { ref } from 'vue'
 import { roles } from './roles'
@@ -76,6 +77,7 @@ export function startDemoSession(role, applicantId = null) {
 }
 
 export function signOut() {
+  clearChats()
   clearAttempts()
   activeRole.value = null
   activeApplicant.value = null

@@ -804,23 +804,26 @@ await test(7,async()=>{
               await wait('.account-main')
               continue
             }
-            await wait('#pesanan-aktif')
             if(label==='Bantuan'){
-              await wait('dialog[open]')
-              eq(await loc('dialog[open]').count(),1)
-              await p.getByRole('dialog',{name:'Bantuan pesanan'}).waitFor()
+              await wait('.help-page')
+              eq(await loc('dialog[open]').count(),0)
               assert(!p.url().includes('aksi='))
               if(url===profile&&part==='header')await snap(label.split(' ')[0]+count)
-              await key('Escape')
               await p.reload()
-              await wait('#pesanan-aktif')
+              await wait('.help-page')
+              await click('.account-trail a')
               eq(await loc('dialog[open]').count(),0)
             }
+            await wait('#pesanan-aktif')
             if(label==='Pesanan Saya')await p.waitForFunction(()=>{const y=document.querySelector('#pesanan-aktif').getBoundingClientRect().top;return y>=-1&&y<innerHeight})
             if(await loc('.history-toggle[aria-expanded=true]').count())await click('.history-toggle')
             eq(await loc('.active-order').count(),count)
           }
           eq(new URL(p.url()).searchParams.get('demo'),demo?'kosong':null)
+          if(label==='Bantuan'){
+            await p.goBack()
+            await wait('.help-page')
+          }
           r.nav.push([url,part,label,new URL(p.url()).pathname,count])
           await p.goBack()
           await wait('.account-main')
@@ -830,7 +833,7 @@ await test(7,async()=>{
     }
   }
   eq(r.nav.length,48)
-  return '48 jalur dari 3 layar dan 2 mode. Dialog sekali, catatan pesanan kosong, filter syarat aktif dan jumlah pesanan tetap'
+  return '48 jalur dari 3 layar dan 2 mode. Halaman bantuan dan kembali, catatan pesanan kosong, filter syarat aktif dan jumlah pesanan tetap'
 })
 await test(7,async()=>{
   for(const role of [null,'mitra','admin','hr','customer']){
