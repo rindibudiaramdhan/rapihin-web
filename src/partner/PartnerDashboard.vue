@@ -155,7 +155,7 @@ function show(title) {
               <h3>{{ order.customer || 'Pelanggan' }}</h3>
               <div v-if="group.key === 'history'" class="row foot">
                 <p>{{ formatDate(delivered(order)) }} {{ order.deliveredAt ? new Date(order.deliveredAt).toLocaleTimeString('id-ID', { timeZone, hour: '2-digit', minute: '2-digit' }) + ' WIB' : '' }}</p>
-                <button class="action blue" @click="$emit('detail', order)">Detail Pesanan</button>
+                <button class="action" @click="$emit('detail', order)">Detail Pesanan</button>
               </div>
               <div v-else class="row foot">
                 <div>
@@ -164,7 +164,7 @@ function show(title) {
                 </div>
                 <div class="actions">
                   <button class="detail" @click="$emit('detail', order)">Detail</button>
-                  <button v-if="tasks[order.status].action" class="action" :class="{ blue: order.status === 'paid' }"
+                  <button v-if="tasks[order.status].action" class="action"
                     @click="$emit('task', order)">{{ order.unit==='pcs' && tasks[order.status].form==='weight' ? 'Catat jumlah aktual' : tasks[order.status].action }}</button>
                   <button v-if="!tasks[order.status].action || tasks[order.status].form === 'weight'" class="action" disabled>Mulai setrika</button>
                 </div>
@@ -230,14 +230,15 @@ function show(title) {
 header { background: white; border-bottom: 1px solid #edf0f6; }
 .top, main { width: min(1216px, 100% - 64px); margin: auto; }
 .top, .row, .line, .actions, button, .hello p, .income p { display: flex; align-items: center; gap: 12px; }
-.top { min-height: 73px; }
+.top { min-height: 63px; }
 .wordmark { color: var(--teal); font-size: 1.25rem; font-weight: 750; letter-spacing: -.04em; margin-right: auto; }
 .wordmark span { color: #e9a72b; }
 button { border: none; background: none; min-height: 44px; justify-content: center; padding: 0; color: var(--teal); font-weight: 650; border-radius: 9px; }
 button:hover:not(:disabled) { text-decoration: underline; }
 .bell, .avatar { width: 44px; flex: none; color: var(--ink); position: relative; }
 .bell i { position: absolute; top: 7px; right: 9px; background: #bf1616; width: 7px; height: 7px; border-radius: 50%; }
-.avatar { border-radius: 50%; border: 2px solid #bbdcee; background: #d9f7f3; font-size: 1.125rem; }
+.avatar { border-radius: 50%; border: 2px solid white; box-shadow: inset 0 0 0 1px #bfc7d2; background: #f2f3ff; font-size: 1.125rem; }
+.board button:focus-visible { outline: 3px solid #006294; outline-offset: 2px; }
 main { padding: 24px 0 72px; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 section { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 24px; box-shadow: 0 3px 12px #152d5409; min-width: 0; }
 h1, h2, h3 { color: var(--ink); font-weight: 700; letter-spacing: -.03em; line-height: 1.4; }
@@ -246,7 +247,7 @@ h2 { font-size: 1.25rem; }
 h3 { font-size: 1.125rem; font-weight: 650; }
 p { color: #424c5e; }
 .row { justify-content: space-between; flex-wrap: wrap; }
-.hello { min-height: 110px; }
+.hello { min-height: 110px; padding-block: 22px; }
 .hello p { gap: 8px; margin-top: 6px; font-size: .94rem; }
 [role=switch] { font-size: 1rem; color: #11623d; }
 [role=switch] i { width: 70px; flex: none; height: 32px; border-radius: 24px; background: #737f90; padding: 4px; box-shadow: inset 0 2px 6px #0002; }
@@ -268,10 +269,17 @@ article { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
 article + article { margin-top: 14px; }
 article:focus { outline: 2px solid var(--teal); outline-offset: 2px; }
 .offers article { display: flex; align-items: center; gap: 12px; background: #f6fefd; }
-.offers .tile { align-self: start; }
-.who { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.offers .tile { align-self: start; background: #e2fef2; color: #006749; }
+.who { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.who > *, .line h3 { min-width: 0; }
+@media (min-width: 1200px) {
+  .offers { min-height: 583px; }
+  .offers article { min-height: 127px; }
+  .working, .history { min-height: 658px; }
+  .working article, .history article { min-height: 151px; }
+}
 .line { flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-block; padding: 3px 10px; border-radius: 24px; color: #004b72; background: #cbeaff; font-size: .75rem; font-weight: 600; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 24px; color: #006749; background: #e2fef2; font-size: .75rem; font-weight: 600; }
 small, .code { color: var(--blue); }
 small { font-size: .75rem; font-weight: 650; }
 .actions { flex-wrap: wrap; }
@@ -280,24 +288,28 @@ small { font-size: .75rem; font-weight: 650; }
 .action:hover:not(:disabled) { filter: brightness(.92); text-decoration: none; }
 .action:disabled { background: #e3e8ef; color: #505c70; cursor: not-allowed; }
 .grey { background: #555f70; }
-.blue { background: var(--blue); }
 .detail { min-width: 44px; }
 .more { margin: 10px auto -10px; padding-inline: 12px; }
 article > h3 { margin-top: 8px; }
 .foot { padding-top: 9px; margin-top: 12px; }
 .empty { background: #f4f7fc; padding: 16px; border-radius: 10px; }
 .bottom { grid-template-columns: minmax(0, 803fr) minmax(0, 389fr); }
-.chart .chip { background: #edf0ff; }
+@media (min-width: 1200px) {
+  .income { min-height: 193px; }
+  .bottom section { min-height: 358px; }
+  .chart { display: flex; flex-direction: column; }
+  .bars { flex: 1; }
+}
 .bars { display: flex; margin-top: 40px; }
 .bars > div { display: flex; flex: 1; min-width: 0; align-items: center; flex-direction: column; justify-content: end; gap: 5px; font-size: .78rem; text-align: center; }
 .bars > div:last-child { color: var(--blue); font-weight: 750; }
 .bars i { width: min(46px, 55%); border-radius: 6px 6px 0 0; background: #8be0d6; min-height: 2px; }
 .bars > div:last-child i { background: var(--teal); }
 .bars span { width: 100%; border-top: 1px solid var(--line); padding-top: 12px; }
-.help { background: #e8f2ff; border-color: #cfe5fc; display: flex; flex-direction: column; gap: 16px; }
-.help svg.tile { background: var(--blue); color: white; }
+.help { background: #e2fef2; border-color: #cce5ff; display: flex; flex-direction: column; gap: 16px; }
+.help svg.tile { background: var(--teal); color: white; }
 .help p { font-size: .94rem; max-width: 30ch; }
-.help button { margin-top: auto; background: #006c4b; min-height: 52px; font-size: 1rem; }
+.help button { margin-top: auto; min-height: 52px; font-size: 1rem; }
 .partner-dialog-body { display: grid; gap: 16px; }
 @media (min-width: 1024px) and (max-width: 1199px) {
   section { padding: 18px; }

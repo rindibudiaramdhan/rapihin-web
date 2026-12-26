@@ -17,6 +17,7 @@ const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, adm
 const router = createRouter({
   history: createWebHistory(),
   scrollBehavior(to, from) {
+    if (to.path === '/mitra' && from.path !== to.path) return { top: 0 }
     if (to.path === '/customer' && to.hash === '#pesanan-aktif') return { el: to.hash }
     if (to.meta.orderPage || from.meta.orderPage || to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },

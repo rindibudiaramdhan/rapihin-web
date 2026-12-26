@@ -22,9 +22,9 @@ async function evidence(snap, suffix, page) {
   await snap(suffix, dialog)
 }
 
-export async function flow({ page, snap }, retry, buyer = null, id = 'RPH-1047') {
+export async function flow({ page, snap, signedIn = false }, retry, buyer = null, id = 'RPH-1047') {
   const created = Boolean(buyer)
-  if (!created) await login(page, 'mitra')
+  if (!created && !signedIn) await login(page, 'mitra')
   const card = page.locator('#task-' + id)
   const income = page.locator('.income strong').first()
   const kg = page.locator('.bars div:last-child strong')
