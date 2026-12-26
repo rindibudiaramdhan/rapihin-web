@@ -11,6 +11,7 @@ import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import PartnerDashboard from './PartnerDashboard.vue'
+import PartnerPickup from './PartnerPickup.vue'
 import PartnerIncome from './PartnerIncome.vue'
 import { formatDate, isoDay, validAmount, unitOf, amountOf, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
 import { roles } from '../roles'
@@ -21,6 +22,9 @@ import './partner.css'
 const route = useRoute()
 const router = useRouter()
 const { orders, warning, transition } = useOrders()
+const pickup = computed(() => orders.value.find(order =>
+  order.id === route.query.penjemputan && order.status === 'pickup'))
+const dashboard = computed(() => ({ path: '/mitra', query: { ...route.query, penjemputan: undefined } }))
 const { applicants, warning: applicantWarning, change: changeApplicant } = useApplicants()
 const partner = roles.mitra
 const availabilityKey = 'rapih.in.mitra.available'
@@ -101,11 +105,16 @@ function respond(order, accept) {
 
 function advance(order, status, fields = {}, expected = order.status) {
   const changed = transition(order.id, expected, { ...fields, status }, 'Mitra')
-  if (changed) followOrder(order.id)
+  if (changed && 'penjemputan' in route.query) {
+    router.replace(dashboard.value).then(() => followOrder(order.id))
+  } else if (changed) followOrder(order.id)
   message.value = changed ? order.id + ' · ' + orderStates[status].label : 'Status tugas sudah berubah. Cek kembali detailnya.'
 }
 
 async function openOrder(order, mode = 'detail') {
+  if (mode === 'detail' && order.status === 'pickup') {
+    return router.push({ query: { ...route.query, penjemputan: order.id } })
+  }
   selectedId.value = order.id
   initialStatus.value = order.status
   dialogMode.value = mode
@@ -212,7 +221,11 @@ async function logout() {
     <PartnerDashboard v-else :name="selectedApplicant?.name || partner.name" :available="available"
       :offers="offers" :active="activeOrders" :completed="completed" :message="message" :warning="warning" :tracked-id="trackedId"
       @toggle="toggleAvailability" @logout="logout" @accept="respond($event, true)"
-      @detail="openOrder" @task="runTask" />
+      @detail="openOrder" @task="runTask">
+      <template #pickup>
+        <PartnerPickup :key="pickup?.id" :order="pickup" :dashboard="dashboard" @arrive="runTask" />
+      </template>
+    </PartnerDashboard>
 
     <dialog ref="dialog" class="partner-dialog" aria-labelledby="partner-dialog-title">
       <header class="partner-dialog-header">

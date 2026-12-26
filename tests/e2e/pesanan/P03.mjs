@@ -92,7 +92,7 @@ export default function(e){
  await amount(pcs?2:3);await total(pcs?40000:31000);await photo();await l('.create-order textarea').fill('Lipat rapi');await twice()
  e.page=await e.ctx.newPage();await login('mitra');const card=l('#task-RPH-1049')
  for(const t of ['Terima Pesanan','Mulai penjemputan','Detail'])await b(t,card)
- await has('Lipat rapi');await b(pcs?'Catat jumlah aktual':'Catat berat aktual',l('dialog[open]'))
+ await has('Lipat rapi');await b(pcs?'Tiba di Lokasi & Catat Jumlah':'Tiba di Lokasi & Timbang Pakaian',l('.pickup'))
  await l('dialog[open] input').fill(pcs?'3':'4');await snap('mitra');await b(pcs?'Simpan jumlah':'Simpan berat')
  e.page=buyer;const row=l('[data-order=RPH-1049]');await b('Tinjau harga',row);await v('.price-review')
  if(pcs)a.doesNotMatch(await l('dialog[open]').innerText(),/\bkg\b/i)

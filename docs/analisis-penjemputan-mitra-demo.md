@@ -4,7 +4,7 @@
 
 [Buka SVG ukuran penuh](referensi-penjemputan-mitra.svg)
 
-**Menunggu persetujuan** · 26 Desember 2026 · 3 tahap · 8 kasus belum diuji
+**Demo selesai** · 26 Desember 2026 · [3 tahap, 8/8 lulus](testing/penjemputan-mitra/README.md) · [Demo 2/2](testing/penjemputan-mitra/demo.md)
 
 ## Interpretasi
 
@@ -39,25 +39,25 @@ Chat menerima teks nonkosong. Usulan sakelar gagal sekali di dialog demo mempert
 | T2 | M3 | Dialog chat | T1 lulus | PartnerPickup | U4–U5 lulus, pesan terisolasi |
 | T3 | M4 | Timbang dan regresi | T2 lulus | PartnerHome, PartnerPickup, tests/e2e | U6–U8 lulus, status konsisten |
 
-## Rencana uji
+## Rencana uji dan status akhir
 
 Gunakan npm run dev dan npm run build dari package.json. Siapkan Node sesuai engines dan Chromium sebelum pelaksanaan karena node belum ditemukan di PATH sesi analisis. Usulan skrip baru tests/e2e/partner-pickup.mjs mengikuti pola board.mjs dengan konteks terisolasi dan pencatatan permintaan eksternal. Data uji tambahan berupa Pelanggan Demo, 5 kg, alamat dan catatan panjang.
 
 | Tahap | ID uji | Kondisi awal dan data fiktif | Langkah atau perintah | Ekspektasi terukur | Bukti yang akan dikumpulkan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | U1 | RPH-1041 pickup | Buka Detail via Enter, refresh, kembali | ID sama di judul dan breadcrumb, badge menuju lokasi, daftar kembali | Screenshot dan URL | Belum diuji |
-| T1 | U2 | Contoh 5 kg | Bandingkan detail dengan SVG di 1280×1279, 900×900, 390×844 dan 320×667, Tab ke aksi | Margin desktop 32 ±2 px, peta dan kartu terbaca, tanpa gulir horizontal, fokus terlihat pada kontrol aktif | Screenshot dan ukuran | Belum diuji |
-| T1 | U3 | ID palsu lalu status requested | Buka query langsung dan kembali | Tidak ada kontak atau tombol timbang, daftar dapat dibuka | Screenshot | Belum diuji |
-| T2 | U4 | Tugas pickup | Buka chat, kirim spasi lalu Halo, Esc dan refresh | Spasi ditolak, satu balasan untuk Halo, fokus kembali, riwayat kosong setelah refresh | Screenshot dan log jaringan | Belum diuji |
-| T2 | U5 | Gagal sekali aktif | Kirim Halo, coba ulang, ganti tugas | Draf bertahan, satu pesan berhasil, tugas lain kosong, nol permintaan eksternal pada U4 dan U5 | Screenshot dan log | Belum diuji |
-| T3 | U6 | Pickup 5 kg | Buka timbang, isi 0, batal, buka lagi dan simpan 6 kg | 0 ditolak, batal tetap pickup, Customer melihat review 6 kg setelah simpan | Screenshot dua peran | Belum diuji |
-| T3 | U7 | Dua tab pickup sama | Simpan di tab kedua lalu coba simpan dari tab lama | Satu transisi, nilai pertama tetap, detail kedaluwarsa tidak dapat mengirim | Screenshot dan aktivitas | Belum diuji |
-| T3 | U8 | Sesi baru | Buka detail tawaran, cek pintasan timbang dan pelacakan Customer, jalankan npm run build | Alamat tawaran tersembunyi, formulir dan lima tahap Customer tersedia, build berhasil | Screenshot dan keluaran | Belum diuji |
+| T1 | U1 | RPH-1041 pickup | Buka Detail via Enter, refresh, kembali | ID sama di judul dan breadcrumb, badge menuju lokasi, daftar kembali | Screenshot dan URL | Lulus |
+| T1 | U2 | Contoh 5 kg | Bandingkan detail dengan SVG di 1280×1279, 900×900, 390×844 dan 320×667, Tab ke aksi | Margin desktop 32 ±2 px, peta dan kartu terbaca, tanpa gulir horizontal, fokus terlihat pada kontrol aktif | Screenshot dan ukuran | Lulus |
+| T1 | U3 | ID palsu lalu status requested | Buka query langsung dan kembali | Tidak ada kontak atau tombol timbang, daftar dapat dibuka | Screenshot | Lulus |
+| T2 | U4 | Tugas pickup | Buka chat, kirim spasi lalu Halo, Esc dan refresh | Spasi ditolak, satu balasan untuk Halo, fokus kembali, riwayat kosong setelah refresh | Screenshot dan log jaringan | Lulus |
+| T2 | U5 | Gagal sekali aktif | Kirim Halo, coba ulang, ganti tugas | Draf bertahan, satu pesan berhasil, tugas lain kosong, nol permintaan eksternal pada U4 dan U5 | Screenshot dan log | Lulus |
+| T3 | U6 | Pickup 5 kg | Buka timbang, isi 0, batal, buka lagi dan simpan 6 kg | 0 ditolak, batal tetap pickup, Customer melihat review 6 kg setelah simpan | Screenshot dua peran | Lulus |
+| T3 | U7 | Dua tab pickup sama | Simpan di tab kedua lalu coba simpan dari tab lama | Satu transisi, nilai pertama tetap, detail kedaluwarsa tidak dapat mengirim | Screenshot dan aktivitas | Lulus |
+| T3 | U8 | Sesi baru | Buka detail tawaran, cek pintasan timbang dan pelacakan Customer, jalankan npm run build | Alamat tawaran tersembunyi, formulir dan lima tahap Customer tersedia, build berhasil | Screenshot dan keluaran | Lulus |
 
-Setelah izin, gunakan [standar dan indeks](testing/README.md) serta [templat](testing/template.md) sebelum menguji. Catat revisi, waktu, lingkungan, hasil, riwayat perbaikan dan screenshot langsung di docs/testing/penjemputan-mitra/. Setelah T3 ulangi alur terima sampai review, termasuk chat gagal, pemulihan, batal dan perubahan lintas tab dari sesi bersih dengan bukti baru.
+Lihat laporan tahap dan demo di awal dokumen untuk riwayat, lingkungan serta bukti.
 
 ## Risiko dan keputusan terbuka
 
-Query harus menjaga parameter demo dan panel lain. Perubahan dialog bersama bisa mengganggu timbang ulang dan tugas satuan. Konfirmasi sasaran Mitra, peta ilustratif, chat sementara dan penggunaan formulir timbang lama. Pilih revisi, tunda, izin T1 saja atau izin seluruh tahap.
+Query harus menjaga parameter demo dan panel lain. Perubahan dialog bersama bisa mengganggu timbang ulang dan tugas satuan. Implementasi menggunakan halaman Mitra, peta ilustratif, chat sementara dan formulir timbang lama.
 
-**Menunggu keputusan pengguna**
+Pengujian dilakukan pada 02a3576 dengan perubahan lokal. Node 22.17 tersedia dalam folder test-results.

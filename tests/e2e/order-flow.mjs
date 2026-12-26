@@ -37,7 +37,7 @@ export async function flow({ page, snap, signedIn = false }, retry, buyer = null
   await click(card, 'Terima Pesanan')
   await click(card, 'Mulai penjemputan')
   await click(card, 'Detail')
-  await click(partner, 'Catat berat aktual')
+  await click(page, 'Tiba di Lokasi & Timbang Pakaian')
   await partner.locator('input').fill('4')
   assert.equal(await rupiah(partner.locator('.difference strong')), 7000)
   await evidence(snap, '-timbang', page)

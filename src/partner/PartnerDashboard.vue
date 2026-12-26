@@ -97,7 +97,8 @@ function show(title) {
         <button class="avatar" aria-label="Profil Mitra" @click="show('Profil Mitra')">{{ name.slice(0, 1).toUpperCase() }}</button>
       </div>
     </header>
-    <PartnerPayouts v-if="viewingBalance" :summary="payout" :now="now" :warning="payoutError || warning"
+    <slot v-if="'penjemputan' in route.query" name="pickup" />
+    <PartnerPayouts v-else-if="viewingBalance" :summary="payout" :now="now" :warning="payoutError || warning"
       :transfers="transfers" :busy="busy || !!payoutError || !!warning" @simulate="update"
       @back="closeBalance" @detail="$emit('detail', $event)" />
     <main v-else>
