@@ -241,6 +241,7 @@ try {
         tabs.set(role, tab)
         await tab.goto('/' + role + '/login')
         if (role === 'customer') await tab.getByRole('button', { name: 'Bantuan masuk' }).click()
+        if (role === 'mitra') await tab.getByText('Hubungi Customer Support', {exact:true}).click()
         await tab.getByRole('button', { name: 'Gunakan akun demo' }).click()
         await tab.locator('.login-form .primary').click()
         await tab.waitForURL('**/' + role)

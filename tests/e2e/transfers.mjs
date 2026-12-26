@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 
 async function login(page, open = true) {
   await page.goto('/mitra/login')
+  await page.getByText('Hubungi Customer Support', {exact:true}).click()
   await page.getByText('Gunakan akun demo', { exact: true }).click()
   await page.click('.login-form .primary')
   await page.waitForSelector('.income')

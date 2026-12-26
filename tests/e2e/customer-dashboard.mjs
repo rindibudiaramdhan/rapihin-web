@@ -230,6 +230,7 @@ try {
     const partner = await page.context().newPage()
     partner.setDefaultTimeout(7000)
     await partner.goto('/mitra/login')
+    await partner.getByText('Hubungi Customer Support', {exact:true}).click()
     await partner.getByText('Gunakan akun demo',{exact:true}).click()
     await partner.click('.login-form .primary')
     const task = partner.locator('#task-RPH-1047')

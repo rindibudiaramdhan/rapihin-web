@@ -6,6 +6,7 @@ export async function incomeTests(scenario, sizes) {
   for (const [width, height] of sizes) {
     await scenario('FIN-10-' + width, width, height, async ({ page, snap }) => {
       await page.goto('/mitra/login')
+      await page.getByText('Hubungi Customer Support', {exact:true}).click()
       await page.getByText('Gunakan akun demo', { exact: true }).click()
       await page.click('.login-form .primary')
       const income = page.locator('.income')

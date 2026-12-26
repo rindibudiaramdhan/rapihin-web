@@ -72,6 +72,7 @@ async function snap(label='hasil'){
 }
 async function login(role='customer'){
  await goto('/'+role+'/login')
+ if(role==='mitra')await button('Hubungi Customer Support')
  if(role==='customer')await button('Bantuan masuk')
  await page.getByText('Gunakan akun demo',{exact:true}).click()
  await click('.login-form .primary')

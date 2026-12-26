@@ -54,11 +54,11 @@ try {
         }
       })
       const visible = selector => page.locator(selector).isVisible()
-      if (data.title !== (role === 'Customer' ? 'Masuk ke Akun Anda' : 'Masuk ke akun ' + role)
+      if (data.title !== (role === 'Customer' ? 'Masuk ke Akun Anda' : role === 'Mitra' ? 'Masuk ke Akun Mitra' : 'Masuk ke akun ' + role)
         || data.overflow > 0 || !data.photoLoaded) errors.push('page')
       if (mobile ? data.card[1] + data.card[3] > data.photo[1]
         : data.intro[0] + data.intro[2] > data.card[0]) errors.push('layout')
-      const phoneLabel = role === 'Customer' ? 'Nomor WhatsApp / HP' : 'WhatsApp'
+      const phoneLabel = publicLogin ? 'Nomor WhatsApp / HP' : 'WhatsApp'
       if (publicLogin ? data.method !== (phone ? phoneLabel : 'Email') : await visible('.methods')) errors.push('method')
       if (phone) {
         if (!await visible('#phone') || !await page.getByText('+62', { exact: true }).isVisible()

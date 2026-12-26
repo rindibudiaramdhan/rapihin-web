@@ -8,6 +8,7 @@ async function roleTab(context, role) {
   if (role === 'hr') await tab.setViewportSize({ width: 1280, height: 800 })
   await tab.goto('/' + role + '/login')
   if (role === 'customer') await tab.getByRole('button', { name: 'Bantuan masuk' }).click()
+  if (role === 'mitra') await tab.getByText('Hubungi Customer Support', {exact:true}).click()
   await tab.getByText('Gunakan akun demo', { exact: true }).click()
   await tab.click('.login-form .primary')
   return tab
