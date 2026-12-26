@@ -29,22 +29,24 @@ const stages = [
       <div class="outcome">
         <span><component :is="failed ? CircleAlert : CircleCheck" :size="40" /></span>
         <h1 ref="heading" tabindex="-1">{{ failed ? 'Pendaftaran Mitra Gagal Diproses' : 'Pendaftaran Mitra Berhasil Dikirim!' }}</h1>
-        <p v-if="failed" role="alert">{{ failure || 'Data pendaftaran Anda belum terkirim. Periksa kembali isian Anda atau coba kirim ulang.' }}</p>
+        <p v-if="failure === 'duplicate'" role="alert">Email atau nomor WhatsApp sudah terdaftar. Periksa kembali data akun Anda.</p>
+        <p v-else-if="failure === 'storage'" role="alert">Profil belum tersimpan. Periksa izin penyimpanan browser, lalu coba kirim ulang.</p>
+        <p v-else-if="failed" role="alert">Data pendaftaran Anda belum terkirim. Periksa kembali isian Anda atau coba kirim ulang.</p>
         <p v-else>Terima kasih telah mendaftar sebagai Mitra Rapih.in. Tim kami akan meninjau data Anda sebelum akun dapat diaktifkan.</p>
       </div>
 
-      <section v-if="failure">
+      <section v-if="failure === 'storage'">
         <h2>Penyimpanan profil demo</h2>
         <p>Pastikan browser mengizinkan penyimpanan data situs dan masih memiliki ruang kosong. Tetap di halaman ini agar isian tidak hilang.</p>
       </section>
-      <section v-else-if="failed">
+      <section v-else-if="failed && !failure">
         <h2>Kemungkinan Penyebab &amp; Solusi</h2>
         <div class="causes">
           <div><ClipboardCheck /><div><strong>Periksa kembali data</strong><p>Pastikan nomor WhatsApp aktif dan data sudah terisi dengan benar.</p></div></div>
           <div><WifiOff /><div><strong>Gangguan koneksi atau server</strong><p>Periksa koneksi internet Anda dan coba kirim ulang beberapa saat lagi.</p></div></div>
         </div>
       </section>
-      <section v-else class="stages">
+      <section v-else-if="!failed" class="stages">
         <h2>Status &amp; Tahapan Verifikasi</h2>
         <ol>
           <li v-for="([icon, label, note], index) in stages" :key="label" :aria-current="index === 1 ? 'step' : undefined">
@@ -67,7 +69,7 @@ const stages = [
       <div class="result-actions">
         <template v-if="failed">
           <button class="button edit" :disabled="busy" @click="$emit('edit')"><PencilLine :size="18" /> Periksa &amp; Edit Data Pendaftaran</button>
-          <button class="button secondary" :disabled="busy" aria-live="polite" @click="$emit('retry')">
+          <button v-if="failure !== 'duplicate'" class="button secondary" :disabled="busy" aria-live="polite" @click="$emit('retry')">
             <RefreshCw :size="18" /> {{ busy ? 'Mengirim…' : 'Coba Kirim Ulang' }}
           </button>
         </template>
@@ -144,6 +146,9 @@ dd { margin-top: 4px; font-weight: 600; white-space: pre-line; }
   article { padding: 40px; gap: 32px; }
   .result-progress { max-width: 680px; align-items: center; }
   .result-progress > div { flex-direction: row; text-align: left; flex: none; }
+  .failed .result-progress { max-width: 576px; align-items: start; margin-bottom: 32px; }
+  .failed .result-progress > div { flex-direction: column; text-align: center; gap: 4px; }
+  .reg-result:not(.failed) .result-progress i { margin-top: 0; }
   .result-progress i { flex: 1; margin: 0 12px; }
   .summary, .stages { padding: 24px; }
   .causes, dl, .result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }

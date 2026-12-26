@@ -28,7 +28,7 @@ async function validate() {
 </script>
 
 <template>
-  <form ref="form" class="reg-additional" novalidate @submit.prevent="validate">
+  <form ref="form" class="reg-additional" :aria-busy="busy" novalidate @submit.prevent="validate">
     <section :inert="busy">
       <h2><span>03</span> Informasi Tambahan Mitra</h2>
       <div class="reg-contact">
@@ -138,7 +138,12 @@ legend, .capacity-options { font-size: var(--label); font-weight: 650; padding: 
 .reg-consent input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--role-strong); }
 .reg-consent label, .reg-consent input { cursor: pointer; }
 .reg-back { width: 100%; margin-top: 8px; }
-.demo-failure { display: flex; align-items: center; justify-content: center; min-height: 44px; gap: 8px; font-size: var(--caption); color: var(--muted); cursor: pointer; }
+.demo-failure {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 16px; padding: 10px 12px; min-height: 44px;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--field);
+  font-size: var(--caption); color: var(--muted); cursor: pointer;
+}
 .demo-failure input { accent-color: var(--role-strong); width: 18px; height: 18px; flex: none; }
 @media (min-width: 768px) {
   .capacity-options { grid-template-columns: repeat(3, 1fr); }

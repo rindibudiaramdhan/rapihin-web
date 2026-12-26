@@ -24,7 +24,7 @@
     display: grid; place-items: center; flex: none; border-radius: 50%; width: 32px; height: 32px;
     background: #dae2fd; font-size: var(--label); font-weight: 650;
   }
-  & .reg-progress span.active { color: white; background: var(--role-strong); }
+  & .reg-progress span.active { color: #131b2e; background: #16b8a6; }
   & .reg-progress div { min-width: 0; margin-left: 8px; }
   & .reg-progress i { flex: none; width: 32px; height: 4px; border-radius: 4px; background: #dae2fd; }
   & .reg-free { font-size: var(--label); font-weight: 650; color: var(--role-mid); background: #77f5c4; padding: 8px 16px; border-radius: 32px; gap: 8px; }
@@ -89,8 +89,8 @@
 }
 @media (min-width: 1024px) {
   .registration {
-    & main { width: min(1184px,100% - 96px); margin: 96px auto 40px; }
-    & header { margin-bottom: 32px; }
+    & main:not(.reg-result) { width: min(1184px,100% - 96px); margin: 94px auto 40px; }
+    & header { margin-bottom: 30px; }
     & .reg-layout { grid-template-columns: minmax(0,677fr) minmax(0,475fr); gap: 32px; }
     & aside { gap: 24px; }
     & .reg-help { order: 0; }

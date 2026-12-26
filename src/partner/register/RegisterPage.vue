@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import RegisterTerms from './RegisterTerms.vue'
 import { computed, watch, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { BadgeCheck, X } from '@lucide/vue'
-import { normalizePhone, registerDemo } from '../../auth'
+import { demoAccount, normalizePhone, phoneAccount, registerDemo } from '../../auth'
 import RegisterAccount from './RegisterAccount.vue'
 import RegisterAdditional from './RegisterAdditional.vue'
 import RegisterBenefits from './RegisterBenefits.vue'
@@ -56,8 +56,11 @@ function submit() {
       name: account.name.trim(), phone: account.phone, area: additional.area,
       vehicle: additional.vehicle, experience: additional.experience, capacity: additional.capacity,
     })
-    failure.value = failed && !simulated
-      ? 'Profil belum tersimpan. Periksa izin penyimpanan browser, lalu coba kirim ulang.' : ''
+    failure.value = ''
+    if (failed && !simulated) {
+      failure.value = demoAccount('mitra', account.email) || phoneAccount(account.phone)
+        ? 'duplicate' : 'storage'
+    }
     failOnce.value = false
     busy.value = false
     summary.value = {
@@ -103,7 +106,7 @@ onMounted(() => window.scrollTo(0, 0))
       :summary="summary" :busy="busy" :failure="failure" @edit="goTo(1)" @retry="submit" @help="show('help')" />
     <main v-else v-show="!reading">
       <header>
-        <div class="reg-progress">
+        <div class="reg-progress" role="group" aria-label="Progres pendaftaran Mitra">
           <span aria-hidden="true" :class="{ active: step === 1 }">1</span><i></i>
           <span aria-hidden="true" :class="{ active: step === 2 }">2</span>
           <div ref="progress" tabindex="-1" aria-current="step">

@@ -51,7 +51,9 @@ async function validate() {
       </div>
       <RegisterField v-model="data.password" id="password" label="Buat password baru" type="password"
         :icon="LockKeyhole" placeholder="Minimal 8 karakter" autocomplete="new-password"
-        :error="errors.password" @input="errors.password = ''" />
+        :error="errors.password" @input="errors.password = ''">
+        Buat password demo minimal 8 karakter. Hindari password akun asli.
+      </RegisterField>
     </section>
     <section>
       <h2><span>02</span> Dokumen Kelengkapan Mitra</h2>
@@ -59,7 +61,7 @@ async function validate() {
       <RegisterUpload v-model="data.identity" v-model:error="errors.identity" id="identity" label="KTP yang masih berlaku" />
       <RegisterUpload v-model="data.selfie" v-model:error="errors.selfie" id="selfie" label="Foto Selfie" camera />
     </section>
-    <button class="button primary" type="submit">Selanjutnya <ArrowRight :size="18" /></button>
+    <button class="button primary" type="submit">Selanjutnya <ArrowRight :size="18" aria-hidden="true" /></button>
   </form>
 </template>
 
