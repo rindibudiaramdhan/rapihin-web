@@ -1,3 +1,4 @@
+import { finishIroning } from '../finish-ironing.mjs'
 import {helpers} from './common.mjs'
 import {pdf} from './print.mjs'
 export function demo(e){
@@ -66,7 +67,8 @@ export function demo(e){
  await c('.view-receipt');await v('.invoice');await shot('15-struk');await pdf(e,total)
  await c('.receipt .result-actions a');await v('dialog[open]');await escape()
  e.page=partner
- for(const t of ['Mulai setrika','Tandai selesai disetrika','Mulai antar balik','Catat serah terima'])await b(t,card(n))
+ await b('Mulai setrika',card(n));await finishIroning(e.page,card(n))
+ for(const t of ['Mulai antar balik','Catat serah terima'])await b(t,card(n))
  await l('dialog[open] textarea').fill('Diterima Rani Contoh');await b('Selesaikan tugas');await shot('16-serah')
  e.page=buyer;await row(n).getByText('Pesan Lagi').waitFor();await c('[data-order=RPH-1049] .order-link');await b('Beri rating');await l('[name=rating]').last().check();await shot('17-rating');await b('Simpan rating')
  await l('dialog[open]').waitFor({state:'hidden'});await e.page.reload();await expand()

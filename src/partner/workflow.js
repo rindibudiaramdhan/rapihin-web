@@ -7,7 +7,7 @@ export const tasks = {
   disputed: { label: 'Harga perlu ditinjau', action: 'Perbarui berat aktual', next: 'review', form: 'weight', detail: 'Customer meminta peninjauan. Periksa kembali hasil timbang.' },
   payment: { label: 'Menunggu pembayaran', detail: 'Tugas bisa dilanjutkan setelah customer membayar.' },
   paid: { label: 'Pembayaran diterima', action: 'Mulai setrika', next: 'ironing', detail: 'Harga final sudah dibayar oleh customer.' },
-  ironing: { label: 'Sedang disetrika', action: 'Tandai selesai disetrika', next: 'ready', detail: 'Kemas pakaian sebelum memulai antar balik.' },
+  ironing: { label: 'Sedang disetrika', action: 'Lanjut setrika', next: 'ready', detail: 'Kemas pakaian sebelum memulai antar balik.' },
   ready: { label: 'Siap diantar', action: 'Mulai antar balik', next: 'returning', detail: 'Pakaian sudah rapi dan siap dikembalikan.' },
   returning: { label: 'Dalam pengantaran', action: 'Catat serah terima', next: 'delivered', form: 'handover', detail: 'Catat penerima setelah pakaian diserahkan.' },
 }

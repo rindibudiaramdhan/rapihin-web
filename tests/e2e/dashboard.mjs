@@ -1,3 +1,4 @@
+import { finishIroning } from './finish-ironing.mjs'
 import assert from 'node:assert/strict'
 
 async function login(page) {
@@ -109,9 +110,10 @@ export async function dashboardTests(scenario, sizes) {
       assert.equal(await card.getByText('Mulai setrika').isDisabled(), status === 'payment')
       await snap('-' + status, card)
     }
-    for (const action of ['Mulai setrika', 'Tandai selesai disetrika', 'Mulai antar balik', 'Catat serah terima']) {
-      await card.getByText(action).click()
-    }
+    await card.getByText('Mulai setrika').click()
+    await finishIroning(page, card)
+    await card.getByText('Mulai antar balik').click()
+    await card.getByText('Catat serah terima').click()
     assert.equal(Number(await kg.innerText()), Number(startKg) + 4)
     assert.equal(await income.innerText(), before)
     await page.fill('dialog[open] textarea', 'Diterima pelanggan contoh')

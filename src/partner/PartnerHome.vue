@@ -11,6 +11,7 @@ import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import PartnerDashboard from './PartnerDashboard.vue'
+import PartnerIroning from './PartnerIroning.vue'
 import PartnerPickup from './PartnerPickup.vue'
 import PartnerIncome from './PartnerIncome.vue'
 import { formatDate, isoDay, validAmount, unitOf, amountOf, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
@@ -24,7 +25,9 @@ const router = useRouter()
 const { orders, warning, transition } = useOrders()
 const pickup = computed(() => orders.value.find(order =>
   order.id === route.query.penjemputan && order.status === 'pickup'))
-const dashboard = computed(() => ({ path: '/mitra', query: { ...route.query, penjemputan: undefined } }))
+const ironing = computed(() => orders.value.find(order =>
+  order.id === route.query.setrika && order.status === 'ironing'))
+const dashboard = computed(() => ({ path: '/mitra', query: { ...route.query, penjemputan: undefined, setrika: undefined } }))
 const { applicants, warning: applicantWarning, change: changeApplicant } = useApplicants()
 const partner = roles.mitra
 const availabilityKey = 'rapih.in.mitra.available'
@@ -105,13 +108,16 @@ function respond(order, accept) {
 
 function advance(order, status, fields = {}, expected = order.status) {
   const changed = transition(order.id, expected, { ...fields, status }, 'Mitra')
-  if (changed && 'penjemputan' in route.query) {
+  if (changed && ('penjemputan' in route.query || 'setrika' in route.query)) {
     router.replace(dashboard.value).then(() => followOrder(order.id))
   } else if (changed) followOrder(order.id)
   message.value = changed ? order.id + ' · ' + orderStates[status].label : 'Status tugas sudah berubah. Cek kembali detailnya.'
 }
 
 async function openOrder(order, mode = 'detail') {
+  if (mode === 'detail' && order.status === 'ironing') {
+    return router.push({ query: { ...dashboard.value.query, setrika: order.id } })
+  }
   if (mode === 'detail' && order.status === 'pickup') {
     return router.push({ query: { ...route.query, penjemputan: order.id } })
   }
@@ -125,6 +131,7 @@ async function openOrder(order, mode = 'detail') {
 }
 
 function runTask(order) {
+  if (order.status === 'ironing') return openOrder(order)
   const task = tasks[order.status]
   if (!task?.action) return
   if (task.form) {
@@ -222,6 +229,10 @@ async function logout() {
       :offers="offers" :active="activeOrders" :completed="completed" :message="message" :warning="warning" :tracked-id="trackedId"
       @toggle="toggleAvailability" @logout="logout" @accept="respond($event, true)"
       @detail="openOrder" @task="runTask">
+      <template #ironing>
+        <PartnerIroning :key="ironing?.id" :order="ironing" :dashboard="dashboard" :warning="warning"
+          @finish="advance($event, 'ready', { ironedDay: isoDay() }, 'ironing')" />
+      </template>
       <template #pickup>
         <PartnerPickup :key="pickup?.id" :order="pickup" :dashboard="dashboard" @arrive="runTask" />
       </template>

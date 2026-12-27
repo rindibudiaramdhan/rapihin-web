@@ -1,3 +1,4 @@
+import { finishIroning } from './finish-ironing.mjs'
 import assert from 'node:assert/strict'
 
 async function login(page, role) {
@@ -88,7 +89,7 @@ export async function flow({ page, snap, signedIn = false }, retry, buyer = null
   await buyer.waitForSelector('#pesanan-aktif')
   await card.getByText('Pembayaran diterima').waitFor()
   await click(card, 'Mulai setrika')
-  await click(card, 'Tandai selesai disetrika')
+  await finishIroning(page, card)
   const weight = retry ? 2 : 4
   assert.equal(Number(await kg.innerText()), initialKg + weight)
   await click(card, 'Mulai antar balik')

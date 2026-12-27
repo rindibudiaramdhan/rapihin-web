@@ -1,3 +1,4 @@
+import { finishIroning } from '../finish-ironing.mjs'
 import {helpers} from './common.mjs'
 import {regression} from './regression.mjs'
 import {pdf} from './print.mjs'
@@ -37,7 +38,8 @@ export default function(e){
  case 'U03':data[0].receipt.total=1;await write(data);await e.page.reload();await has('tidak cocok');await snap('tolak');await goto('/customer');await expand();await c('[data-order=RPH-1048] .order-link');await has('tidak cocok');a.equal((await state()).total,38000);return 'Nominal struk berbeda ditolak di URL dan detail, total tetap 38.000.'
  case 'U05':await e.page.evaluate(async()=>{const {book}=await import('/src/customer/useCustomerProfile.js');book.addresses[0].street='Jl. Baru'});await goto(url);await has('Kontak tidak tersedia');await has('Jl. Asal');a.doesNotMatch(await l('.invoice').innerText(),/undefined/);return 'Nomor kosong jelas, alamat tetap Jl. Asal.'
  case 'U08':await back();await escape();await e.page.reload();await v('#pesanan-aktif');a.equal(await l('dialog[open]').count(),0);await goto(url);await c('.account-trail a:nth-of-type(3)');await v('dialog[open]');await escape();await goto(url);await c('footer a:nth-child(3)');await v('dialog[open]');await snap('bantuan');return 'Kembali dan jejak membuka detail sekali, bantuan lewat footer.'
- case 'U09':{const buyer=await tab();await b('Lihat Semua');for(const t of ['Mulai setrika','Tandai selesai disetrika','Mulai antar balik','Catat serah terima'])await b(t,card(1048))
+ case 'U09':{const buyer=await tab();await b('Lihat Semua');await b('Mulai setrika',card(1048));await finishIroning(e.page,card(1048))
+ for(const t of ['Mulai antar balik','Catat serah terima'])await b(t,card(1048))
  await l('dialog[open] textarea').fill('Diterima Contoh');await b('Selesaikan tugas');e.page=buyer;await goto('/customer');await expand();await c('[data-order=RPH-1048] .order-link');await has('Beri rating');await open();await snap('selesai');a.equal((await state()).status,'delivered');a.deepEqual((await state()).receipt,r);return 'Delivered, rating tersedia, struk riwayat identik.'}
  case 'U10':await printer();await sizes(async()=>{await l('.receipt button').focus();for(const k of ['Tab','Shift+Tab','Enter'])await e.page.keyboard.press(k)});a.equal(await e.page.evaluate(()=>window.calls),3);await pdf(e);return 'Tiga ukuran muat, tiga aktivasi keyboard cetak, PDF satu halaman.'
  case 'U12':return regression(e.page,'^AL-',['3'])
