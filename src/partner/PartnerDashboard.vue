@@ -130,7 +130,10 @@ function show(title) {
           </div>
           <div class="row">
             <div>Saldo simulasi<strong>{{ money(payout.net) }}</strong></div>
-            <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
+            <div class="payout-actions">
+              <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
+              <RouterLink id="withdraw-link" :to="{ query: { ...route.query, panel: 'withdraw' } }">Demo tarik saldo terpisah</RouterLink>
+            </div>
           </div>
           <p v-if="latest" class="partner-notice" :class="{ warning: latest.status === 'Gagal' }" role="status">
             Pencairan {{ money(latest.net) }} · {{ latest.status }}
@@ -282,6 +285,8 @@ p { color: #424c5e; }
 .income p, .hint, .foot p { font-size: .8125rem; font-weight: 500; }
 .income p { gap: 6px; }
 .income p svg { color: var(--teal); }
+.payout-actions { display:grid; gap:4px; text-align:center }
+#withdraw-link { color:#00695e; font-size:12px; text-decoration:underline }
 .tile { padding: 10px; background: #cbe6ff; color: var(--blue); border-radius: 12px; flex: none; }
 .income .tile { background: #9bf9d3; color: #006749; align-self: start; }
 .hint { margin: 2px 0 18px; }
@@ -315,7 +320,7 @@ article > h3 { margin-top: 8px; }
 .empty { background: #f4f7fc; padding: 16px; border-radius: 10px; }
 .bottom { grid-template-columns: minmax(0, 803fr) minmax(0, 389fr); }
 @media (min-width: 1200px) {
-  .income { min-height: 193px; }
+  .income { min-height: 193px; padding-block: 16px; }
   .bottom section { min-height: 358px; }
   .chart { display: flex; flex-direction: column; }
   .bars { flex: 1; }

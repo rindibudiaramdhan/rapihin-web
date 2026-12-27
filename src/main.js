@@ -103,6 +103,7 @@ router.afterEach(({ meta, query }, from, failure) => {
     document.title = 'Rincian Pencairan Mitra | rapih.in'
   }
   document.documentElement.dataset.role = meta.role
+  if (meta.role === 'mitra' && query.panel === 'withdraw') document.title = 'Pencairan Dana Mitra | rapih.in'
   const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--role-strong').trim()
   document.querySelector('meta[name="theme-color"]').content = themeColor
 })

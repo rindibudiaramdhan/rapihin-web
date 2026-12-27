@@ -2,7 +2,8 @@
 import {
   Check, CircleHelp, Clock3, GraduationCap, LogOut, MapPin, X,
 } from '@lucide/vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import PartnerWithdraw from './PartnerWithdraw.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApplicants } from '../applicants'
 import { activeApplicant, signOut } from '../auth'
@@ -23,6 +24,11 @@ import './partner.css'
 
 const route = useRoute()
 const router = useRouter()
+const withdrawing = computed(() => route.query.panel === 'withdraw' &&
+  !['penjemputan', 'setrika', 'selesaiSetrika'].some(key => key in route.query))
+watch(withdrawing, visible => {
+  if (!visible) document.getElementById('withdraw-link')?.focus()
+}, { flush: 'post' })
 const { orders, warning, transition } = useOrders()
 const pickup = computed(() => orders.value.find(order =>
   order.id === route.query.penjemputan && order.status === 'pickup'))
@@ -242,6 +248,7 @@ async function logout() {
       </section>
 
     </main>
+    <PartnerWithdraw v-else-if="withdrawing" />
     <PartnerDashboard v-else :name="selectedApplicant?.name || partner.name" :available="available"
       :offers="offers" :active="activeOrders" :completed="completed" :message="message" :warning="warning" :tracked-id="trackedId"
       @toggle="toggleAvailability" @logout="logout" @accept="respond($event, true)"
