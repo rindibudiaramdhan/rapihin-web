@@ -16,6 +16,8 @@
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@lucide/vue": "1.87.0",
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1",
     "pdfjs-dist": "5.4.624",
     "vue": "3.5.47",
     "vue-router": "4.6.4"

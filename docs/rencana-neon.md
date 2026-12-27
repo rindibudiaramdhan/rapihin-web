@@ -2,11 +2,81 @@
 
 **Usulan 26 Desember 2026.** Pertahankan frontend di Cloudflare dan gunakan Neon di [AWS Singapore](https://neon.com/docs/introduction/regions) sebagai penyimpanan utama. Validasi lebih dahulu melalui alur login dan pesanan di staging. Belum ada perubahan infrastruktur dalam pekerjaan dokumentasi ini.
 
+Untuk menyiapkan lingkungan, ikuti [panduan instalasi Vue, Worker dan Neon](instalasi-cloudflare-neon.md). Panduan tersebut mencakup penyesuaian deploy frontend yang sudah ada, dependensi, konfigurasi per lingkungan, migrasi dan verifikasi.
+
 ## Titik awal
 
 [Panduan deploy](deploy-cloudflare.md) melayani Vue/Vite dari `dist` melalui Workers Static Assets. [Login](../src/auth.js) memakai penyimpanan demo dan memori. [Pesanan](../src/useOrders.js) dibaca dari browser. D1 merupakan usulan lama. Konfigurasi akun Cloudflare aktif belum diverifikasi.
 
 Sebelum implementasi, inventarisasi nama Worker, domain, rute, binding, versi yang bisa dipulihkan dan sumber data aktif di dashboard. Jika ada data nyata di layanan lain, hentikan perpindahan sampai pemetaan, salinan cadangan dan rekonsiliasinya disetujui. Jangan mengimpor akun, saldo atau pesanan dari browser sebagai data tepercaya.
+
+## Struktur repositori yang diusulkan
+
+**Revisi 28 Desember 2026.** Pertahankan satu repositori, satu `package.json` dan satu `package-lock.json` di akar proyek. Frontend Vue tetap di `src/` dengan JavaScript. Tambahkan API TypeScript di `server/` secara bertahap. Satu Worker per lingkungan melayani aset dan API pada domain yang sama.
+
+Pohon ini menampilkan bagian yang relevan. Tanda `+` menunjukkan folder atau file yang belum ada.
+
+```text
+setrika/
+├── src/
+│   ├── customer/
+│   ├── partner/
+│   ├── operations/
+│   ├── design/
+│   ├── api/                 + Klien HTTP untuk /api/*
+│   ├── auth.js
+│   ├── useOrders.js
+│   └── main.js
+├── server/                  +
+│   ├── index.ts             + Entry point Worker dan registrasi Hono
+│   ├── routes/              + Metode, URL dan middleware per rute
+│   ├── middleware/          + Sesi, peran, CSRF dan penanganan galat
+│   ├── controllers/         + Validasi input dan respons HTTP
+│   ├── services/            + Aturan bisnis, izin atas data dan transaksi
+│   ├── repositories/        + Kueri PostgreSQL per modul
+│   └── db/                  + Koneksi dan definisi skema Drizzle
+├── shared/                  + Kontrak permintaan, respons dan galat
+├── db/                      +
+│   ├── migrations/          + Migrasi SQL bernomor dan metadata
+│   └── seeds/               + Data fiktif untuk pengembangan dan pengujian
+├── tests/
+│   ├── *.test.mjs           Tes unit yang sudah ada
+│   ├── e2e/                 Regresi browser yang sudah ada
+│   ├── run.mjs              Pelaksana regresi
+│   ├── frontend/            + Tes baru untuk klien API dan komponen
+│   ├── backend/             + Tes aturan bisnis dan handler HTTP
+│   └── integration/         + Tes API dengan PostgreSQL terisolasi
+├── public/
+├── docs/
+├── package.json
+├── package-lock.json
+├── vite.config.js
+├── drizzle.config.ts        + Sumber skema dan lokasi migrasi
+├── wrangler.jsonc           + Konfigurasi Worker, aset dan binding
+└── tsconfig.json            + Pemeriksaan tipe server dan kontrak bersama
+```
+
+### Batas antarbagian
+
+- **Frontend.** Komponen memanggil fungsi di `src/api/` melalui modul seperti `src/useOrders.js`. Saat satu fitur beralih ke API, hentikan pembacaan dan penulisan data demo untuk fitur tersebut. Tampilkan kegagalan API kepada pengguna. Jangan mengimpor kode dari `server/` atau `db/` ke frontend.
+- **Kontrak bersama.** Simpan tipe dan aturan validasi yang aman untuk browser di `shared/`. Frontend JavaScript dapat merujuk tipe lewat JSDoc. Server tetap memvalidasi setiap permintaan. Hindari ketergantungan `shared/` pada Vue, Hono, binding Worker atau skema tabel.
+- **Backend.** Gunakan nama modul dari [PRD bagian 4](../platform_setrika_prd_arsitektur.md), misalnya `orders.ts` di setiap lapisan yang diperlukan. Controller menerjemahkan HTTP ke pemanggilan service. Service menentukan hak atas objek dan meneruskan transaksi yang sama ke semua repository yang terlibat.
+- **Database.** Sesuai PRD, gunakan Drizzle ORM dengan driver `pg` melalui Hyperdrive. Definisikan skema di `server/db/schema.ts`, hasilkan migrasi SQL di `db/migrations/`, lalu tinjau dan sertakan keduanya dalam perubahan yang sama. CI menerapkan migrasi lewat koneksi langsung. Worker hanya memakai peran aplikasi. Jalankan seed terpisah dari migrasi produksi.
+
+### Contoh alur pembuatan pesanan
+
+1. `src/useOrders.js` memanggil `src/api/orders.js` untuk mengirim `POST /api/orders` sesuai kontrak `shared/orders.ts`.
+2. `server/index.ts` memasang `server/routes/orders.ts`. Middleware memeriksa sesi, peran dan CSRF. `server/controllers/orders.ts` memvalidasi isi permintaan.
+3. `server/services/orders.ts` mengambil identitas customer dari sesi, memeriksa kepemilikan alamat dan menghitung harga. Melalui `server/repositories/orders.ts`, service menyimpan pesanan, rincian dan riwayat awal dalam satu transaksi.
+4. Setelah transaksi berhasil, controller mengirim data pesanan sesuai kontrak. Frontend memperbarui tampilan dari respons server.
+
+### Pengembangan, pengujian dan rilis
+
+Saat ini `npm run dev` dan `npm run build` hanya menjalankan Vite. Setelah API tersedia, jalankan Worker lokal berdampingan dengan Vite dan arahkan `/api/*` dari Vite ke Worker melalui proxy di `vite.config.js`. Gunakan database pengembangan dengan data fiktif. Untuk staging dan produksi, arahkan `main` di `wrangler.jsonc` ke `server/index.ts` dan `assets.directory` ke `./dist`. Pertahankan fallback SPA dari [panduan deploy](deploy-cloudflare.md).
+
+Pertahankan tes lama. Saat ini `npm run test:integration` menjalankan [skenario browser](../tests/run.mjs). Saat menambahkan tes baru, daftarkan skripnya di [package.json](../package.json) dan perbarui `test:all` agar mencakup direktori baru. Uji migrasi, isolasi data antar akun, rollback transaksi dan penerimaan pesanan bersamaan dengan PostgreSQL terisolasi.
+
+Urutan rilis per lingkungan adalah pemeriksaan tipe dan tes, build frontend, migrasi yang kompatibel dengan Worker lama, deploy Worker beserta aset, lalu verifikasi rute SPA dan API. Lakukan di staging sebelum produksi.
 
 ## Alur permintaan
 
@@ -19,8 +89,8 @@ Sebelum implementasi, inventarisasi nama Worker, domain, rute, binding, versi ya
 
 ### Persiapan lingkungan
 
-1. Pisahkan proyek Neon produksi dari pengembangan dan staging. Gunakan data fiktif di luar produksi. Samakan versi mayor PostgreSQL dan daftar ekstensi. Buat peran migrasi untuk DDL dan peran aplikasi dengan hak minimum.
-2. Buat konfigurasi Hyperdrive per lingkungan memakai endpoint Neon **direct** tanpa `-pooler` melalui TLS. Hyperdrive menangani pooling. Matikan cache kueri pada konfigurasi awal agar pembacaan sesi, status dan saldo selalu terkini. Ikuti [panduan Cloudflare untuk Neon](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
+1. Pisahkan proyek Neon produksi dari pengembangan dan staging. Gunakan data fiktif di luar produksi. Samakan versi mayor PostgreSQL dan daftar ekstensi. Buat peran migrasi untuk DDL dan peran aplikasi dengan hak minimum. Untuk lokal, gunakan koneksi langsung ke database pengembangan.
+2. Buat konfigurasi Hyperdrive terpisah untuk staging dan produksi memakai endpoint Neon **direct** tanpa `-pooler` melalui TLS. Hyperdrive menangani pooling. Matikan cache kueri pada konfigurasi awal agar pembacaan sesi, status dan saldo selalu terkini. Ikuti [panduan Cloudflare untuk Neon](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
 3. Tambahkan entry point Worker, kompatibilitas Node.js dan binding sesuai lingkungan. Gunakan `env.HYPERDRIVE.connectionString` di Worker. Simpan URL langsung untuk migrasi di secret CI. Jangan memasukkan kredensial ke Git, variabel `VITE_*`, bundle atau log.
 4. Atur [prioritas rute Worker](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) dengan `assets.run_worker_first` berisi `["/api/*"]`. Pertahankan fallback SPA untuk halaman biasa. Cegah cache HTTP pada respons pribadi.
 
@@ -36,7 +106,17 @@ Gunakan [model data PRD](../platform_setrika_prd_arsitektur.md) sebagai dasar. S
 | 4. Pembayaran | Hubungkan konfirmasi QRIS atau transfer, riwayat pembayaran, mutasi dompet dan pencairan mitra. | Konfirmasi berulang hanya mengkredit sekali. Kegagalan di tengah transaksi membatalkan semua perubahan terkait. |
 | 5. Produksi | Uji pemulihan, jalankan pilot terbatas dan pantau kesalahan, latensi serta biaya sebelum memperluas akses. | Jumlah pesanan, nilai pembayaran dan saldo sesuai catatan transaksi. Tidak ada kebocoran antar akun. |
 
-Gunakan foreign key, waktu `timestamptz`, rupiah bulat `bigint` dan indeks `orders(customer_id, created_at)`. Buat kunci unik per customer dan kunci idempotensi pesanan, serta per penyedia dan ID kejadian pembayaran. Dalam satu transaksi, validasi perubahan status, tulis riwayat dan catat mutasi terkait. Gunakan satu koneksi untuk seluruh transaksi. Jangan menahan transaksi selama menunggu layanan eksternal.
+Gunakan foreign key, waktu `timestamptz`, rupiah bulat `bigint` dan indeks `orders(customer_id, created_at)`. Untuk pembuatan pesanan, terapkan `UNIQUE (customer_id, idempotency_key)`. Customer yang sama dapat membuat pesanan lain dengan kunci baru. Untuk kejadian pembayaran, pastikan pasangan penyedia dan ID kejadian unik. Dalam satu transaksi, validasi perubahan status, tulis riwayat dan catat mutasi terkait. Gunakan satu koneksi untuk seluruh transaksi. Jangan menahan transaksi selama menunggu layanan eksternal.
+
+## Keputusan yang masih terbuka
+
+| Sebelum tahap | Hal yang perlu ditetapkan | Hasil yang diharapkan |
+|---|---|---|
+| Koneksi | Konfirmasi nama Worker, domain, binding aktif dan pelaksana CI setelah inventarisasi | Bukti dari checkout bersih bahwa prosedur instalasi, migrasi dan tes database dapat diulang di staging |
+| Identitas | Metode login per peran, masa berlaku sesi dan perilaku saat sesi berakhir | Kontrak login, logout dan galat akses yang disepakati FE dan BE |
+| Pesanan | Bentuk JSON, format nilai rupiah, lokasi kunci idempotensi dan respons saat kunci dipakai ulang | Contoh permintaan dan respons untuk sukses, pengiriman ulang dan konflik isi pesanan |
+| Pembayaran | Penyedia, verifikasi notifikasi dan penanganan kejadian yang datang di luar urutan | Aturan perubahan status dan skenario rekonsiliasi saldo |
+| Produksi | Batas kehilangan data, waktu pemulihan dan anggaran | Target terukur dan bukti simulasi pemulihan sebelum pilot |
 
 ## Validasi untuk pengguna di Jawa
 
