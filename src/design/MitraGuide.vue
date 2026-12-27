@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { ArrowRight, CheckCircle2, Clock, CircleAlert, Truck } from '@lucide/vue'
 import BrandMark from '../BrandMark.vue'
+import BrandPreview from './BrandPreview.vue'
 import LoginMethod from './LoginMethod.vue'
 
 const method = ref('whatsapp')
@@ -22,6 +23,7 @@ const colors = palette.map(([name, key]) => ({ name, hex: theme.getPropertyValue
       <RouterLink to="/mitra/login">Buka portal <ArrowRight :size="16" aria-hidden="true" /></RouterLink>
     </header>
     <h1>Sistem desain Mitra</h1>
+    <BrandPreview />
     <div class="examples">
       <div class="mitra-hero">
         <img src="./layanan.jpg" alt="" />
