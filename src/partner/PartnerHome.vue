@@ -11,6 +11,7 @@ import OrderPrice from '../OrderPrice.vue'
 import OrderActivity from '../OrderActivity.vue'
 import OrderProgress from '../customer/OrderProgress.vue'
 import PartnerDashboard from './PartnerDashboard.vue'
+import PartnerIroningResult from './PartnerIroningResult.vue'
 import PartnerIroning from './PartnerIroning.vue'
 import PartnerPickup from './PartnerPickup.vue'
 import PartnerIncome from './PartnerIncome.vue'
@@ -27,7 +28,9 @@ const pickup = computed(() => orders.value.find(order =>
   order.id === route.query.penjemputan && order.status === 'pickup'))
 const ironing = computed(() => orders.value.find(order =>
   order.id === route.query.setrika && order.status === 'ironing'))
-const dashboard = computed(() => ({ path: '/mitra', query: { ...route.query, penjemputan: undefined, setrika: undefined } }))
+const finished = computed(() => orders.value.find(order =>
+  order.id === route.query.selesaiSetrika && order.status === 'ready'))
+const dashboard = computed(() => ({ path: '/mitra', query: { ...route.query, penjemputan: undefined, setrika: undefined, selesaiSetrika: undefined } }))
 const { applicants, warning: applicantWarning, change: changeApplicant } = useApplicants()
 const partner = roles.mitra
 const availabilityKey = 'rapih.in.mitra.available'
@@ -100,14 +103,24 @@ async function followOrder(id) {
 function respond(order, accept) {
   if (!available.value) return
   const changed = transition(order.id, 'requested', accept ? { status: 'accepted', partnerName:'Mitra Demo', plate:'DEMO-01' } : { declined: true }, 'Mitra')
-  if (changed && accept) followOrder(order.id)
+  if (changed && accept && !finished.value) followOrder(order.id)
   message.value = changed
     ? order.id + (accept ? ' diterima. Alamat dan jadwal tersedia di tugas berjalan.' : ' ditolak.')
     : 'Tawaran sudah berubah.'
 }
 
+async function backToTask() {
+  const id = finished.value?.id
+  await router.push(dashboard.value)
+  if (id) await followOrder(id)
+}
+
 function advance(order, status, fields = {}, expected = order.status) {
   const changed = transition(order.id, expected, { ...fields, status }, 'Mitra')
+  if (changed && status === 'ready' && expected === 'ironing') {
+    message.value = ''
+    return router.replace({ query: { ...dashboard.value.query, selesaiSetrika: order.id } })
+  }
   if (changed && ('penjemputan' in route.query || 'setrika' in route.query)) {
     router.replace(dashboard.value).then(() => followOrder(order.id))
   } else if (changed) followOrder(order.id)
@@ -115,6 +128,10 @@ function advance(order, status, fields = {}, expected = order.status) {
 }
 
 async function openOrder(order, mode = 'detail') {
+  if (mode === 'detail' && order.status === 'ready') {
+    message.value = ''
+    return router.push({ query: { ...dashboard.value.query, selesaiSetrika: order.id } })
+  }
   if (mode === 'detail' && order.status === 'ironing') {
     return router.push({ query: { ...dashboard.value.query, setrika: order.id } })
   }
@@ -231,7 +248,12 @@ async function logout() {
       @detail="openOrder" @task="runTask">
       <template #ironing>
         <PartnerIroning :key="ironing?.id" :order="ironing" :dashboard="dashboard" :warning="warning"
-          @finish="advance($event, 'ready', { ironedDay: isoDay() }, 'ironing')" />
+          @finish="(order, ironingSeconds) => advance(order, 'ready', { ironedDay: isoDay(), ironingSeconds }, 'ironing')" />
+      </template>
+      <template #result="{ show }">
+        <PartnerIroningResult :order="finished" :offers="offers" :available="available"
+          :dashboard="dashboard" :warning="warning" :message="message"
+          @accept="respond($event, true)" @back="backToTask" @show="show" />
       </template>
       <template #pickup>
         <PartnerPickup :key="pickup?.id" :order="pickup" :dashboard="dashboard" @arrive="runTask" />

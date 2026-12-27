@@ -10,8 +10,11 @@ function contact() {
   result.value = ''
   dialog.value.showModal()
 }
+const finishing = ref(false)
 function finish() {
-  if (done.value === steps.length) emit('finish', props.order)
+  if (finishing.value || done.value !== steps.length) return
+  finishing.value = true
+  emit('finish', props.order, elapsed.value)
 }
 const props = defineProps({ order: Object, dashboard: Object, warning: String })
 const order = props.order
@@ -31,8 +34,9 @@ function checkStep(i, event) {
 const started = Date.now() - (sample ? 1456 : 0) * 1000
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 1000)
+const elapsed = computed(() => Math.max(0, Math.floor((now.value - started) / 1000)))
 const duration = computed(() => {
-  const seconds = Math.floor((now.value - started) / 1000)
+  const seconds = elapsed.value
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(n => String(n).padStart(2, '0')).join(':')
 })
@@ -125,7 +129,7 @@ onUnmounted(() => {
             <div><dt>Ongkir</dt><dd>{{ money(deliveryFee) }}</dd></div>
             <div class="total"><dt>Total Biaya Aktual</dt><dd>{{ money(order.total) }}</dd></div>
           </dl>
-          <button class="finish" :disabled="done !== steps.length" @click="finish">Selesai Setrika</button>
+          <button class="finish" :disabled="finishing || done !== steps.length" @click="finish">Selesai Setrika</button>
           <button @click="contact">Hubungi Pelanggan</button>
           <dialog ref="dialog" aria-labelledby="contact-title">
             <h2 id="contact-title">Hubungi Pelanggan · Simulasi</h2>

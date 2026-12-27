@@ -34,6 +34,7 @@ const { summary: payout, transfers, latest, error: payoutError, busy, update } =
   computed(() => props.completed), () => Boolean(props.warning))
 const route = useRoute()
 const router = useRouter()
+const viewingResult = computed(() => 'selesaiSetrika' in route.query)
 const viewingBalance = computed(() => route.query.panel === 'pencairan')
 const balanceButton = ref(null)
 let dashboardY = null
@@ -89,20 +90,21 @@ function show(title) {
 <template>
   <div class="board">
     <header>
-      <div class="top">
-        <div class="wordmark">Rapih<span>.in</span> Mitra</div>
-        <nav v-if="'setrika' in route.query">
+      <div class="top" :class="{ resultTop: viewingResult }">
+        <div v-if="!viewingResult" class="wordmark">Rapih<span>.in</span> Mitra</div>
+        <nav v-if="viewingResult || 'setrika' in route.query">
           <RouterLink to="/mitra">Beranda</RouterLink>
           <RouterLink to="/mitra" class="current">Manajemen Pesanan</RouterLink>
           <button @click="show('Bantuan Mitra')">Bantuan</button>
         </nav>
-        <button class="bell" aria-label="Notifikasi" @click="show('Notifikasi')">
+        <button v-if="!viewingResult" class="bell" aria-label="Notifikasi" @click="show('Notifikasi')">
           <Bell :size="21" /><i v-if="offers.length"></i>
         </button>
         <button class="avatar" aria-label="Profil Mitra" @click="show('Profil Mitra')">{{ name.slice(0, 1).toUpperCase() }}</button>
       </div>
     </header>
-    <slot v-if="'setrika' in route.query" name="ironing" />
+    <slot v-if="viewingResult" name="result" :show="show" />
+    <slot v-else-if="'setrika' in route.query" name="ironing" />
     <slot v-else-if="'penjemputan' in route.query" name="pickup" />
     <PartnerPayouts v-else-if="viewingBalance" :summary="payout" :now="now" :warning="payoutError || warning"
       :transfers="transfers" :busy="busy || !!payoutError || !!warning" @simulate="update"
@@ -215,6 +217,7 @@ function show(title) {
           <button class="action" @click="$emit('logout')"><LogOut :size="17" /> Keluar</button>
         </template>
         <p v-else-if="panelTitle === 'Notifikasi'">{{ offers.length }} tawaran baru dan {{ active.length }} pesanan berjalan. {{ message }}</p>
+        <p v-else-if="panelTitle === 'Syarat &amp; Ketentuan'">Simulasi lokal. Penerimaan pesanan tidak membuat transaksi atau penugasan nyata.</p>
         <p v-else>WhatsApp belum terhubung dalam demo. Siapkan nomor pesanan saat meminta bantuan.</p>
       </div>
     </dialog>
@@ -242,6 +245,12 @@ nav { display:flex; align-items:center; gap:28px; margin-right:auto }
 nav a { color:inherit; text-decoration:none; font-weight:600 }
 nav .current { color:var(--teal); border-bottom:2px solid }
 @media(max-width:900px){nav {display:none}}
+.resultTop nav { display:flex; margin:auto; font-size:16px }
+.resultTop::before { content:''; width:44px }
+@media(max-width:600px){
+  .resultTop::before { display:none }
+  .resultTop nav { gap:10px; font-size:12px }
+}
 .wordmark { color: var(--teal); font-size: 1.25rem; font-weight: 750; letter-spacing: -.04em; margin-right: auto; }
 .wordmark span { color: #e9a72b; }
 button { border: none; background: none; min-height: 44px; justify-content: center; padding: 0; color: var(--teal); font-weight: 650; border-radius: 9px; }

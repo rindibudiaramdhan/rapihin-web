@@ -149,6 +149,7 @@ if(stage==='T3'||stage==='demo'){
     await checks.nth(1).check()
     await checks.nth(2).check()
     await p.locator('.finish').evaluate(b=>{b.click(); b.click()})
+    await p.locator('.ironing-result .back').click()
     await p.locator('.working').waitFor()
   }
   async function verify(){
