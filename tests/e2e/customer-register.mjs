@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const stage = Number(process.argv[2])
-const dir = `docs/testing/register-customer/bukti/tahap-${stage}/${Date.now()}`
+const dir = process.env.QA_DIR || `docs/testing/register-customer/bukti/tahap-${stage}/${Date.now()}`
 mkdirSync(dir, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 5186, strictPort: true } })
 const report = {

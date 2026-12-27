@@ -95,7 +95,8 @@ report()
 
 const server=await createServer({server:{host:'127.0.0.1',port:5198}})
 await server.listen()
-const browser=await chromium.launch({channel:'msedge'})
+const browser=await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH } : { channel:'msedge' })
 env.browser='Edge '+browser.version()
 const baseURL=server.resolvedUrls.local[0]
 const profile='/customer/profil'

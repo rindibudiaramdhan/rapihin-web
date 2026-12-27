@@ -31,6 +31,8 @@ const report = {
 }
 const sizes = [[320,568],[375,667],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900]]
 const filter = new RegExp(process.argv[2] || '.')
+// TC-09 sampai TC-18 membuka HR, DM-02 membuka tab Customer.
+const crossRole = /^(E2E-|AL-|TC-(09|1[0-8])$|DM-02$)/
 const name = 'Sari Contoh'
 const address = 'Jl. Melati No. 14, Cilandak, Jakarta Selatan'
 const email = 'sari@example.test'
@@ -38,6 +40,8 @@ const phone = '0812-3456-7890'
 const password = randomUUID()
 
 async function scenario(id, width, height, run) {
+  if (process.env.QA_SUITE === 'mitra' && crossRole.test(id)) return
+  if (process.env.QA_SUITE === 'integration' && !crossRole.test(id)) return
   if (!filter.test(id)) return
   const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: 'reduce' })
   // Keep the Friday scheduler out of tests that expect a fresh, unclaimed balance.

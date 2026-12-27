@@ -13,6 +13,10 @@ npm run dev
 
 Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`. Untuk build produksi frontend, jalankan `npm run build`.
 
+## Pengujian
+
+Setelah `npm ci`, jalankan `npx playwright-core install chromium` untuk tes browser. Jalankan `npm run test:all` untuk seluruh kelompok regresi atau pilih `test:unit`, `test:mitra`, `test:customer` dan `test:integration` secara terpisah. Lihat [cakupan dan contoh perintah](tests/e2e/README.md) serta [laporan skrip npm](docs/testing/skrip/npm.md).
+
 ## Dokumentasi
 
 Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing/README.md). Siapkan skenario sebelum pengujian dan catat hasil aktual saat menjalankannya.
