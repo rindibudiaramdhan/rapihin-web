@@ -33,5 +33,7 @@ Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing
 | [Dashboard Admin](docs/dashboard-admin.md) | Ide dashboard, pemantauan pesanan, pembayaran, dan tindak lanjut. |
 | [Deploy ke Cloudflare](docs/deploy-cloudflare.md) | Build, konfigurasi SPA, deploy, dan pengujian URL langsung. |
 | [Rencana Neon PostgreSQL](docs/rencana-neon.md) | Integrasi Workers, skema, pengujian latensi di Jawa, pemulihan dan migrasi. |
+| [Rancangan database](docs/rencana-database.md) | Diagram relasi, kamus data, migrasi M01–M06, transaksi dan indeks. |
+| [Kesiapan produksi](docs/kesiapan-produksi.md) | Keputusan bisnis, urutan implementasi, syarat pilot dan pemulihan. |
 
 Untuk demo lintas role, buka masing-masing URL login di tab tersendiri pada browser dan alamat aplikasi yang sama. Login dan pembayaran disimulasikan. Data pesanan dan verifikasi tersimpan di browser.

@@ -1,0 +1,55 @@
+# Tahapan menuju rilis produksi rapih.in
+
+**Penilaian 28 Desember 2026 · belum siap menerima transaksi nyata.** Frontend dapat diterbitkan sebagai demo. Koneksi pengelolaan Neon dan Cloudflare sudah diperiksa. Aplikasi belum memiliki API Worker, skema transaksi atau bukti pengujian alur produksi.
+
+## Titik awal
+
+| Area | Bukti terakhir | Konsekuensi |
+|---|---|---|
+| Neon | [Verifikasi CLI dan MCP](testing/neon/README.md), PostgreSQL 18 Singapore. [Inventaris tabel](rencana-database.md) kosong pada database yang diperiksa. | Periksa target setiap migrasi. Jangan memakai URL lokal yang menunjuk produksi untuk pengembangan. |
+| Cloudflare | Pembacaan MCP pada 28 Desember menemukan aset aktif di `rapihin-web`, binding kosong, observability aktif, nol konfigurasi Hyperdrive dan belum ada `rapihin-web-staging`. API R2 mengembalikan 403 kode 10042 dan meminta aktivasi. | Siapkan staging terpisah. Aktifkan penyimpanan privat sebelum mengumpulkan berkas nyata. |
+| Repositori | [Skrip npm](../package.json) masih membangun Vue. `test:integration` menjalankan tes browser. | Tambahkan tes API dan database terisolasi sebelum mengandalkan regresi untuk rilis. |
+
+## Keputusan yang mendahului implementasi
+
+Catat pengambil keputusan, tanggal, contoh perhitungan dan kasus pengecualian pada [PRD bagian 10](../platform_setrika_prd_arsitektur.md). Nilai dari demo dipakai untuk contoh pengujian sampai kebijakan disetujui.
+
+| Penanggung jawab yang disarankan | Keputusan | Batas waktu |
+|---|---|---|
+| Produk dan operasional | Metode identitas per peran, persetujuan HR, training wajib, bukti dokumen, retensi | Sebelum M01–M02 |
+| Operasional dan produk | Terima manual atau otomatis, batas waktu tawaran, kapasitas mitra, area, pembatalan dan bukti antar balik | Sebelum M03 |
+| Produk dan keuangan | Tarif per kg atau potong, minimum, ongkir, komisi, revisi berat dan harga, kapan wajib bayar | Sebelum M03 |
+| Keuangan dan layanan pelanggan | Penyedia pembayaran, sengketa, kerusakan, refund, waktu hak cair, transfer tertunda dan rekonsiliasi | Sebelum M04–M05 |
+| Tim teknis dan pemilik layanan | Target ketersediaan, kehilangan data maksimum (RPO), waktu pulih maksimum (RTO), anggaran dan petugas insiden | Sebelum uji pemulihan |
+
+## Urutan kerja dan syarat lanjut
+
+Gunakan [kelompok migrasi M01–M06](rencana-database.md) dan [panduan instalasi](instalasi-cloudflare-neon.md). Kolom terakhir berisi bukti yang harus dikumpulkan. Belum ada tahap yang dinyatakan lulus.
+
+| Tahap | Pekerjaan | Syarat lanjut |
+|---|---|---|
+| 0 · Isolasi | Pisahkan proyek Neon nonproduksi, cabang dev, staging dan database CI sementara. Pisahkan peran migrasi dan aplikasi. Buat Worker staging tanpa rute produksi. | Daftar target dan izin diperiksa. Job uji berhenti bila ID proyek atau cabang di luar daftar nonproduksi yang diizinkan. Bundle, Git dan log bebas kredensial. |
+| 1 · Koneksi | Tambahkan Hono, TypeScript, Wrangler, Drizzle, `pg` dan Hyperdrive staging. Pasang `GET /api/health` tanpa detail internal dan pemeriksaan kesiapan database terbatas untuk operator. | Build bersih, pemeriksaan tipe dan dry-run lulus. `SELECT 1` melalui Worker staging berhasil. Gangguan database menghasilkan 503 tersaring pada pemeriksaan kesiapan. SPA dapat dimuat ulang dan API asing memberi 404 JSON. |
+| 2 · Identitas dan aktivasi | M01–M02. Uji daftar mitra, revisi HR, training, aktivasi, logout dan pencabutan akses. Aktifkan R2 privat jika berkas wajib. | Sesi berlaku lintas muat ulang, staf diuji per peran, keputusan ganda ditolak, pengguna lain tidak bisa mengambil profil atau dokumen. Status bertahan setelah berganti perangkat. |
+| 3 · Pesanan | M03. Ganti data browser dengan API untuk customer dan mitra. Kunci kontrak request, response dan galat. Jalankan perhitungan harga di server. | Dua permintaan identik membuat satu order. Dua mitra berebut menghasilkan satu penugasan. Revisi harga lama ditolak. Alamat lama tetap benar sesudah profil berubah. |
+| 4 · Transaksi sandbox | M04–M05. Integrasikan penyedia uji, bukti lunas, penyelesaian pekerjaan, pengembalian, dompet dan pencairan. | Notifikasi berulang atau tidak berurutan, kegagalan transaksi dan timeout transfer tidak menggandakan dana. Total pesanan, penyedia, pendapatan, pencairan dan saldo cocok sampai rupiah terakhir. |
+| 5 · Operasional | M06 sesuai fitur pilot. Sediakan kanal komplain, jalur eskalasi, audit, alarm dan latihan insiden. Matikan fitur yang belum siap. | Ada petugas, prosedur gangguan dan hasil uji alarm. Akses lintas peran ditolak. Pemulihan ke database terisolasi terbukti memenuhi RPO dan RTO. |
+| 6 · Pilot | Rilis revisi staging yang lulus ke satu area dengan batas pengguna dan transaksi yang disepakati. Pantau per hari sampai satu siklus pencairan lengkap. | Tidak ada akses tidak sah, selisih saldo atau transaksi ganda. Target latensi, biaya dan dukungan tercapai. Catat persetujuan sebelum memperluas area. |
+
+## Daftar periksa sebelum pilot
+
+- [ ] Revisi Git, versi Worker yang bisa dipulihkan, target database, versi migrasi, penanggung jawab dan waktu rilis tercatat. Pastikan hanya satu proses deploy per lingkungan.
+- [ ] Tes regresi UI, unit API, integrasi PostgreSQL, migrasi dari kosong dan versi sebelumnya, serta kompatibilitas Worker lama lulus pada revisi kandidat.
+- [ ] Akun dan sandi demo, simulasi OTP, bypass peran, QR demo dan tombol pelunasan simulasi tidak tersedia dalam build produksi. Uji akses langsung ke API dengan identitas salah, sesi kedaluwarsa dan peran yang dicabut.
+- [ ] Uji pembatasan percobaan login, proteksi CSRF, akses objek privat dan validasi notifikasi penyedia. Verifikasi log tidak memuat nomor telepon, alamat lengkap, berkas atau token.
+- [ ] Uji [target latensi dan biaya](rencana-neon.md#validasi-untuk-pengguna-di-jawa). Usulan p95 saat aktif di bawah 200 ms untuk daftar pesanan dan 500 ms untuk pembuatan. Laporkan waktu akses pertama secara terpisah.
+- [ ] Pantau rasio 5xx, waktu kueri, pembayaran tertunda, antrean outbox, transfer tidak pasti, selisih saldo dan biaya. Uji alarm ke petugas dan catat siapa yang dapat menghentikan penerimaan order atau pencairan.
+- [ ] Jalankan latihan rollback Worker dan pemulihan database serta bukti R2. Rekonsiliasi data keuangan terhadap penyedia. Simpan hasil tanpa rahasia di [indeks laporan](testing/README.md).
+
+## Jika pilot bermasalah
+
+Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo atau kegagalan pemulihan. Batasi operasi terdampak, pertahankan pencatatan notifikasi pembayaran dengan aman dan cegah transfer ulang otomatis. Pulihkan Worker sebelumnya jika masih kompatibel. Untuk korupsi data, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia) dan cocokkan transaksi baru sebelum membuka penulisan. Catat insiden, koreksi dan bukti uji ulang.
+
+## Paket kerja pertama
+
+Mulai dengan tahap 0 dan 1 di staging. Hasil yang dituju adalah satu revisi yang bisa dibangun ulang dari checkout bersih dan membuktikan jalur Vue → Worker → Hyperdrive → Neon dengan data fiktif. Sesudah itu terapkan M01–M02 sebagai alur bisnis pertama. Jangan menjalankan migrasi produksi selama tahap ini.

@@ -75,34 +75,34 @@ Gabungkan contoh berikut dengan konfigurasi aktif di `wrangler.jsonc`. Ganti nam
 
 ```json
 {
-  "name": "rapih-in-local",
+  "name": "rapihin-web",
   "main": "server/index.ts",
-  "compatibility_date": "2026-12-08",
+  "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_PRODUCTION>" }],
   "env": {
-    "staging": {
-      "name": "rapih-in-staging",
-      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
+    "local": {
+      "name": "rapihin-web-local",
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_NONPRODUKSI>" }]
     },
-    "production": {
-      "name": "rapih-in",
-      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_PRODUCTION>" }]
+    "staging": {
+      "name": "rapihin-web-staging",
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
     }
   }
 }
 ```
 
-Gunakan konfigurasi tingkat atas hanya untuk pengembangan lokal dengan variabel URL pengembangan. Jangan aktifkan binding jarak jauh untuk tes lokal. [Koneksi lokal](https://developers.cloudflare.com/hyperdrive/configuration/local-development/) melewati pooling dan cache Hyperdrive sehingga staging tetap diperlukan.
+**Konfigurasi tingkat atas menargetkan produksi.** Gunakan `--env staging` untuk Worker uji. Selama tahap awal, kerjakan di cabang terpisah dan jangan gabungkan contoh dengan placeholder ke `main`. Jalankan lokal dengan `--env local` dan URL pengembangan dari langkah 3. Hentikan proses bila URL kosong atau target tidak sesuai. Jangan aktifkan binding jarak jauh untuk tes lokal. [Koneksi lokal](https://developers.cloudflare.com/hyperdrive/configuration/local-development/) melewati pooling dan cache Hyperdrive sehingga staging tetap diperlukan.
 
 Di `server/index.ts`, pasang rute Hono dan kembalikan 404 JSON untuk API yang tidak dikenal. Di `server/db/`, buat `pg.Client` per permintaan yang membutuhkan database dengan `env.HYPERDRIVE.connectionString`, hubungkan, lalu gunakan `drizzle(client)` dari `drizzle-orm/node-postgres`. Tutup koneksi setelah operasi selesai, termasuk saat gagal. Ikuti [contoh Drizzle untuk Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/).
 
-Untuk foto dan bukti transfer, buat bucket privat berbeda per lingkungan. Tambahkan `"r2_buckets": [{ "binding": "FILES", "bucket_name": "rapih-in-staging" }]` di dalam `env.staging` dan gunakan nama bucket produksi di `env.production`. Gunakan [binding R2](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) dan periksa izin pengguna sebelum melayani objek.
+Untuk foto dan bukti transfer, buat bucket privat berbeda per lingkungan. Tambahkan `"r2_buckets": [{ "binding": "FILES", "bucket_name": "rapihin-files-staging" }]` di dalam `env.staging` dan gunakan nama bucket produksi di tingkat atas. Gunakan [binding R2](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) dan periksa izin pengguna sebelum melayani objek.
 
 ## 5. Migrasi dan pengembangan lokal
 
@@ -134,16 +134,16 @@ Sertakan tipe hasil Wrangler dalam `tsconfig.json`. Build awal menyediakan `dist
 
 | Terminal | Perintah |
 |---|---|
-| API dengan URL aplikasi pengembangan dari langkah 3 | `npx wrangler dev --port 8787` |
+| API dengan URL aplikasi pengembangan dari langkah 3 | `npx wrangler dev --env local --port 8787` |
 | Vue dengan proxy API | `npm run dev` |
 
 Buka `http://localhost:5173/hr/login`. Dari origin yang sama, periksa bahwa `/api/rute-tidak-ada` menghasilkan 404 JSON. Uji `SELECT 1` melalui pemeriksaan internal dan pastikan data uji hanya muncul di cabang pengembangan.
 
 ## 6. Rilis dan pemeriksaan
 
-Rekomendasi awal adalah [GitHub Actions untuk Workers](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) jika repositori menggunakan GitHub. Gunakan satu jalur deploy per lingkungan. Saat beralih dari deploy otomatis frontend, cegah build lama menerbitkan Worker secara bersamaan.
+Pertahankan Cloudflare Workers Builds untuk produksi dari `main`. Gunakan CI terpisah untuk menguji [migrasi](rencana-database.md) dan kendalikan urutan rilis sesuai [kriteria pilot](kesiapan-produksi.md). Jangan menjalankan deploy kedua dari GitHub Actions untuk revisi dan lingkungan yang sama.
 
 1. Dari checkout bersih jalankan `npm ci`, buat tipe Wrangler, periksa TypeScript, jalankan regresi dan tes database terisolasi, lalu `npm run build`. Daftarkan tes backend dan database terlebih dahulu sesuai [rencana pengujian](rencana-neon.md#pengembangan-pengujian-dan-rilis).
 2. Validasi paket dengan `npx wrangler deploy --dry-run --env staging`. Periksa nama Worker, binding dan target migrasi. Jalankan migrasi satu kali dengan akses eksklusif antarproses rilis, lalu `npx wrangler deploy --env staging`.
 3. Uji URL login langsung, 404 JSON, koneksi Hyperdrive dan isolasi data antar akun. Simulasikan kegagalan database di staging dan pastikan respons 503 tanpa detail koneksi. Catat hasil sesuai [standar pengujian](testing/README.md).
-4. Setelah staging lulus, gunakan revisi yang sama dan ulangi langkah rilis dengan `--env production` serta secret produksi. Verifikasi rute dan koneksi tanpa simulasi gangguan. Jika gagal, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia).
+4. Setelah staging lulus, validasi kandidat produksi dengan `npx wrangler deploy --dry-run`. Terapkan migrasi kompatibel melalui job produksi yang dilindungi. Blokir promosi ke `main` sampai migrasi berhasil untuk kandidat yang sama. Workers Builds menjalankan `npm run build` dan `npx wrangler deploy` tanpa flag lingkungan. Verifikasi rute dan koneksi tanpa simulasi gangguan. Jika gagal, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia).

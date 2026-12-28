@@ -1,0 +1,175 @@
+# Rancangan PostgreSQL rapih.in
+
+**Usulan 28 Desember 2026 · dasar kode `cf0a6b4`.** Target pertama adalah satu alur yang bisa diuji dari pendaftaran mitra hingga aktivasi oleh HR dan penyelesaian training. Pembayaran riil menunggu rekonsiliasi dan pemulihan teruji. Lihat [urutan rilis](kesiapan-produksi.md).
+
+## Kondisi awal dan batasan
+
+- Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
+- [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Repositori belum memiliki skema Drizzle, migrasi SQL atau API Worker. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal. Rancangan ini merinci model tersebut dan mengusulkan penyesuaian berdasarkan perilaku frontend.
+- [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
+- `.env.local` saat ini menunjuk produksi. Siapkan proyek nonproduksi dengan data fiktif sebelum perintah migrasi pertama. Ikuti [panduan lingkungan dan kredensial](instalasi-cloudflare-neon.md).
+
+## Relasi inti
+
+Diagram menampilkan jalur utama. Satu pesanan dapat memiliki beberapa versi harga dan percobaan pembayaran. Satu pencairan dapat mencakup pendapatan dari banyak pesanan.
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : memiliki
+    roles ||--o{ user_roles : memberi
+    users ||--o| customer_profiles : pelanggan
+    users ||--o| partner_profiles : mitra
+    partner_profiles ||--o{ hr_verifications : ditinjau
+    partner_profiles ||--o{ training_progress : belajar
+    customer_profiles ||--o{ addresses : menyimpan
+    customer_profiles ||--o{ orders : memesan
+    orders ||--|{ order_items : berisi
+    orders ||--o{ order_assignments : ditugaskan
+    partner_profiles ||--o{ order_assignments : menerima
+    orders ||--o{ order_quotes : dihitung
+    order_quotes ||--o{ payments : ditagih
+    payments ||--o{ payment_events : dikonfirmasi
+    payments ||--o{ refunds : dikembalikan
+    orders ||--o| handovers : diserahkan
+    orders ||--o| earnings : menghasilkan
+    partner_profiles ||--o| wallets : memiliki
+    wallets ||--o{ wallet_transactions : mencatat
+    wallets ||--o{ withdrawals : mencairkan
+    withdrawals ||--|{ withdrawal_items : mencakup
+    earnings ||--o{ withdrawal_items : dialokasikan
+```
+
+## Konvensi dan sumber skema
+
+- Gunakan satu skema aplikasi `app`. `server/db/schema.ts` mengekspor modul `server/db/schema/*.ts`. Drizzle Kit menghasilkan SQL bernomor dan metadata di `db/migrations/`. Catat versi yang sudah diterapkan secara terpisah dari tabel aplikasi. Bekukan migrasi yang sudah dirilis.
+- Gunakan `id uuid` sebagai PK internal kecuali kunci gabungan dan profil berkunci `user_id`. Semua referensi menggunakan FK bertipe sama dengan target. Gunakan `created_at timestamptz`, `updated_at` untuk baris yang bisa berubah, serta `version integer` untuk perubahan bersaing. Tampilkan waktu di `Asia/Jakarta`. Nomor publik `RPH-…` berasal dari sequence unik server.
+- Kolom wajib memakai `NOT NULL`. Kolom waktu kejadian yang belum berlangsung boleh kosong. Kode status dibatasi `CHECK` atau tabel referensi. Batasi penghapusan induk transaksi dengan `RESTRICT`. Riwayat dan mutasi hanya boleh ditambah. Koreksi dengan entri baru yang merujuk entri lama.
+- Simpan rupiah sebagai `bigint`. Kirim sebagai string desimal di JSON dan konversi secara eksplisit di klien. Nilai tagihan positif, biaya tidak negatif, mutasi bertanda. Simpan berat dalam gram bulat dan jumlah potong sebagai bilangan bulat. Batasi JSON ke salinan data yang perlu dipertahankan dengan versi format.
+
+## Kelompok migrasi dan kamus data
+
+M01–M06 adalah kelompok pekerjaan. Setiap kelompok boleh terdiri dari beberapa migrasi bernomor. Nama kolom berikut mencakup data utama dan aturan yang perlu diuji.
+
+### M01 · Identitas dan audit
+
+| Tabel | Kolom dan aturan |
+|---|---|
+| `users` | `phone_e164` dan `email_normalized` unik saat terisi, minimal satu wajib. Simpan waktu verifikasi, `display_name` dan `status`. Jangan menggabungkan akun otomatis dari data demo. |
+| `roles`, `user_roles` | `roles.code` unik untuk customer, mitra, HR dan admin. PK gabungan `(user_id, role_id)`, simpan pemberi dan waktu pemberian. Pendaftaran publik tidak dapat memberi peran staf. |
+| `sessions` | FK pengguna, `token_hash` unik, `expires_at`, `revoked_at`. Periksa masa berlaku, akun dan peran pada server. Logout mencabut sesi. |
+| `auth_challenges` | Tujuan, identitas terproteksi, batas percobaan, kedaluwarsa, waktu pakai dan referensi penyedia OTP. Tetapkan metode login sebelum finalisasi. Jangan menyimpan kode mentah. |
+| `audit_logs` | Aktor atau proses sistem, tindakan, jenis dan ID objek, waktu, `request_id`, hasil dan alasan tersaring. Catat perubahan izin dan tindakan staf tanpa token atau isi dokumen. |
+
+### M02 · Profil, wilayah dan aktivasi
+
+| Tabel | Kolom dan aturan |
+|---|---|
+| `customer_profiles`, `addresses` | Profil memakai PK sekaligus FK `user_id → users.id`. Alamat memuat `customer_id`, area, penerima, kontak, alamat dan petunjuk. Maksimal satu alamat utama aktif per customer. |
+| `partner_profiles`, `hr_verifications` | PK profil `user_id`. Simpan pengalaman, kendaraan, status dan revisi profil. Setiap keputusan menyimpan mitra, petugas HR, revisi yang dilihat, keputusan, alasan dan waktu. Unik per mitra dan revisi. |
+| `service_areas`, `partner_service_areas`, `partner_availability` | Kode area unik, PK pasangan mitra dan area. Satu baris ketersediaan per mitra dengan `available` dan waktu perubahan. Ketersediaan berbeda dari kelulusan. |
+| `training_materials`, `training_progress`, `training_assessments` | Materi unik per kode dan versi, penanda wajib. Progres unik per mitra dan versi materi. Simpan nomor percobaan dan nilai bila ujian diwajibkan. |
+| `files`, `partner_documents` | Kunci objek R2 privat unik, pemilik, jenis, ukuran, status pemeriksaan dan batas retensi. Kaitkan dokumen dengan mitra, jenis dokumen dan revisi. Otorisasi setiap unduhan. |
+
+Usulan transisi mengikuti [status pelamar](../src/applicants.js). `verifikasi → revisi → verifikasi` menaikkan revisi saat dikirim ulang. HR dapat memilih `ditolak` atau `training`. Sistem hanya mengubah `training → aktif` setelah seluruh kewajiban terpenuhi. Penangguhan menutup akses menerima tugas. Catat keputusan dan perubahan profil dalam transaksi yang sama.
+
+### M03 · Katalog dan pesanan
+
+| Tabel | Kolom dan aturan |
+|---|---|
+| `services`, `perfume_options`, `tariffs` | Kode katalog unik. Tarif per layanan, area, unit, tarif satuan, minimum, ongkir, komisi dalam basis poin dan masa berlaku. Cegah dua periode berlaku tumpang tindih untuk kombinasi sama. |
+| `orders` | `public_code` unik, `customer_id`, `area_id`, `address_id`, salinan alamat dan kontak, opsi parfum, awal dan akhir slot, status, versi, `idempotency_key`, `request_hash`. Pastikan awal sebelum akhir dan alamat milik customer. |
+| `order_items` | FK order, layanan dan tarif. Bekukan nama, unit, tarif, minimum dan jumlah estimasi. MVP membuat satu baris per order. Jangan menerima harga dari browser. |
+| `order_offers`, `order_assignments` | Tawaran menyimpan order, mitra, waktu habis dan jawaban. Penugasan menyimpan order, mitra, waktu diterima, waktu berakhir dan alasan. Hanya satu penugasan aktif per order. |
+| `order_weight_records`, `order_quotes` | Pengukuran per item dan revisi, pembuat, gram atau potong. Penawaran harga per order dan revisi merujuk pengukuran, ongkir, nilai jasa, total, keputusan customer serta waktu. Satu revisi disetujui per order. |
+| `order_status_histories`, `order_photos`, `handovers` | Riwayat unik `(order_id, version)` berisi asal, tujuan, aktor, waktu dan alasan. Foto menghubungkan order, tahap dan file. Serah terima unik per order dengan penerima, mitra, waktu dan bukti sesuai kebijakan. |
+
+Ikuti [status customer](../src/orders.js) dan [tugas mitra](../src/partner/workflow.js) sebagai kontrak awal. Aktivitas mencari mitra berada di `order_offers` selama order berstatus `requested`. Hindari menyimpan dua rangkaian status paralel dari PRD dan UI.
+
+| Perpindahan | Aktor dan prasyarat |
+|---|---|
+| `requested → accepted → pickup` | Mitra aktif menerima tawaran yang belum habis lalu memulai penjemputan. |
+| `pickup → review → disputed → review` | Mitra mencatat hasil aktual. Jika customer meminta tinjauan, buat revisi baru dan pertahankan versi lama. |
+| `review → payment → paid` | Customer menyetujui revisi terbaru. Hanya konfirmasi pembayaran terverifikasi yang dapat menandai lunas. |
+| `paid → ironing → ready → returning → delivered` | Mitra yang ditugaskan melaporkan setiap tahap. Serah terima wajib dicatat sebelum penutupan. |
+| `requested / accepted → cancelled` | Usulan awal sebelum penjemputan. Batalkan tawaran dan tutup penugasan secara atomik. Finalisasi biaya pembatalan dan aturan sengketa sebelum pilot. |
+
+**Contoh uji dari demo.** Untuk layanan reguler 0,5 kg dengan minimum tagihan 1 kg, tarif Rp7.000/kg dan ongkir Rp10.000, estimasi Rp17.000. Hasil aktual 1,2 kg menghasilkan Rp18.400. Layanan `pcs` hanya menerima jumlah potong bulat positif. Batas input kg demo 500–30.000 gram kelipatan 100 gram. Uji kembali minimum, pembulatan dan batas dengan pemilik bisnis sebelum menjadikannya aturan produksi.
+
+### M04 · Pembayaran dan pengembalian dana
+
+| Tabel | Kolom dan aturan |
+|---|---|
+| `payments` | Satu baris per percobaan berisi order, revisi harga yang disetujui, metode, penyedia, ID eksternal, nilai, status, kedaluwarsa dan waktu lunas. Unik per penyedia dan ID eksternal. Maksimal satu pembayaran yang diterapkan ke order. |
+| `payment_events` | Unik `(provider, event_id)`. Simpan referensi pembayaran jika sudah ditemukan, jenis, waktu terima, hasil verifikasi dan status pemrosesan. Tandai kejadian yang belum cocok untuk diperiksa. |
+| `receipts`, `refunds` | Nomor kuitansi unik, satu per pembayaran sah dengan salinan rincian. Pengembalian dana menyimpan pembayaran, jumlah, alasan, pengesah, status dan kunci idempotensi unik. Kunci pembayaran sebelum mengecek batas total refund. |
+| `outbox_events` | Jenis, ID objek, kunci deduplikasi unik, waktu siap, jumlah percobaan dan hasil. Tulis bersama transaksi bisnis. Proses pengiriman ke layanan luar setelah commit. |
+
+Ganti [timer pembayaran browser](../src/customer/payment.js) dengan `expires_at` server. Perpanjangan membuat percobaan baru. Jika dua percobaan sama-sama dibayar, catat keduanya dan arahkan kelebihan ke rekonsiliasi. Gunakan `applied_at` sebagai penanda penerapan yang tetap ada setelah refund. Jangan menurunkan status lunas karena notifikasi kedaluwarsa yang terlambat.
+
+### M05 · Pendapatan dan pencairan
+
+| Tabel | Kolom dan aturan |
+|---|---|
+| `earnings` | `order_id` unik, mitra, nilai jasa, persentase komisi yang dibekukan, komisi, nilai bersih, waktu layak cair dan status penahanan. Nilai bersih = jasa dikurangi komisi. |
+| `wallets`, `wallet_transactions` | Satu dompet per mitra dalam IDR. Mutasi mencatat dompet, jenis, sumber, kunci unik per kejadian bisnis dan perubahan saldo tersedia serta tertahan. Hitung saldo dari jumlah mutasi. Simpan referensi pembalik saat koreksi. |
+| `withdrawals`, `withdrawal_items` | Pencairan memuat dompet, jumlah, manual atau otomatis, referensi tujuan terproteksi, status, referensi transfer unik dan pencairan sebelumnya bila diulang. Detail memakai PK `(withdrawal_id, earning_id)` serta `released_at` untuk alokasi yang gagal definitif. |
+
+Contoh sebelumnya menghasilkan jasa Rp8.400. Dengan rumus [komisi demo](../src/partner/workflow.js) 12% per pesanan di luar ongkir, komisi Rp1.008 dan pendapatan Rp7.392. [Jadwal Jumat dan retry](../src/partner/payouts.js) masih simulasi. Tentukan otoritas persetujuan, masa tahan, hari libur dan penanganan refund setelah pencairan.
+
+| Kejadian | Δ tersedia | Δ tertahan | Perlindungan |
+|---|---:|---:|---|
+| Pendapatan layak cair | +7.392 | 0 | Satu kredit per order setelah syarat terpenuhi |
+| Pencairan diajukan | −7.392 | +7.392 | Kunci dompet dan alokasi pendapatan |
+| Transfer berhasil | 0 | −7.392 | Finalisasi satu kali |
+| Alternatif jika gagal definitif | +7.392 | −7.392 | Lepas alokasi satu kali, simpan percobaan lama |
+
+Jika hasil transfer belum pasti, pertahankan dana tertahan sampai rekonsiliasi. Jangan mengirim ulang hanya karena timeout. Cocokkan nilai transfer dengan total detail dan mitra pemilik dompet.
+
+### M06 · Kualitas dan dukungan
+
+- `ratings` menyimpan satu penilaian 1–5 dari pemilik order setelah serah terima. `complaints` memuat order, pelapor, kategori, petugas, status dan penyelesaian. Kaitkan bukti melalui `complaint_files`. Hubungkan komplain ke penahanan pendapatan sebelum pencairan bila kebijakan mengharuskan.
+- Bila [chat](../src/customer/useDemoChat.js) diaktifkan, batasi `chat_threads` per penugasan dan `chat_messages` per pengirim dengan nomor pesan klien unik dalam percakapan. Penugasan ulang tidak membuka riwayat mitra sebelumnya. Tetapkan retensi sebelum menyimpan pesan.
+- Komplain dan eskalasi wajib tersedia saat pilot, setidaknya melalui prosedur manual yang tercatat. Sembunyikan chat dan rating bila belum siap.
+
+## Integritas dan akses konkuren
+
+Pastikan data yang ditautkan benar-benar berasal dari transaksi yang sama. Tambahkan kunci unik pasangan di tabel induk sebelum membuat FK gabungan berikut.
+
+| Tabel anak | Referensi | Kesalahan yang dicegah |
+|---|---|---|
+| `orders(customer_id, address_id)` | `addresses(customer_id, id)` | Customer memakai alamat akun lain |
+| `order_weight_records(order_id, item_id)` | `order_items(order_id, id)` | Hasil timbang tersimpan pada pesanan lain |
+| `order_quotes(order_id, measurement_id)` | `order_weight_records(order_id, id)` | Harga dihitung dari pengukuran pesanan lain |
+| `payments(order_id, quote_id)` | `order_quotes(order_id, id)` | Pembayaran dikaitkan ke penawaran pesanan lain |
+
+Model satu pengukuran per revisi harga berlaku untuk MVP satu item per pesanan. Sebelum mendukung beberapa item, tambahkan rincian per revisi untuk mengaitkan setiap item dengan pengukuran dan subtotal yang disetujui.
+
+Contoh indeks inti untuk diterjemahkan ke Drizzle setelah nama kolom disepakati. Ini potongan desain, belum menjadi migrasi.
+
+```sql
+CREATE UNIQUE INDEX orders_request ON app.orders (customer_id, idempotency_key);
+CREATE INDEX orders_customer_page ON app.orders (customer_id, created_at DESC, id DESC);
+CREATE UNIQUE INDEX active_assignment ON app.order_assignments (order_id)
+  WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX accepted_quote ON app.order_quotes (order_id)
+  WHERE decision = 'approved';
+CREATE UNIQUE INDEX applied_payment ON app.payments (order_id)
+  WHERE applied_at IS NOT NULL;
+CREATE UNIQUE INDEX allocated_earning ON app.withdrawal_items (earning_id)
+  WHERE released_at IS NULL;
+CREATE INDEX wallet_history ON app.wallet_transactions (wallet_id, created_at DESC, id DESC);
+```
+
+- **Buat order.** `POST /api/orders` wajib membawa `Idempotency-Key`. Gunakan identitas sesi, simpan hash isi permintaan yang dinormalisasi, order, item dan riwayat awal dalam satu transaksi. Kunci sama dan isi sama mengembalikan order lama. Isi berbeda menghasilkan HTTP 409.
+- **Terima tugas.** Kunci order, periksa area, tawaran, ketersediaan dan versi. Ubah status bersyarat, buat penugasan, tutup tawaran lain dan tulis riwayat. Satu transaksi menang, pesaing menerima 409. Jika kapasitas mitra dibatasi satu tugas, tambahkan indeks unik parsial serupa pada `partner_id`.
+- **Bayar.** Validasi notifikasi penyedia, cocokkan mata uang, nominal dan referensi. Kunci order lalu pembayaran. Catat kejadian, terapkan pembayaran, terbitkan kuitansi dan perbarui riwayat dalam transaksi yang sama. Duplikat kejadian yang telah diproses tidak boleh menggandakan dampak. Pisahkan penerimaan pembayaran dari hak pencairan.
+- **Cairkan.** Kunci dompet lalu pendapatan menurut ID yang terurut. Tolak saldo negatif atau pendapatan teralokasi. Simpan reservasi, detail dan perintah transfer secara atomik. Pakai kunci transfer stabil pada penyedia. Koreksi dengan mutasi pembalik yang dapat ditelusuri.
+- **Uji indeks.** Tambahkan indeks untuk FK yang sering dicari, tawaran per mitra dan status, tenggat pembayaran serta antrean outbox. Ukur dengan `EXPLAIN ANALYZE` pada data fiktif representatif di staging. Tinjau rencana kueri sebelum menambah indeks lain.
+
+## Kriteria penerimaan migrasi
+
+1. Jalankan SQL yang sama dari database kosong dan versi sebelumnya. Eksekusi ulang tidak menambah objek atau data. Uji kegagalan di tengah proses dan pastikan rilis berhenti. Pisahkan seed referensi dari data uji.
+2. Jalankan tes lintas akun, keputusan HR bersamaan, revisi harga basi, penugasan paralel, duplikasi webhook, pembayaran terlambat, refund berlebih dan pencairan bersamaan. Periksa jumlah baris, perubahan status dan total rupiah.
+3. Pastikan peran Worker tidak bisa mengubah skema, menghapus audit atau mengedit mutasi lama. Pisahkan kredensial migrasi dan akses baca operasional. Tentukan retensi serta prosedur penghapusan data pribadi, salinan alamat, bukti dan cadangan.
+4. Setiap perubahan skema harus tetap bisa dibaca Worker versi sebelumnya selama masa pemulihan. Tambahkan struktur, isi data bertahap, validasi lalu pindahkan pembaca. Hapus kolom lama dalam rilis terpisah setelah masa rollback berakhir.
+5. Simpan skenario sebelum pengujian dan bukti aktual menurut [standar pengujian](testing/README.md). Semua kriteria di atas masih menunggu implementasi.

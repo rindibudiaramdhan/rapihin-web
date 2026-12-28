@@ -6,7 +6,9 @@ Untuk menyiapkan lingkungan, ikuti [panduan instalasi Vue, Worker dan Neon](inst
 
 ## Titik awal
 
-[Panduan deploy](deploy-cloudflare.md) melayani Vue/Vite dari `dist` melalui Workers Static Assets. [Login](../src/auth.js) memakai penyimpanan demo dan memori. [Pesanan](../src/useOrders.js) dibaca dari browser. D1 merupakan usulan lama. Konfigurasi akun Cloudflare aktif belum diverifikasi.
+Lihat [rancangan database](rencana-database.md) untuk hasil inventaris Neon, diagram relasi, kamus data dan kelompok migrasi M01–M06. Gunakan [tahapan rilis produksi](kesiapan-produksi.md) untuk keputusan bisnis, uji staging dan kriteria pilot.
+
+[Panduan deploy](deploy-cloudflare.md) melayani Vue/Vite dari `dist` melalui Workers Static Assets. [Login](../src/auth.js) memakai penyimpanan demo dan memori. [Pesanan](../src/useOrders.js) dibaca dari browser. D1 merupakan usulan lama. Pemeriksaan Cloudflare pada 28 Desember 2026 menemukan Worker produksi `rapihin-web` tanpa binding atau konfigurasi Hyperdrive.
 
 Sebelum implementasi, inventarisasi nama Worker, domain, rute, binding, versi yang bisa dipulihkan dan sumber data aktif di dashboard. Jika ada data nyata di layanan lain, hentikan perpindahan sampai pemetaan, salinan cadangan dan rekonsiliasinya disetujui. Jangan mengimpor akun, saldo atau pesanan dari browser sebagai data tepercaya.
 
@@ -112,7 +114,7 @@ Gunakan foreign key, waktu `timestamptz`, rupiah bulat `bigint` dan indeks `orde
 
 | Sebelum tahap | Hal yang perlu ditetapkan | Hasil yang diharapkan |
 |---|---|---|
-| Koneksi | Konfirmasi nama Worker, domain, binding aktif dan pelaksana CI setelah inventarisasi | Bukti dari checkout bersih bahwa prosedur instalasi, migrasi dan tes database dapat diulang di staging |
+| Koneksi | Konfirmasi domain staging dan koordinasi migrasi CI dengan Workers Builds | Bukti dari checkout bersih bahwa prosedur instalasi, migrasi dan tes database dapat diulang di staging |
 | Identitas | Metode login per peran, masa berlaku sesi dan perilaku saat sesi berakhir | Kontrak login, logout dan galat akses yang disepakati FE dan BE |
 | Pesanan | Bentuk JSON, format nilai rupiah, lokasi kunci idempotensi dan respons saat kunci dipakai ulang | Contoh permintaan dan respons untuk sukses, pengiriman ulang dan konflik isi pesanan |
 | Pembayaran | Penyedia, verifikasi notifikasi dan penanganan kejadian yang datang di luar urutan | Aturan perubahan status dan skenario rekonsiliasi saldo |
