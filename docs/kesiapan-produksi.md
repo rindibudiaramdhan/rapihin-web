@@ -28,7 +28,7 @@ Gunakan [kelompok migrasi M01–M06](rencana-database.md) dan [panduan instalasi
 
 | Tahap | Pekerjaan | Syarat lanjut |
 |---|---|---|
-| 0 · Isolasi | Pisahkan proyek Neon nonproduksi, cabang dev, staging dan database CI sementara. Pisahkan peran migrasi dan aplikasi. Buat Worker staging tanpa rute produksi. | Daftar target dan izin diperiksa. Job uji berhenti bila ID proyek atau cabang di luar daftar nonproduksi yang diizinkan. Bundle, Git dan log bebas kredensial. |
+| 0 · Isolasi | Siapkan PostgreSQL 18 lokal dan instance tes sementara. Keluarkan kredensial produksi dari lingkungan development. Setelah lokal lulus, buat proyek Neon staging dan Worker staging terpisah. Pertahankan proyek produksi. | Alur development berjalan tanpa internet setelah instalasi. Proses lokal menolak URL cloud. CI menolak target di luar instance tes. Peran aplikasi dan migrasi terpisah. |
 | 1 · Koneksi | Tambahkan Hono, TypeScript, Wrangler, Drizzle, `pg` dan Hyperdrive staging. Pasang `GET /api/health` tanpa detail internal dan pemeriksaan kesiapan database terbatas untuk operator. | Build bersih, pemeriksaan tipe dan dry-run lulus. `SELECT 1` melalui Worker staging berhasil. Gangguan database menghasilkan 503 tersaring pada pemeriksaan kesiapan. SPA dapat dimuat ulang dan API asing memberi 404 JSON. |
 | 2 · Identitas dan aktivasi | M01–M02. Uji daftar mitra, revisi HR, training, aktivasi, logout dan pencabutan akses. Aktifkan R2 privat jika berkas wajib. | Sesi berlaku lintas muat ulang, staf diuji per peran, keputusan ganda ditolak, pengguna lain tidak bisa mengambil profil atau dokumen. Status bertahan setelah berganti perangkat. |
 | 3 · Pesanan | M03. Ganti data browser dengan API untuk customer dan mitra. Kunci kontrak request, response dan galat. Jalankan perhitungan harga di server. | Dua permintaan identik membuat satu order. Dua mitra berebut menghasilkan satu penugasan. Revisi harga lama ditolak. Alamat lama tetap benar sesudah profil berubah. |
@@ -52,4 +52,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-Mulai dengan tahap 0 dan 1 di staging. Hasil yang dituju adalah satu revisi yang bisa dibangun ulang dari checkout bersih dan membuktikan jalur Vue → Worker → Hyperdrive → Neon dengan data fiktif. Sesudah itu terapkan M01–M02 sebagai alur bisnis pertama. Jangan menjalankan migrasi produksi selama tahap ini.
+Buktikan dahulu jalur Vue → Wrangler lokal → PostgreSQL lokal tanpa koneksi eksternal. Uji migrasi dari nol dengan data fiktif. Setelah lulus, jalankan revisi yang sama di `rapihin-web-staging` melalui Hyperdrive ke proyek Neon `rapihin-staging`. Periksa [kuota Neon Free](instalasi-cloudflare-neon.md#kapasitas-neon-free), target pemulihan dan latensi setelah komputasi tidur. Lanjutkan M01–M02 sebagai alur bisnis pertama. Jangan menjalankan migrasi produksi selama tahap ini.

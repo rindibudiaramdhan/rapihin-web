@@ -91,7 +91,7 @@ flowchart TB
 | Frontend | Vue 3, Vite, Tailwind CSS | Responsive, mobile-first |
 | Hosting frontend | Workers Static Assets | Sesuai panduan deploy SPA |
 | API | Cloudflare Workers + Hono (TypeScript) | Tanpa VPS, sesuai runtime edge |
-| Database | Neon PostgreSQL melalui Hyperdrive | [Rencana penerapan dan validasi](docs/rencana-neon.md) |
+| Database | PostgreSQL 18 lokal saat development. Staging dan produksi masing-masing memakai proyek Neon dan Hyperdrive terpisah. | [Pemetaan lingkungan](docs/instalasi-cloudflare-neon.md) |
 | ORM/migrasi | Drizzle ORM | Skema dan migrasi terstruktur |
 | Object storage | Cloudflare R2 | Foto pakaian dan berkas onboarding |
 | Proteksi bot | Cloudflare Turnstile | Proteksi registrasi/login |

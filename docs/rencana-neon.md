@@ -63,7 +63,7 @@ setrika/
 - **Frontend.** Komponen memanggil fungsi di `src/api/` melalui modul seperti `src/useOrders.js`. Saat satu fitur beralih ke API, hentikan pembacaan dan penulisan data demo untuk fitur tersebut. Tampilkan kegagalan API kepada pengguna. Jangan mengimpor kode dari `server/` atau `db/` ke frontend.
 - **Kontrak bersama.** Simpan tipe dan aturan validasi yang aman untuk browser di `shared/`. Frontend JavaScript dapat merujuk tipe lewat JSDoc. Server tetap memvalidasi setiap permintaan. Hindari ketergantungan `shared/` pada Vue, Hono, binding Worker atau skema tabel.
 - **Backend.** Gunakan nama modul dari [PRD bagian 4](../platform_setrika_prd_arsitektur.md), misalnya `orders.ts` di setiap lapisan yang diperlukan. Controller menerjemahkan HTTP ke pemanggilan service. Service menentukan hak atas objek dan meneruskan transaksi yang sama ke semua repository yang terlibat.
-- **Database.** Sesuai PRD, gunakan Drizzle ORM dengan driver `pg` melalui Hyperdrive. Definisikan skema di `server/db/schema.ts`, hasilkan migrasi SQL di `db/migrations/`, lalu tinjau dan sertakan keduanya dalam perubahan yang sama. CI menerapkan migrasi lewat koneksi langsung. Worker hanya memakai peran aplikasi. Jalankan seed terpisah dari migrasi produksi.
+- **Database.** Sesuai PRD, gunakan Drizzle ORM dengan driver `pg` langsung ke PostgreSQL lokal selama development dan melalui Hyperdrive di staging serta produksi. Definisikan skema di `server/db/schema.ts`, hasilkan migrasi SQL di `db/migrations/`, lalu tinjau dan sertakan keduanya dalam perubahan yang sama. CI menerapkan migrasi lewat koneksi langsung. Worker hanya memakai peran aplikasi. Jalankan seed terpisah dari migrasi produksi.
 
 ### Contoh alur pembuatan pesanan
 
@@ -74,7 +74,7 @@ setrika/
 
 ### Pengembangan, pengujian dan rilis
 
-Saat ini `npm run dev` dan `npm run build` hanya menjalankan Vite. Setelah API tersedia, jalankan Worker lokal berdampingan dengan Vite dan arahkan `/api/*` dari Vite ke Worker melalui proxy di `vite.config.js`. Gunakan database pengembangan dengan data fiktif. Untuk staging dan produksi, arahkan `main` di `wrangler.jsonc` ke `server/index.ts` dan `assets.directory` ke `./dist`. Pertahankan fallback SPA dari [panduan deploy](deploy-cloudflare.md).
+Saat ini `npm run dev` dan `npm run build` hanya menjalankan Vite. Setelah API tersedia, gunakan proxy `/api/*` dari Vite ke Wrangler lokal. Jalankan PostgreSQL 18, penyimpanan berkas dan simulasi layanan eksternal di komputer pengembang. Di staging dan produksi arahkan `main` ke `server/index.ts` dan `assets.directory` ke `./dist`. Pertahankan fallback SPA dari [panduan deploy](deploy-cloudflare.md).
 
 Pertahankan tes lama. Saat ini `npm run test:integration` menjalankan [skenario browser](../tests/run.mjs). Saat menambahkan tes baru, daftarkan skripnya di [package.json](../package.json) dan perbarui `test:all` agar mencakup direktori baru. Uji migrasi, isolasi data antar akun, rollback transaksi dan penerimaan pesanan bersamaan dengan PostgreSQL terisolasi.
 
@@ -86,14 +86,14 @@ Urutan rilis per lingkungan adalah pemeriksaan tipe dan tes, build frontend, mig
 |---|---|
 | Halaman dan aset | Workers Static Assets tetap melayani SPA, termasuk akses langsung ke halaman Vue. |
 | `/api/*` pada domain yang sama | Worker Hono dan TypeScript memvalidasi sesi, hak akses dan input. Rute API yang tidak dikenal menghasilkan 404 JSON. |
-| Kueri aplikasi | Worker memakai driver `pg` melalui binding `HYPERDRIVE` menuju PostgreSQL Singapore. |
-| Foto dan bukti transfer | Simpan objek privat di R2. PostgreSQL menyimpan kunci objek, pemilik dan relasi pesanan. Periksa izin setiap kali berkas diakses. |
+| Kueri aplikasi | Driver `pg` terhubung langsung ke PostgreSQL lokal selama development. Di staging dan produksi gunakan binding `HYPERDRIVE` masing-masing menuju proyek Neon Singapore yang berbeda. |
+| Foto dan bukti transfer | Gunakan penyimpanan lokal selama development dan R2 privat per lingkungan cloud. PostgreSQL menyimpan kunci objek, pemilik dan relasi pesanan. Periksa izin setiap kali berkas diakses. |
 
 ### Persiapan lingkungan
 
-1. Pisahkan proyek Neon produksi dari pengembangan dan staging. Gunakan data fiktif di luar produksi. Samakan versi mayor PostgreSQL dan daftar ekstensi. Buat peran migrasi untuk DDL dan peran aplikasi dengan hak minimum. Untuk lokal, gunakan koneksi langsung ke database pengembangan.
+1. Development dan tes menggunakan PostgreSQL lokal tanpa Neon. Gunakan dua proyek Neon terpisah untuk staging dan produksi sesuai [pemetaan lingkungan dan kuota](instalasi-cloudflare-neon.md#kapasitas-neon-free). Samakan versi mayor PostgreSQL dan ekstensi. Pisahkan peran migrasi dari peran aplikasi. Gunakan data fiktif di luar produksi.
 2. Buat konfigurasi Hyperdrive terpisah untuk staging dan produksi memakai endpoint Neon **direct** tanpa `-pooler` melalui TLS. Hyperdrive menangani pooling. Matikan cache kueri pada konfigurasi awal agar pembacaan sesi, status dan saldo selalu terkini. Ikuti [panduan Cloudflare untuk Neon](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
-3. Tambahkan entry point Worker, kompatibilitas Node.js dan binding sesuai lingkungan. Gunakan `env.HYPERDRIVE.connectionString` di Worker. Simpan URL langsung untuk migrasi di secret CI. Jangan memasukkan kredensial ke Git, variabel `VITE_*`, bundle atau log.
+3. Tambahkan entry point Worker, kompatibilitas Node.js dan binding sesuai lingkungan. Gunakan `env.HYPERDRIVE.connectionString` hanya di Worker staging dan produksi. Simpan URL langsung untuk migrasi di secret CI. Jangan memasukkan kredensial ke Git, variabel `VITE_*`, bundle atau log.
 4. Atur [prioritas rute Worker](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) dengan `assets.run_worker_first` berisi `["/api/*"]`. Pertahankan fallback SPA untuk halaman biasa. Cegah cache HTTP pada respons pribadi.
 
 ## Urutan penerapan dan syarat lanjut
@@ -102,7 +102,7 @@ Gunakan [model data PRD](../platform_setrika_prd_arsitektur.md) sebagai dasar. S
 
 | Tahap | Perubahan | Bukti yang diperlukan |
 |---|---|---|
-| 1. Koneksi | Worker staging menjalankan `SELECT 1` melalui Hyperdrive. | Pemeriksaan internal berhasil. Gangguan koneksi menghasilkan 503 tanpa detail server. Akses langsung ke `/hr/login` tetap berfungsi. |
+| 1. Koneksi | Uji API tanpa internet dengan `rapihin_dev`, kemudian jalankan `SELECT 1` di staging melalui Hyperdrive. | Aplikasi lokal tidak menghubungi Neon. Staging mencapai proyek staging. Gangguan koneksi menghasilkan 503 tanpa detail server. Akses langsung ke `/hr/login` tetap berfungsi. |
 | 2. Identitas | Pindahkan akun, sesi, profil, alamat dan verifikasi mitra ke server. Gunakan cookie HttpOnly, Secure, SameSite dan perlindungan CSRF. | Logout mencabut sesi. Customer kedua tidak bisa membaca alamat customer pertama. HR dan admin hanya mengakses operasi yang diizinkan. |
 | 3. Pesanan | Ganti penyimpanan demo dengan `POST /api/orders` dan `GET /api/orders`. Hitung harga di server dan simpan salinan harga serta alamat saat pemesanan. | Pesanan tetap tersedia setelah login dari perangkat lain. Dua mitra yang menerima pesanan bersamaan menghasilkan satu penugasan aktif. |
 | 4. Pembayaran | Hubungkan konfirmasi QRIS atau transfer, riwayat pembayaran, mutasi dompet dan pencairan mitra. | Konfirmasi berulang hanya mengkredit sekali. Kegagalan di tengah transaksi membatalkan semua perubahan terkait. |

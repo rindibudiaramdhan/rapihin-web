@@ -6,7 +6,7 @@
 
 **Rekomendasi implementasi, 28 Desember 2026.** Saat ini [package.json](../package.json) menjalankan frontend demo. Langkah berikut adalah rancangan untuk [struktur target](rencana-neon.md#struktur-repositori-yang-diusulkan). Perintah Worker dan migrasi baru bisa dijalankan setelah file yang disebutkan dibuat. Untuk menerbitkan demo sekarang, gunakan [panduan frontend](deploy-cloudflare.md).
 
-Pertahankan Vue dan Vite di akar proyek. Gunakan satu Worker per lingkungan untuk melayani `dist/` dan Hono di `/api/*`. Dengan domain yang sama, frontend dapat memakai URL relatif dan cookie sesi tanpa konfigurasi lintas domain. Mulai dengan staging. Tambahkan R2 ketika fitur unggah siap.
+Pertahankan Vue dan Vite di akar proyek. Mulai dengan seluruh aplikasi di komputer pengembang. Di staging dan produksi, gunakan satu Worker per lingkungan untuk melayani `dist/` dan Hono di `/api/*` pada domain yang sama. Tambahkan R2 ketika fitur unggah siap.
 
 ## 1. Inventarisasi dan pemisahan lingkungan
 
@@ -14,12 +14,27 @@ Catat nama Worker, akun, domain, rute, binding, pengaturan build otomatis dan ve
 
 | Lingkungan | Aplikasi | Database | Jalur koneksi aplikasi |
 |---|---|---|---|
-| Lokal | Vite 5173 dan Wrangler 8787 | Cabang pengembangan per pengembang di proyek nonproduksi | Langsung melalui variabel lokal |
-| Tes CI | Worker uji | Database sementara per proses tes | Langsung, dengan data fiktif |
-| Staging | Worker staging terpisah | Cabang staging di proyek nonproduksi | Hyperdrive staging |
-| Produksi | Worker untuk domain aktif | Proyek Neon produksi terpisah | Hyperdrive produksi |
+| Development | Vite 5173 dan Wrangler lokal 8787 | PostgreSQL 18 lokal, `rapihin_dev` | `pg` langsung ke `127.0.0.1:5432` |
+| Tes otomatis | Worker uji di mesin atau runner CI | PostgreSQL 18 sementara, `rapihin_test` per proses terisolasi | Langsung ke instance tes |
+| Staging | `rapihin-web-staging` | Proyek Neon baru `rapihin-staging`, database `neondb` | Hyperdrive staging |
+| Produksi | `rapihin-web` | Proyek Neon yang ada `dry-lake-10512710`, cabang `production`, database `neondb` | Hyperdrive produksi |
 
-Gunakan sumber data fiktif untuk cabang pengembangan dan tes. Jangan membuat salinan produksi untuk demo. Pisahkan kredensial setiap lingkungan. Periksa batas cabang dan biaya akun sebelum mengotomatisasi pembuatan database sementara.
+Nama `rapihin-staging` masih usulan. Kedua database boleh bernama `neondb` karena masing-masing berada di proyek berbeda dengan endpoint dan kredensial tersendiri. Catat ID proyek dan cabang utama staging setelah dibuat. Periksa ID dan host sebelum migrasi, termasuk bila cabang utama staging bernama `production`. Gunakan data fiktif di luar produksi. Promosikan kode dan berkas SQL melalui Git tanpa menyalin isi database.
+
+### Kapasitas Neon Free
+
+Pada 28 Desember 2026, Neon MCP melaporkan paket `free` dan satu proyek di organisasi aplikasi. Rencana ini memakai dua proyek setelah staging dibuat. Development dan tes otomatis tidak memakai kuota Neon.
+
+| Batas | Paket Free |
+|---|---|
+| Proyek | 100 |
+| Cabang | 10 per proyek |
+| Database PostgreSQL | Maksimal 500 per cabang, batas teknis Neon |
+| Penyimpanan Postgres | 1 GB per proyek, maksimum 20 GB total per akun |
+| Komputasi | 100 CU-jam per proyek per bulan |
+| Transfer data keluar melalui jaringan publik | 5 GB per proyek per bulan |
+
+Sumber resmi [paket Neon](https://neon.com/docs/introduction/plans), [harga dan kuota bulanan](https://neon.com/pricing) dan [batas database per cabang](https://neon.com/docs/manage/databases). Menambah database dalam satu cabang tidak menambah kuota proyek. Neon Free menghentikan komputasi setelah lima menit tidak aktif. Sebelum pilot, ukur latensi permintaan pertama, konsumsi kedua proyek dan kemampuan pemulihan. Evaluasi paket berbayar jika kebutuhan produksi melampaui batas tersebut.
 
 ## 2. Siapkan repositori sekali
 
@@ -52,22 +67,33 @@ server: {
 }
 ```
 
-## 3. Siapkan Neon
+## 3. Siapkan PostgreSQL per lingkungan
 
-1. Di Neon Console buat proyek nonproduksi di [AWS Singapore](https://neon.com/docs/introduction/regions) (`aws-ap-southeast-1`). Pilih versi mayor PostgreSQL dan ekstensi yang sama untuk semua lingkungan. Buat database aplikasi, cabang staging dan cabang pengembangan. Ulangi untuk proyek produksi menjelang pilot.
+### Development sepenuhnya lokal
+
+1. Pasang PostgreSQL 18 di komputer pengembang atau gunakan kontainer PostgreSQL 18 dengan volume lokal dan port yang hanya terbuka di loopback. Buat `rapihin_dev`, peran `rapihin_dev_migrator` pemilik skema aplikasi dan `rapihin_dev_app` untuk operasi aplikasi. Gunakan instance terpisah atau database `rapihin_test` dengan peran khusus untuk tes.
+2. Sebelum memulai development, pisahkan kredensial produksi hasil Neon CLI dari berkas yang dimuat otomatis di checkout pengembangan. Jangan menjalankan `neon init` atau menarik ulang env produksi di checkout tersebut. Simpan rahasia produksi di pengelola rahasia lingkungan produksi. Perubahan ini masih harus dilakukan saat implementasi.
+3. Untuk `wrangler dev --env local`, isi `.dev.vars.local` dengan `LOCAL_DATABASE_URL` untuk peran aplikasi lokal. Berikan `MIGRATION_DATABASE_URL` lokal hanya ke proses migrasi. Ikuti [pemuatan variabel lokal Wrangler](https://developers.cloudflare.com/workers/development-testing/environment-variables/). Tidak diperlukan akun cloud untuk menjalankan aplikasi setelah perangkat lunak dan dependensi tersedia.
+4. Jalankan Vite, Hono, PostgreSQL dan penyimpanan berkas di mesin yang sama. Gunakan penyimpanan lokal untuk simulasi R2 dan layanan tiruan lokal untuk OTP, notifikasi dan pembayaran. Gunakan aset lokal. Matikan panggilan keluar dari aplikasi saat menguji alur ini.
+
+### Staging dan produksi di Neon
+
+1. Buat hanya proyek staging `rapihin-staging` di [AWS Singapore](https://neon.com/docs/introduction/regions) (`aws-ap-southeast-1`) dengan PostgreSQL 18. Gunakan database `neondb` pada cabang utama proyek baru. Pertahankan proyek produksi yang sudah ada. Samakan ekstensi yang digunakan aplikasi di ketiga lingkungan.
 2. Buat peran migrasi yang memiliki skema aplikasi dan peran login aplikasi dengan hak minimum. Untuk peran aplikasi gunakan SQL agar tidak otomatis menerima [hak administratif Neon](https://neon.com/docs/manage/roles). Berikan akses koneksi, penggunaan skema, operasi tabel dan sequence sesuai kebutuhan. Sertakan pemberian hak untuk objek baru dalam migrasi. Uji bahwa aplikasi dapat membaca dan menulis data yang diizinkan tetapi tidak dapat mengubah skema atau riwayat migrasi.
 3. Di **Connect**, pilih cabang, database dan peran. Nonaktifkan **Connection pooling**. Ambil URL TLS langsung untuk setiap peran. Periksa hostname tanpa `-pooler`. Simpan URL aplikasi staging atau produksi di Hyperdrive dan URL migrasi di secret CI lingkungan terkait.
 
 | Variabel atau binding | Tempat penggunaan | Nilai |
 |---|---|---|
-| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | Lingkungan proses Wrangler lokal | URL langsung peran aplikasi pengembangan |
+| `LOCAL_DATABASE_URL` | Worker lokal melalui `.dev.vars.local` | URL PostgreSQL lokal peran aplikasi, database `rapihin_dev` |
 | `MIGRATION_DATABASE_URL` | Proses migrasi lokal atau langkah migrasi CI | URL langsung peran migrasi lingkungan tujuan |
 | `HYPERDRIVE` | Binding Worker | Konfigurasi Hyperdrive sesuai lingkungan |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Langkah deploy CI | ID akun dan token deploy terbatas |
 
 Masukkan nilai melalui pengelola rahasia ke lingkungan proses yang memerlukannya. Hindari URL dalam argumen CLI, riwayat terminal, log, `wrangler.jsonc` dan variabel `VITE_*`. Vite tidak memerlukan kredensial database.
 
-## 4. Hubungkan Cloudflare
+## 4. Konfigurasi Wrangler dan koneksi Cloudflare
+
+Untuk development, gunakan konfigurasi lokal di bawah dan lanjutkan ke langkah 5. Tunda pembuatan proyek staging, konfigurasi Hyperdrive dan aktivasi R2 sampai pengujian lokal selesai. Selama belum ada ID nyata, hilangkan entri Hyperdrive yang berisi placeholder dari konfigurasi kerja, pertahankan `env.local` dan jangan deploy.
 
 Di dashboard **Hyperdrive**, buat konfigurasi staging memakai URL aplikasi staging dari langkah 3. Aktifkan TLS, nonaktifkan cache kueri dan uji koneksi. Salin ID konfigurasi. Ulangi dengan kredensial produksi saat lingkungan itu siap. Hyperdrive menangani pooling sesuai [panduan Neon di Cloudflare](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
 
@@ -79,6 +105,7 @@ Gabungkan contoh berikut dengan konfigurasi aktif di `wrangler.jsonc`. Ganti nam
   "main": "server/index.ts",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": { "APP_ENV": "production" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
@@ -88,19 +115,23 @@ Gabungkan contoh berikut dengan konfigurasi aktif di `wrangler.jsonc`. Ganti nam
   "env": {
     "local": {
       "name": "rapihin-web-local",
-      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_NONPRODUKSI>" }]
+      "vars": { "APP_ENV": "local" },
+      "hyperdrive": []
     },
     "staging": {
       "name": "rapihin-web-staging",
+      "vars": { "APP_ENV": "staging" },
       "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
     }
   }
 }
 ```
 
-**Konfigurasi tingkat atas menargetkan produksi.** Gunakan `--env staging` untuk Worker uji. Selama tahap awal, kerjakan di cabang terpisah dan jangan gabungkan contoh dengan placeholder ke `main`. Jalankan lokal dengan `--env local` dan URL pengembangan dari langkah 3. Hentikan proses bila URL kosong atau target tidak sesuai. Jangan aktifkan binding jarak jauh untuk tes lokal. [Koneksi lokal](https://developers.cloudflare.com/hyperdrive/configuration/local-development/) melewati pooling dan cache Hyperdrive sehingga staging tetap diperlukan.
+**Konfigurasi tingkat atas menargetkan produksi.** Tambahkan `vars.APP_ENV` bernilai `production` di tingkat atas, seperti pada contoh. Gunakan `--env staging` untuk Worker staging dan `--env local` untuk development. Jangan gabungkan placeholder ke `main`. Hindari binding jarak jauh serta `--remote` saat development. Deklarasikan binding per lingkungan sesuai [panduan Wrangler](https://developers.cloudflare.com/workers/wrangler/environments/).
 
-Di `server/index.ts`, pasang rute Hono dan kembalikan 404 JSON untuk API yang tidak dikenal. Di `server/db/`, buat `pg.Client` per permintaan yang membutuhkan database dengan `env.HYPERDRIVE.connectionString`, hubungkan, lalu gunakan `drizzle(client)` dari `drizzle-orm/node-postgres`. Tutup koneksi setelah operasi selesai, termasuk saat gagal. Ikuti [contoh Drizzle untuk Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/).
+Di `server/index.ts`, pasang rute Hono dan kembalikan 404 JSON untuk API yang tidak dikenal. Di `server/db/`, pilih koneksi berdasarkan `APP_ENV` secara eksplisit. Untuk `local`, terima hanya `LOCAL_DATABASE_URL` dengan host `127.0.0.1` dan database `rapihin_dev`. Di staging dan produksi gunakan hanya `env.HYPERDRIVE.connectionString`. Tolak lingkungan asing, konfigurasi kosong dan target tidak sesuai. Jangan gunakan `DATABASE_URL` atau `DATABASE_URL_UNPOOLED` sebagai cadangan.
+
+Buat `pg.Client` per permintaan yang membutuhkan database, hubungkan, lalu gunakan `drizzle(client)` dari `drizzle-orm/node-postgres`. Tutup koneksi setelah operasi selesai, termasuk saat gagal. Ikuti [contoh Drizzle untuk Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/).
 
 Untuk foto dan bukti transfer, buat bucket privat berbeda per lingkungan. Tambahkan `"r2_buckets": [{ "binding": "FILES", "bucket_name": "rapihin-files-staging" }]` di dalam `env.staging` dan gunakan nama bucket produksi di tingkat atas. Gunakan [binding R2](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) dan periksa izin pengguna sebelum melayani objek.
 
@@ -120,7 +151,7 @@ export default defineConfig({
 })
 ```
 
-Ketika skema berubah, jalankan `npx drizzle-kit generate`, periksa SQL dan simpan migrasi beserta metadata di Git. Untuk menerapkan [migrasi Drizzle](https://orm.drizzle.team/docs/drizzle-kit-migrate), pastikan URL migrasi menunjuk database tujuan. Hentikan proses jika variabel kosong. Jalankan `npx drizzle-kit migrate` dari proses khusus migrasi. Di staging dan produksi gunakan migrasi yang sudah ditinjau dari Git.
+Ketika skema berubah, jalankan `npx drizzle-kit generate`, periksa SQL dan simpan migrasi beserta metadata di Git. Sebelum `npx drizzle-kit migrate`, validasi `MIGRATION_DATABASE_URL` dengan pemeriksaan otomatis terpisah. Untuk development izinkan hanya `127.0.0.1:5432/rapihin_dev` dan untuk tes hanya instance tes. Di job staging atau produksi cocokkan host, proyek dan cabang dengan inventaris lingkungan tujuan. Hentikan proses bila informasi kosong atau tidak cocok. Contoh konfigurasi Drizzle di atas belum menerapkan pemeriksaan ini. Jalankan [migrasi Drizzle](https://orm.drizzle.team/docs/drizzle-kit-migrate) lokal terlebih dahulu, kemudian uji SQL yang sama di CI dan staging sebelum produksi.
 
 Setelah entry point, skema dan `tsconfig.json` tersedia, jalankan dari akar proyek.
 
@@ -137,7 +168,7 @@ Sertakan tipe hasil Wrangler dalam `tsconfig.json`. Build awal menyediakan `dist
 | API dengan URL aplikasi pengembangan dari langkah 3 | `npx wrangler dev --env local --port 8787` |
 | Vue dengan proxy API | `npm run dev` |
 
-Buka `http://localhost:5173/hr/login`. Dari origin yang sama, periksa bahwa `/api/rute-tidak-ada` menghasilkan 404 JSON. Uji `SELECT 1` melalui pemeriksaan internal dan pastikan data uji hanya muncul di cabang pengembangan.
+Buka `http://localhost:5173/hr/login`. Dari origin yang sama, periksa bahwa `/api/rute-tidak-ada` menghasilkan 404 JSON. Dengan akses internet aplikasi diputus, jalankan `SELECT current_database(), current_user` melalui pemeriksaan internal. Harapkan `rapihin_dev` dan `rapihin_dev_app`. Buat pesanan fiktif, restart API dan pastikan data tetap terbaca. Hentikan PostgreSQL lokal dan pastikan API melaporkan gangguan tanpa menghubungi Neon.
 
 ## 6. Rilis dan pemeriksaan
 

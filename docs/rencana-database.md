@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Repositori belum memiliki skema Drizzle, migrasi SQL atau API Worker. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal. Rancangan ini merinci model tersebut dan mengusulkan penyesuaian berdasarkan perilaku frontend.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `.env.local` saat ini menunjuk produksi. Siapkan proyek nonproduksi dengan data fiktif sebelum perintah migrasi pertama. Ikuti [panduan lingkungan dan kredensial](instalasi-cloudflare-neon.md).
+- `.env.local` saat ini menunjuk produksi. Pisahkan rahasia tersebut sebelum development. Gunakan PostgreSQL 18 lokal `rapihin_dev` untuk aplikasi, `rapihin_test` untuk tes, proyek Neon baru `rapihin-staging` untuk staging dan proyek Neon yang ada `dry-lake-10512710` untuk produksi. Terapkan migrasi yang sama secara berurutan. Ikuti [panduan lingkungan dan kredensial](instalasi-cloudflare-neon.md).
 
 ## Relasi inti
 
