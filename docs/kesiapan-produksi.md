@@ -11,6 +11,43 @@
 3. Sebelum menerima berkas nyata, siapkan R2 privat, migrasi referensi berkas, retensi dan penghapusan foto serta pesan. Batas tampilan 30 hari tidak menghapus pesan lama.
 4. Sebelum pilot, tetapkan petugas eskalasi dan tenggat respons. Verifikasi refund melalui sandbox penyedia, rekonsiliasi eksternal, audit, alarm, pemulihan data, dan penanggung biaya. Uji migrasi atas riwayat lama, pagination moderasi dan saldo gabungan beberapa pesanan.
 
+## M07 · Rencana staging setelah M06
+
+**Rekomendasi 29 Desember 2026 · mulai dari M07.1 di lokal.** Target staging pertama adalah satu pelanggan uji dapat masuk, menyimpan profil, memuat ulang dan keluar melalui build Vue, API Hono, Hyperdrive dan Neon staging. Akses akun lain harus ditolak. Biarkan transaksi dan unggahan mati sampai layanan pendukungnya siap.
+
+Pemeriksaan metadata baca-saja pada akun yang tersedia menunjukkan satu Worker bernama `rapihin-web` dengan aset dan tanpa binding, nol konfigurasi Hyperdrive, serta satu proyek Neon `rapihin-web` (`dry-lake-10512710`, PostgreSQL 18, Singapore). Belum terlihat Worker atau proyek Neon staging terpisah. Status aktivasi R2, pemicu Git dan isi database cloud tidak diperiksa ulang. Tahapan di bawah adalah usulan, belum dijalankan.
+
+### M07.1 · Pisahkan build dan konfigurasi secara lokal
+
+1. Pertahankan `npm run build` untuk demo saat ini dan `npm run dev:auth` untuk pengembangan lokal. Tambahkan target terpisah `build:staging` dan keluaran `dist-staging/`. [Router Vue](../src/main.js) saat ini memerlukan `DEV` dan mode `auth`. Sekadar mengganti mode Vite saat build tidak akan mengaktifkan portal API. Pisahkan komponen yang dapat dipakai bersama dari tampilan OTP lokal, simulator dan sesi demo.
+2. Tambahkan konfigurasi khusus `server/wrangler.staging.jsonc` dengan nama tetap `rapihin-web-staging`, jalur aset relatif terhadap file konfigurasi dan tanpa target produksi. Pertahankan pengaturan build produksi. Uji [prioritas rute Worker](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) untuk `/api` serta `/api/*`, muat ulang rute Vue dan pastikan API asing mengembalikan 404 JSON.
+3. Pisahkan pemilihan koneksi dari [adapter lokal](../server/db/local.ts). Pertahankan pembatas lokal. Konfigurasi staging harus gagal tertutup ketika binding tidak ada atau lingkungan salah. Pisahkan rute simulator dari [autentikasi](../server/auth/routes.ts) sebelum mengaktifkan API bisnis satu per satu.
+4. Tambahkan CI untuk pemeriksaan tipe, migrasi PostgreSQL sementara dari kosong dan dari revisi lama, unit, API, kedua build, pemindaian aset dan dry-run Wrangler. Gunakan port tes terisolasi, sesuaikan proxy dan origin hanya dalam mode tes. Simpan bukti pengujian sesuai standar lokal.
+
+**Lulus bila** demo tetap berfungsi, build staging menampilkan halaman uji tanpa sesi demo, rahasia dan kontrol simulasi, serta tes negatif menolak target produksi dan binding kosong. Semua ini harus bisa diuji tanpa menulis ke cloud.
+
+### M07.2 · Siapkan lingkungan terisolasi
+
+- Ikuti [pemisahan lingkungan](instalasi-cloudflare-neon.md#1-inventarisasi-dan-pemisahan-lingkungan). Usulan nama proyek Neon `rapihin-staging` dan Worker `rapihin-web-staging`. Pakai proyek tersendiri dengan data sintetis. Hindari menyalin data pengguna. Batasi akses staging ke tim uji dan pastikan tidak ada URL alternatif yang membuka akses publik.
+- Terapkan pemeriksaan tujuan sebelum migrasi atau deploy. Cocokkan akun, Worker, ID proyek Neon, cabang, host, database dan peran dengan daftar target staging. Tolak `dry-lake-10512710` dan `rapihin-web`. Nama database `neondb` saja tidak membuktikan lingkungan. Gunakan kredensial migrator khusus di pekerjaan migrasi terpisah.
+- Hubungkan [Hyperdrive ke endpoint Neon langsung](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/) dengan peran aplikasi terbatas. [Nonaktifkan cache kueri](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/) untuk pembacaan sesi, izin dan saldo. Simpan rahasia runtime di Worker sesuai lingkungan. Verifikasi tujuan build dan deploy secara eksplisit sebelum mengaktifkan pemicu otomatis.
+
+**Lulus bila** endpoint kesiapan terbatas operator membuktikan koneksi ke database dan peran staging, gangguan menghasilkan 503 tanpa detail rahasia, dan deployment produksi tetap sama.
+
+### M07.3 · Latih migrasi dan pemulihan
+
+Pertahankan riwayat SQL lokal. Tinjau [materi training](../db/migrations/0001_m02_profiles.sql), [wilayah](../db/migrations/0002_m02_areas.sql), [tarif dan btree_gist](../db/migrations/0003_m03_orders.sql), [tujuan SIM-LOCAL](../db/migrations/0008_m05_wallet.sql), [piksel foto](../db/migrations/0011_complaint_files.sql) dan [refund simulasi](../db/migrations/0013_simulated_refunds.sql). Susun skema awal cloud yang ditinjau dan bandingkan hasilnya dengan skema lokal. Catat perbedaan yang disengaja dan titik awal migrasi berikutnya. Jangan menjalankan 15 migrasi lokal mentah ke Neon. Pastikan runner mengatur `rapihin.app_role` dan memverifikasi hak akses.
+
+**Lulus bila** pembuatan ulang, migrasi berulang, pemulihan ke target uji terpisah dan rollback Worker ke versi sebelumnya berhasil. Jika ada selisih data, hentikan penulisan, pertahankan bukti dan pulihkan ke target terisolasi sebelum mengalihkan koneksi.
+
+### M07.4 · Uji login dan profil nyata di staging
+
+Gunakan penyedia OTP mode uji dengan penerima terbatas, sesi HTTPS, proteksi lintas origin, pembatasan permintaan dan pencabutan sesi. Hubungkan satu alur pelanggan dari UI ke database. Verifikasi persistensi dari sesi baru, penolakan lintas akun dan peran, logout, serta log tanpa OTP atau data pribadi. Pastikan tampilan dashboard yang belum terhubung tidak menyatakan transaksi tersimpan.
+
+### M07.5 · Perluas per fitur setelah alur pertama lulus
+
+Hubungkan aktivasi mitra dan HR, pesanan, lalu pembayaran sandbox. Aktifkan foto hanya setelah R2 privat dan penghapusan teruji. Terapkan retensi pesan dan petugas eskalasi. Untuk pencairan serta refund, tetapkan penanggung biaya dan buktikan rekonsiliasi dengan penyedia. Jalankan kembali [syarat rilis](#urutan-kerja-dan-syarat-lanjut) sebelum membuka pilot. Promosikan revisi kode yang sama, tanpa membawa data dan kredensial staging.
+
 ## Titik awal
 
 **Kemajuan lokal.** Dua instance PostgreSQL, 15 migrasi hingga M06 dan [API autentikasi lokal](../README.md#api-autentikasi-lokal) sudah diuji. [Login Vue lokal](../README.md#login-dengan-postgresql-lokal) sudah diuji dengan sesi server. [Profil dan aktivasi lokal](../README.md#profil-dan-aktivasi-lokal) sudah diuji sampai konfirmasi materi contoh. Dashboard bisnis masih memakai akun demo. Belum ada penyedia OTP nyata atau migrasi cloud.
@@ -61,6 +98,6 @@ Gunakan [kelompok migrasi M01–M06](rencana-database.md) dan [panduan instalasi
 
 Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo atau kegagalan pemulihan. Batasi operasi terdampak, pertahankan pencatatan notifikasi pembayaran dengan aman dan cegah transfer ulang otomatis. Pulihkan Worker sebelumnya jika masih kompatibel. Untuk korupsi data, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia) dan cocokkan transaksi baru sebelum membuka penulisan. Catat insiden, koreksi dan bukti uji ulang.
 
-## Paket kerja pertama
+## Cakupan lokal dan keputusan yang tersisa
 
 [Alamat dan ketersediaan](../README.md#alamat-dan-ketersediaan-lokal) sudah diuji lokal. [Dompet simulasi M05](../README.md#dompet-simulasi-lokal) sudah diuji hingga pengembalian saldo, percobaan ulang dan finalisasi. [Rating dan komplain M06](../README.md#rating-dan-komplain-lokal) sudah diuji lokal sampai penutupan oleh admin dan pelepasan blokir dana. [M06.1](../README.md#statistik-dan-moderasi-rating-lokal) menambahkan statistik mitra dan moderasi yang dapat diaudit. Tentukan pedoman moderasi dan pengaruh rating terhadap penugasan sebelum pilot. [Foto bukti M06.2](../README.md#foto-komplain-lokal) tersimpan di PostgreSQL lokal dengan akses terbatas. Sebelum menerima foto nyata, uji akses R2 privat per lingkungan dan kebijakan retensi. [Riwayat komplain M06.3](../README.md#riwayat-komplain-lokal) mendukung eskalasi manual dan pembukaan ulang. [M06.4](../README.md#refund-simulasi-lokal) menguji pengaduan saat dana direservasi dan setelah pencairan, termasuk refund penuh simulasi. Kebijakan penanggung biaya nyata belum diputuskan. Sebelum pilot, tetapkan tenggat pengaduan, kewenangan petugas, bukti, eskalasi dan kompensasi. Aturan sementara satu komplain per pesanan dan penahanan sebelum reservasi perlu persetujuan bisnis. Tetapkan komisi, masa tahan dan kebijakan sengketa sebelum mengaktifkan saldo tersedia atau pencairan. Sebelum pembayaran nyata, lengkapi M04 dengan rekonsiliasi, refund, outbox dan integrasi penyedia. Tetapkan batas waktu mulai jemput, bukti serah terima, jumlah revisi dan proses eskalasi sengketa sebelum pilot. Tentukan penanganan pesanan yang tidak mendapat mitra sebelum slot dimulai. Sepakati wilayah nyata, tarif, batas waktu tawaran dan batas pesanan bersamaan. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.

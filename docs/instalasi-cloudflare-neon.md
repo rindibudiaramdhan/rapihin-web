@@ -1,6 +1,6 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi hingga moderasi rating M06.1 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
+**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Sebanyak 15 migrasi hingga `0014_chat_messages` sudah diterapkan secara lokal. Ikuti [rencana staging M07](kesiapan-produksi.md#m07--rencana-staging-setelah-m06) sebelum menyiapkan cloud. Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
@@ -83,36 +83,29 @@ Untuk development gunakan [konfigurasi Wrangler lokal](../server/wrangler.local.
 
 Di dashboard **Hyperdrive**, buat konfigurasi staging memakai URL aplikasi staging dari langkah 3. Aktifkan TLS, nonaktifkan cache kueri dan uji koneksi. Salin ID konfigurasi. Ulangi dengan kredensial produksi saat lingkungan itu siap. Hyperdrive menangani pooling sesuai [panduan Neon di Cloudflare](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
 
-Gabungkan contoh berikut dengan konfigurasi aktif di `wrangler.jsonc`. Ganti nama contoh dan ID sebelum digunakan. Pertahankan tanggal kompatibilitas yang sudah diuji. Nama produksi harus cocok dengan Worker tujuan. Deklarasikan binding di [setiap lingkungan Wrangler](https://developers.cloudflare.com/workers/wrangler/environments/).
+Contoh ini dirancang untuk berkas terpisah `server/wrangler.staging.jsonc` setelah M07.1. Pertahankan konfigurasi deploy produksi. Gunakan ID Hyperdrive staging yang sudah diverifikasi saat M07.2.
 
 ```json
 {
-  "name": "rapihin-web",
-  "main": "server/index.ts",
+  "name": "rapihin-web-staging",
+  "main": "index.ts",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "APP_ENV": "production" },
+  "vars": { "APP_ENV": "staging" },
   "assets": {
-    "directory": "./dist",
+    "directory": "../dist-staging",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api", "/api/*"]
   },
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_PRODUCTION>" }],
-  "env": {
-    "staging": {
-      "name": "rapihin-web-staging",
-      "vars": { "APP_ENV": "staging" },
-      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
-    }
-  }
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
 }
 ```
 
-**Konfigurasi tingkat atas dalam contoh menargetkan produksi.** Gunakan `--env staging` untuk Worker staging setelah backend mendukungnya. Pisahkan binding sesuai [panduan Wrangler](https://developers.cloudflare.com/workers/wrangler/environments/).
+Pilih berkas staging secara eksplisit dengan `--config server/wrangler.staging.jsonc` saat menjalankan Wrangler dari akar repositori. Contoh ini tidak memiliki target produksi. Jalankan dry-run sebelum deploy dan periksa nama Worker serta binding.
 
 [Worker](../server/index.ts) baru mendukung pemeriksaan database lokal. Sebelum rilis, tambahkan koneksi staging dan produksi melalui `env.HYPERDRIVE.connectionString`, otorisasi pemeriksaan operator dan penanganan kegagalan. Jangan gunakan URL Neon sebagai cadangan. Ikuti [contoh Drizzle untuk Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/).
 
-Untuk foto dan bukti transfer, buat bucket privat berbeda per lingkungan. Tambahkan `"r2_buckets": [{ "binding": "FILES", "bucket_name": "rapihin-files-staging" }]` di dalam `env.staging` dan gunakan nama bucket produksi di tingkat atas. Gunakan [binding R2](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) dan periksa izin pengguna sebelum melayani objek.
+Untuk foto dan bukti transfer, buat bucket privat berbeda per lingkungan. Tambahkan `"r2_buckets": [{ "binding": "FILES", "bucket_name": "rapihin-files-staging" }]` di tingkat atas berkas khusus staging. Pisahkan konfigurasi produksi. Gunakan [binding R2](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) dan periksa izin pengguna sebelum melayani objek.
 
 ## 5. Migrasi dan pengembangan lokal
 
@@ -158,7 +151,7 @@ Migrasi 0000–0014 menggunakan `current_setting('rapihin.app_role')` untuk memb
 
 Pertahankan Cloudflare Workers Builds untuk produksi dari `main`. Gunakan CI terpisah untuk menguji [migrasi](rencana-database.md) dan kendalikan urutan rilis sesuai [kriteria pilot](kesiapan-produksi.md). Jangan menjalankan deploy kedua dari GitHub Actions untuk revisi dan lingkungan yang sama.
 
-1. Dari checkout bersih jalankan `npm ci`, buat tipe Wrangler, periksa TypeScript, jalankan regresi dan tes database terisolasi, lalu `npm run build`. Daftarkan tes backend dan database terlebih dahulu sesuai [rencana pengujian](rencana-neon.md#pengembangan-pengujian-dan-rilis).
-2. Validasi paket dengan `npx wrangler deploy --dry-run --env staging`. Periksa nama Worker, binding dan target migrasi. Jalankan migrasi satu kali dengan akses eksklusif antarproses rilis, lalu `npx wrangler deploy --env staging`.
+1. Dari checkout bersih jalankan `npm ci`, buat tipe Wrangler, periksa TypeScript, jalankan regresi dan tes database terisolasi, lalu `npm run build` untuk demo dan `npm run build:staging` untuk staging setelah M07.1. Daftarkan tes backend dan database terlebih dahulu sesuai [rencana pengujian](rencana-neon.md#pengembangan-pengujian-dan-rilis).
+2. Setelah konfigurasi tersedia, validasi paket dengan `npx wrangler deploy --dry-run --config server/wrangler.staging.jsonc`. Periksa nama Worker, binding dan target migrasi. Untuk rilis yang memerlukan skema, jalankan migrasi staging yang sudah ditinjau satu kali dengan akses eksklusif antarproses rilis, lalu `npx wrangler deploy --config server/wrangler.staging.jsonc`.
 3. Uji URL login langsung, 404 JSON, koneksi Hyperdrive dan isolasi data antar akun. Simulasikan kegagalan database di staging dan pastikan respons 503 tanpa detail koneksi. Catat hasil sesuai [standar pengujian](testing/README.md).
-4. Setelah staging lulus, validasi kandidat produksi dengan `npx wrangler deploy --dry-run`. Terapkan migrasi kompatibel melalui job produksi yang dilindungi. Blokir promosi ke `main` sampai migrasi berhasil untuk kandidat yang sama. Workers Builds menjalankan `npm run build` dan `npx wrangler deploy` tanpa flag lingkungan. Verifikasi rute dan koneksi tanpa simulasi gangguan. Jika gagal, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia).
+4. Setelah staging lulus dan build produksi aplikasi terhubung ke API sudah menggantikan build demo dalam proses rilis yang disetujui, validasi kandidat produksi dengan `npx wrangler deploy --dry-run`. Terapkan migrasi kompatibel melalui job produksi yang dilindungi. Blokir promosi ke `main` sampai migrasi berhasil untuk kandidat yang sama. Workers Builds menjalankan `npm run build` dan `npx wrangler deploy` tanpa flag lingkungan. Verifikasi rute dan koneksi tanpa simulasi gangguan. Jika gagal, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia).

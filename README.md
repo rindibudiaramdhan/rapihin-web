@@ -166,6 +166,7 @@ Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing
 | [Lingkungan aplikasi](docs/instalasi-cloudflare-neon.md) | Development sepenuhnya lokal dengan PostgreSQL 18, proyek Neon terpisah untuk staging dan produksi, serta kuota Free. |
 | [Rencana Neon PostgreSQL](docs/rencana-neon.md) | Integrasi Workers, skema, pengujian latensi di Jawa, pemulihan dan migrasi. |
 | [Rancangan database](docs/rencana-database.md) | Diagram relasi, kamus data, migrasi M01–M06, transaksi dan indeks. |
+| [M07 · Persiapan staging](docs/kesiapan-produksi.md#m07--rencana-staging-setelah-m06) | Pemisahan build, lingkungan uji, migrasi dan login sebelum pilot. |
 | [Kesiapan produksi](docs/kesiapan-produksi.md) | Keputusan bisnis, urutan implementasi, syarat pilot dan pemulihan. |
 
 Untuk demo lintas role, buka masing-masing URL login di tab tersendiri pada browser dan alamat aplikasi yang sama. Login dan pembayaran disimulasikan. Data pesanan dan verifikasi tersimpan di browser.
