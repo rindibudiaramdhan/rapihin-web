@@ -93,6 +93,8 @@ Gunakan konfigurasi **Hyperdrive** `rapihin-staging-db` yang sudah dibuat dengan
 
 ### Aktivasi staging M07.2
 
+Staging sudah aktif sejak 30 Desember 2026. Buka [halaman status operator](https://rapihin-web-staging.budiaramdhanrindi.workers.dev/status) setelah login Access dan klik **Periksa ulang**. Harapkan **API Terhubung** dan **Database Siap**. Hasil ini memverifikasi koneksi aplikasi staging. Ketersediaan tabel bisnis dan layanan transaksi perlu diperiksa terpisah.
+
 1. Verifikasi akun dan proyek melalui MCP. Setelah proyek terpisah dibuat, isi `project`, `branch` dan `host` dalam [daftar tujuan](../server/staging-target.json) dari metadata Neon. Gunakan ID cabang dan hostname langsung tanpa protokol, port atau kredensial. Jangan ubah `.neon` yang menunjuk produksi.
 2. Siapkan peran aplikasi dan migrator terpisah sesuai langkah 3. Tambahkan ID Hyperdrive staging setelah memeriksa endpoint, peran, TLS dan cache. Jangan menerapkan migrasi lokal mentah ke Neon.
 3. [Zero Trust](https://developers.cloudflare.com/cloudflare-one/setup/) sudah aktif. Gunakan organisasi yang ada. Nama tim menentukan domain autentikasi dan boleh berbeda dari nama Worker. Pasang kebijakan `rapihin-staging-operators` hanya pada [aplikasi Access untuk staging](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). Verifikasi satu alamat yang disetujui dan sesi 8 jam. Hostname yang disetujui adalah `rapihin-web-staging.budiaramdhanrindi.workers.dev`. Khusus staging gunakan `workers_dev: true` dan `preview_urls: false`. Jalankan `npm run test:staging-access` untuk memeriksa pengalihan anonim melalui HTTPS. Pengujian ini terpisah dari CI lokal. Jangan menonaktifkan Access saat hostname masih aktif. Uji penolakan anonim dan pengguna di luar tim. Pastikan hanya operator yang dapat memanggil readiness.
@@ -106,10 +108,11 @@ Gunakan [konfigurasi staging](../server/wrangler.staging.jsonc) secara eksplisit
 ```sh
 npm run build:staging
 npm run test:staging
+npm run test:staging-recovery
 npm run test:migrations
 ```
 
-Untuk simulasi lokal gunakan `npm run test:staging`. Skrip membuat konfigurasi sementara tanpa binding cloud. Hindari memasukkan URL Neon ke konfigurasi lokal. Status API terhubung hanya menguji `/api/health`. Tanpa koneksi database, `/api/ready` harus memberi 503. Login dan API transaksi belum tersedia. `test:staging` memeriksa konfigurasi, aset, browser dan dry-run tanpa deploy. `test:migrations` membuat dua kontainer sementara dengan port acak dan menghentikannya setelah pengujian.
+`test:staging` memeriksa konfigurasi, aset, browser dan dry-run tanpa deploy. Konfigurasi sementara tidak memakai binding cloud. Hindari memasukkan URL Neon ke konfigurasi lokal. `test:staging-recovery` menjalankan Hono dengan PostgreSQL sementara dan metadata sintetis. Saat koneksi terputus, `/api/ready` harus memberi 503 sementara `/api/health` tetap 200. Setelah koneksi pulih, readiness kembali 200. `test:migrations` menguji dua jalur migrasi lokal. Seluruh kontainer uji dihentikan setelah pengujian.
 
 Konfigurasi Wrangler memakai binding `HYPERDRIVE`. [Pemeriksaan database](../server/db/staging.mjs) memakai koneksi per permintaan dengan `pg` dan memeriksa identitas proyek, cabang, endpoint, database, peran dan hak skema. [Worker staging](../server/staging.ts) mengandalkan kebijakan Access khusus operator pada satu hostname. Pemeriksaan keberadaan header saja tidak memvalidasi tanda tangan JWT. Pertahankan pembatasan Access dan nonaktifkan preview maupun rute alternatif.
 

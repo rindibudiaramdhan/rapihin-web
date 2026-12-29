@@ -29,6 +29,7 @@ jobs:
           npm run db:up
           npm run db:migrate
           npm run test:migrations
+          npm run test:staging-recovery
       - run: npm run test:identity && npm run test:api && npm run test:auth
       - run: npm run build && node --test tests/integration/local-build.test.mjs
       - run: npm run build:staging && npm run test:staging

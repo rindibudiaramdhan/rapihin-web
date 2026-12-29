@@ -17,6 +17,7 @@
     "test:api": "node --test tests/integration/local-api.test.mjs",
     "test:migrations": "node --test tests/integration/migrations.test.mjs",
     "test:staging-access": "node --test tests/integration/staging-access.test.mjs",
+    "test:staging-recovery": "node --test tests/integration/staging-recovery.mjs",
     "db:up": "node scripts/local-db.mjs && docker compose -f compose.local.yaml up -d --wait --wait-timeout 90",
     "db:stop": "docker compose -f compose.local.yaml stop",
     "test:db": "node --test tests/integration/local-db.test.mjs",
