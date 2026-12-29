@@ -13,6 +13,10 @@ npm run dev
 
 Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`. Untuk build produksi frontend, jalankan `npm run build`.
 
+## PostgreSQL lokal
+
+Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Frontend demo masih berjalan mandiri. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
+
 ## Pengujian
 
 Setelah `npm ci`, jalankan `npx playwright-core install chromium` untuk tes browser. Jalankan `npm run test:all` untuk seluruh kelompok regresi atau pilih `test:unit`, `test:mitra`, `test:customer` dan `test:integration` secara terpisah. Lihat [cakupan dan contoh perintah](tests/e2e/README.md) serta [laporan skrip npm](docs/testing/skrip/npm.md).

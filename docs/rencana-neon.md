@@ -38,7 +38,9 @@ setrika/
 │   ├── repositories/        + Kueri PostgreSQL per modul
 │   └── db/                  + Koneksi dan definisi skema Drizzle
 ├── shared/                  + Kontrak permintaan, respons dan galat
-├── db/                      +
+├── compose.local.yaml       PostgreSQL 18 development dan tes
+├── db/
+│   ├── local/init.sql       Peran dan skema kosong pada volume baru
 │   ├── migrations/          + Migrasi SQL bernomor dan metadata
 │   └── seeds/               + Data fiktif untuk pengembangan dan pengujian
 ├── tests/
@@ -47,7 +49,7 @@ setrika/
 │   ├── run.mjs              Pelaksana regresi
 │   ├── frontend/            + Tes baru untuk klien API dan komponen
 │   ├── backend/             + Tes aturan bisnis dan handler HTTP
-│   └── integration/         + Tes API dengan PostgreSQL terisolasi
+│   └── integration/         Uji akses PostgreSQL lokal dan proteksi berkas
 ├── public/
 ├── docs/
 ├── package.json
@@ -76,7 +78,7 @@ setrika/
 
 Saat ini `npm run dev` dan `npm run build` hanya menjalankan Vite. Setelah API tersedia, gunakan proxy `/api/*` dari Vite ke Wrangler lokal. Jalankan PostgreSQL 18, penyimpanan berkas dan simulasi layanan eksternal di komputer pengembang. Di staging dan produksi arahkan `main` ke `server/index.ts` dan `assets.directory` ke `./dist`. Pertahankan fallback SPA dari [panduan deploy](deploy-cloudflare.md).
 
-Pertahankan tes lama. Saat ini `npm run test:integration` menjalankan [skenario browser](../tests/run.mjs). Saat menambahkan tes baru, daftarkan skripnya di [package.json](../package.json) dan perbarui `test:all` agar mencakup direktori baru. Uji migrasi, isolasi data antar akun, rollback transaksi dan penerimaan pesanan bersamaan dengan PostgreSQL terisolasi.
+Pertahankan tes lama. Saat ini `npm run test:integration` menjalankan [skenario browser](../tests/run.mjs). Jalankan `npm run test:db` terpisah setelah `npm run db:up` sesuai [laporan lokal](testing/postgres-local/README.md). Saat CI memiliki PostgreSQL sementara, tambahkan uji migrasi, isolasi data antar akun, rollback transaksi dan penerimaan pesanan bersamaan ke alur regresi.
 
 Urutan rilis per lingkungan adalah pemeriksaan tipe dan tes, build frontend, migrasi yang kompatibel dengan Worker lama, deploy Worker beserta aset, lalu verifikasi rute SPA dan API. Lakukan di staging sebelum produksi.
 

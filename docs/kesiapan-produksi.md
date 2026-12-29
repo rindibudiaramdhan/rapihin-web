@@ -4,6 +4,8 @@
 
 ## Titik awal
 
+**Kemajuan tahap 0.** [Dua instance PostgreSQL lokal sudah lulus pengujian](testing/postgres-local/README.md). Kredensial produksi tidak dimuat otomatis. Tahap berikutnya adalah API lokal dan pengujian jalur Vite → Worker lokal → PostgreSQL. Isolasi CI, pengujian tanpa internet dan staging belum selesai.
+
 | Area | Bukti terakhir | Konsekuensi |
 |---|---|---|
 | Neon | [Verifikasi CLI dan MCP](testing/neon/README.md), PostgreSQL 18 Singapore. [Inventaris tabel](rencana-database.md) kosong pada database yang diperiksa. | Periksa target setiap migrasi. Jangan memakai URL lokal yang menunjuk produksi untuk pengembangan. |

@@ -1,6 +1,6 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 28 Desember 2026.** Neon CLI sudah menautkan checkout ini ke cabang bawaan `production`. Lihat [hasil verifikasi](testing/neon/README.md). File [neon.ts](../neon.ts) mendeskripsikan konfigurasi proyek. Metadata `.neon` dan kredensial `.env.local` hanya tersedia lokal. Jangan gunakan kredensial tersebut untuk tes, seed atau migrasi pengembangan. Sebelum mengaktifkan backend lokal, pilih database pengembangan berisi data fiktif seperti pada langkah 1. Konfigurasi Hyperdrive masih perlu dilakukan terpisah.
+**Status lokal 28 Desember 2026.** PostgreSQL development dan tes tersedia melalui [Docker Compose](../compose.local.yaml). Lihat [hasil pengujian](testing/postgres-local/README.md). Metadata `.neon` masih menunjuk cabang produksi yang [diverifikasi sebelumnya](testing/neon/README.md). File `.env.local` di mesin ini sudah diganti namanya menjadi `.env.neon-production.backup` agar tidak dimuat otomatis. Cadangan lokal berisi rahasia dan tidak boleh dibagikan. Backend, migrasi bisnis dan Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
@@ -53,7 +53,7 @@ Periksa dengan `git check-ignore .env .dev.vars .wrangler/state`. Pastikan ketig
 
 ```bash
 npm ci
-npm install hono drizzle-orm pg
+npm install hono drizzle-orm
 npm install -D wrangler typescript @types/node @types/pg drizzle-kit
 ```
 
@@ -71,8 +71,8 @@ server: {
 
 ### Development sepenuhnya lokal
 
-1. Pasang PostgreSQL 18 di komputer pengembang atau gunakan kontainer PostgreSQL 18 dengan volume lokal dan port yang hanya terbuka di loopback. Buat `rapihin_dev`, peran `rapihin_dev_migrator` pemilik skema aplikasi dan `rapihin_dev_app` untuk operasi aplikasi. Gunakan instance terpisah atau database `rapihin_test` dengan peran khusus untuk tes.
-2. Sebelum memulai development, pisahkan kredensial produksi hasil Neon CLI dari berkas yang dimuat otomatis di checkout pengembangan. Jangan menjalankan `neon init` atau menarik ulang env produksi di checkout tersebut. Simpan rahasia produksi di pengelola rahasia lingkungan produksi. Perubahan ini masih harus dilakukan saat implementasi.
+1. Untuk database saja, jalankan `npm ci` tanpa memasang paket backend usulan. Aktifkan Docker Compose v2 dengan kontainer Linux. Pastikan port lokal 5432 dan 5433 bebas. Jalankan `npm run db:up` dari akar proyek. Pengunduhan image pertama memerlukan internet. Periksa `docker compose -f compose.local.yaml ps` lalu jalankan `npm run test:db`. Tes ini terpisah dari `test:all` dan membersihkan tabel uji buatannya.
+2. [Generator lokal](../scripts/local-db.mjs) menyimpan kredensial acak di `.local-db/dev/` dan `.local-db/test/` tanpa menimpa berkas yang ada. Simpan folder ini selama volume masih dipakai. [Inisialisasi SQL](../db/local/init.sql) berjalan hanya saat volume baru. Peran `rapihin_dev_migrator` memiliki skema `app`. Peran `rapihin_dev_app` memerlukan pemberian hak eksplisit per tabel. Pola yang sama berlaku untuk `rapihin_test`. Hentikan dengan `npm run db:stop`. Volume tes lokal juga persisten, sedangkan CI kelak memakai instance sementara. Jangan menarik ulang env produksi di checkout pengembangan.
 3. Untuk `wrangler dev --env local`, isi `.dev.vars.local` dengan `LOCAL_DATABASE_URL` untuk peran aplikasi lokal. Berikan `MIGRATION_DATABASE_URL` lokal hanya ke proses migrasi. Ikuti [pemuatan variabel lokal Wrangler](https://developers.cloudflare.com/workers/development-testing/environment-variables/). Tidak diperlukan akun cloud untuk menjalankan aplikasi setelah perangkat lunak dan dependensi tersedia.
 4. Jalankan Vite, Hono, PostgreSQL dan penyimpanan berkas di mesin yang sama. Gunakan penyimpanan lokal untuk simulasi R2 dan layanan tiruan lokal untuk OTP, notifikasi dan pembayaran. Gunakan aset lokal. Matikan panggilan keluar dari aplikasi saat menguji alur ini.
 

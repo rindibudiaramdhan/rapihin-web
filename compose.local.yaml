@@ -1,0 +1,35 @@
+name: rapihin-local
+
+x-postgres: &postgres
+  image: postgres:18-alpine
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d $$POSTGRES_DB"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  dev:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: rapihin_dev
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - dev_data:/var/lib/postgresql
+      - ./db/local/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./.local-db/dev:/run/secrets:ro
+  test:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: rapihin_test
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - test_data:/var/lib/postgresql
+      - ./db/local/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./.local-db/test:/run/secrets:ro
+
+volumes:
+  dev_data:
+  test_data:

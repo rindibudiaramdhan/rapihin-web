@@ -3,6 +3,8 @@ dist/
 test-results/
 docs/testing/*
 !docs/testing/neon/
+!docs/testing/postgres-local/
+.local-db/
 .env
 .env.*
 !.env.example

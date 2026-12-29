@@ -1,0 +1,51 @@
+L1 — persiapan
+docker version --format '{{.Server.Version}}'
+Access is denied (config.json)
+dockerDesktopLinuxEngine: The system cannot find the file specified.
+docker desktop start
+Docker Desktop is already running
+docker desktop status
+Could not retrieve status. Is Docker Desktop running?
+Setelah peluncuran Docker Desktop langsung: starting, 500 Internal Server Error
+Ulang docker version: 28.0.4
+
+docker compose -f compose.local.yaml config --quiet
+npm run db:up
+docker compose -f compose.local.yaml ps
+rapihin-local-dev-1   healthy   127.0.0.1:5432->5432/tcp
+rapihin-local-test-1  healthy   127.0.0.1:5433->5432/tcp
+
+L2 — npm run test:db
+ok 1 - PostgreSQL 18 rapihin_dev: isolated database, migrator DDL, app DML only
+ok 2 - PostgreSQL 18 rapihin_test: isolated database, migrator DDL, app DML only
+# pass 2
+# fail 0
+
+L3 — bandingkan identitas cluster sebelum dan sesudah restart
+docker compose -f compose.local.yaml exec -T dev psql -U postgres -Atc "select system_identifier from pg_control_system()"
+docker compose -f compose.local.yaml exec -T test psql -U postgres -Atc "select system_identifier from pg_control_system()"
+npm run db:stop
+npm run db:up
+Ulangi kedua kueri, bandingkan hasil per layanan
+two distinct=True dev persisted=True test persisted=True
+npm run test:db
+# pass 2
+# fail 0
+
+L4
+git check-ignore .local-db/dev/app .local-db/test/migrator .env.neon-production.backup
+.local-db/dev/app
+.local-db/test/migrator
+.env.neon-production.backup
+git ls-files -- .local-db .env.local .env.neon-production.backup
+(kosong)
+npm run build
+built in 2.68s
+node --test tests/integration/local-build.test.mjs
+# assets=62, matches=0, blocked=7
+# pass 1
+# fail 0
+
+L5 — npm run test:unit
+# pass 6
+# fail 0

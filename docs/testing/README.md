@@ -4,6 +4,8 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 ## Indeks laporan
 
+[PostgreSQL lokal](postgres-local/README.md) · 5/5 lulus
+
 [Koneksi lokal Neon](neon/README.md) · 3/3 lulus
 
 [Skrip pengujian npm](skrip/npm.md) · 7/7 lulus
