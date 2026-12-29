@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { profile } from '../api/auth'
+import Checkout from './Checkout.vue'
 
 const props = defineProps({ role: { type: String, required: true } })
 const customer = props.role === 'customer'
@@ -99,6 +100,7 @@ onMounted(() => refresh())
           </div>
         </article>
         <button :disabled="busy || !areas.length" @click="open()">Tambah alamat</button>
+        <Checkout :addresses="addresses" />
       </template>
     </template>
     <form v-else @submit.prevent="refresh({ areas: selected, available })">

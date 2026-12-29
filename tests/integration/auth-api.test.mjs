@@ -47,6 +47,64 @@ test('local authentication on rapihin_test', async t => {
 
   const profile = (cookie, path, body) => call('profiles/' + path, body, cookie)
   const register = async role => verify(await issue(email(), role))
+  await t.test('O1 reject overlapping tariff windows', async () => {
+    await db.query('BEGIN')
+    try {
+      await assert.rejects(db.query(`INSERT INTO app.tariffs(service_id,area_id,unit,rate,minimum,
+        delivery,commission_bps,valid_from) SELECT service_id,area_id,unit,rate,minimum,delivery,
+        commission_bps,now() FROM app.tariffs LIMIT 1`), { code: '23P01' })
+    } finally { await db.query('ROLLBACK') }
+  })
+
+  await t.test('O2 pricing and O3 private, repeatable checkout and cancellation', async () => {
+    const a = await register('customer')
+    const b = await register('customer')
+    const order = (path, data, cookie = a) => call('orders/' + path,data,cookie)
+    assert.equal((await order('catalog',undefined,await register('mitra'))).status,403)
+    const catalog = await (await order('catalog')).json()
+    const [first,second] = await (await profile(a,'areas')).json()
+    const service = (area,name) => catalog.services.find(s => s.area === area && s.name === name).id
+    const data = { action: 'save', area: first.id, label: 'Rumah', recipient: 'Laras',
+      phone: '081200000001', street: 'Jl. Contoh 1' }
+    assert.equal((await profile(a,'addresses',data)).status,204)
+    const [address] = await (await profile(a,'addresses')).json()
+    const entry = { address: address.id, tariff: service(first.id,'Setrika Reguler'),
+      amount: 500, perfume: catalog.perfumes[0].id, day: new Date(Date.now()+172800000).toISOString().slice(0,10), slot: '08:00' }
+    const estimate = changes => order('estimate',{ ...entry,...changes })
+    const quote = await (await estimate()).json()
+    assert.equal(quote.total,'17000')
+    assert.equal((await (await estimate({ amount: 1200 })).json()).total,'18400')
+    const pcs = service(first.id,'Perawatan Bahan Sensitif')
+    assert.equal((await (await estimate({ tariff: pcs,amount: 2 })).json()).total,'40000')
+    for (const bad of [{ amount: 501 },{ amount: 30100 },{ tariff: pcs,amount: 1.2 },{ total: 1 },
+      { day: '2020-01-01' },{ day: '2030-02-30' },{ slot: '20:00' },{ tariff: service(second.id,'Setrika Reguler') }]) {
+      assert.equal((await estimate(bad)).status,400)
+    }
+    assert.equal((await order('estimate',entry,b)).status,400)
+    const payload = { ...entry,key: randomUUID(),fingerprint: quote.fingerprint }
+    const create = changes => order('create',{ ...payload,...changes })
+    assert.equal((await create({ amount: 900 })).status,409)
+    const attempts = await Promise.all([create(),create()])
+    assert.deepEqual(attempts.map(r => r.status).sort(),[200,201])
+    const [one,two] = await Promise.all(attempts.map(r => r.json()))
+    assert.equal(one.code,two.code)
+    assert.equal((await create({ amount: 1200 })).status,409)
+    await profile(a,'addresses',{ ...data,id: address.id,street: 'Alamat baru' })
+    assert.equal((await create({ key: randomUUID() })).status,409)
+    assert.equal((await create()).status,200)
+    const read = async cookie => (await order('list',undefined,cookie)).json()
+    const list = await read(a)
+    assert.equal(list.length,1)
+    assert.equal(list[0].address.street,data.street)
+    assert.equal(list[0].estimate,'17000')
+    assert.deepEqual(await read(b),[])
+    const cancel = cookie => order('cancel',{ code: one.code },cookie)
+    assert.equal((await cancel(b)).status,409)
+    assert.equal((await cancel(a)).status,204)
+    assert.equal((await cancel(a)).status,409)
+    assert.deepEqual((await read(a))[0].history.map(h => h.status),['requested','cancelled'])
+  })
+
   await t.test('A2 concurrent addresses, privacy, main and archive', async () => {
     const a = await register('customer')
     const b = await register('customer')

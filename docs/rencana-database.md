@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02 serta katalog empat peran. Sisa M02 dan M03–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, enam tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -88,6 +88,12 @@ GET `/coverage` mengembalikan cakupan, ketersediaan dan `eligibleAreas` milik mi
 Usulan transisi mengikuti [status pelamar](../src/applicants.js). `verifikasi → revisi → verifikasi` menaikkan revisi saat dikirim ulang. HR dapat memilih `ditolak` atau `training`. Sistem hanya mengubah `training → aktif` setelah seluruh kewajiban terpenuhi. Penangguhan menutup akses menerima tugas. Catat keputusan dan perubahan profil dalam transaksi yang sama.
 
 ### M03 · Katalog dan pesanan
+
+**Checkout lokal.** [Migrasi 0003](../db/migrations/0003_m03_orders.sql) menerapkan layanan, parfum, tarif, pesanan, satu item per pesanan dan riwayat status. Tarif aktif saat checkout berlaku untuk area alamat. Periode tarif memakai batas awal inklusif dan akhir eksklusif. Data contoh Cilandak dan Pasar Minggu memakai tarif sama, reguler Rp7.000/kg, hanger Rp8.000/kg dan bahan sensitif Rp15.000/potong. Minimum 1 kg atau 1 potong. Ongkir Rp10.000 dan komisi sementara 0. Slot tiga jam dimulai 08.00, 13.00 atau 16.00 WIB sesuai formulir demo. Angka dan jadwal ini belum disetujui untuk produksi.
+
+[API lokal](../server/auth/orders.ts) memakai sesi customer di `/api/auth/orders`. GET `/catalog` memuat tarif dan opsi aktif. POST `/estimate` menerima `address`, `tariff`, `perfume` (UUID), `amount` (gram atau potong), `day` (YYYY-MM-DD) dan `slot` (HH:mm). Server menghitung estimasi rupiah dan mengirim `fingerprint`. POST `/create` menambahkan fingerprint serta `key` UUID. Server memeriksa ulang estimasi dan alamat, menyimpan salinan data serta audit atomik. Pengulangan identik mengembalikan kode pesanan semula. Kunci sama dengan payload berbeda atau estimasi kedaluwarsa menghasilkan 409. Kunci baru berlaku untuk pesanan baru.
+
+GET `/list` hanya menampilkan pesanan sendiri. POST `/cancel` menerima `code` untuk membatalkan `requested`. Status lain di tabel target berikut belum diterapkan. Sebelum penugasan, perluas constraint status, sesuaikan pembatalan, dan tambahkan pemeriksaan kapasitas serta ketersediaan mitra.
 
 | Tabel | Kolom dan aturan |
 |---|---|

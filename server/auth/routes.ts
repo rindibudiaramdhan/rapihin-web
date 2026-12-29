@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { LocalBindings } from '../db/local'
 import { profileRoutes } from './profiles'
+import { orderRoutes } from './orders'
 import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
 
 export type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
@@ -77,6 +78,7 @@ auth.post('/verify-otp', async c => {
 })
 
 auth.route('/profiles', profileRoutes(requireRoles))
+auth.route('/orders', orderRoutes(requireRoles))
 auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))
 auth.post('/logout', async c => {
   const token = getCookie(c, cookie)

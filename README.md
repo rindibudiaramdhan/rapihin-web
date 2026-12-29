@@ -17,9 +17,9 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 
 Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Frontend demo masih berjalan mandiri. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
 
-## Migrasi identitas dan profil lokal
+## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 15 tabel M01–M02 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 21 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi M01 dan M02, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0003 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -48,6 +48,12 @@ Belum ada akun HR bawaan. Jalankan `npm run test:auth-ui` dengan kedua server in
 Di `/customer`, tambahkan alamat dengan nomor HP Indonesia fiktif. Alamat pertama otomatis menjadi utama. Pilih alamat utama lain sebelum menghapus alamat lama. Penghapusan mengarsipkan alamat.
 
 Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), centang **Siap menerima pesanan** dan simpan. Hilangkan centang dan simpan untuk menjeda tanpa menghapus cakupan. Kesiapan ini belum memicu penugasan pesanan.
+
+### Checkout lokal
+
+Jalankan `npm run dev:auth`. Setelah masuk sebagai customer dan menambahkan alamat, pilih **Pesan setrika** di `/customer`. Pilih layanan, jumlah, parfum dan waktu jemput. Pilih **Hitung estimasi** lalu **Konfirmasi pesanan**. Contoh reguler 0,5 kg dikenai minimum 1 kg sehingga estimasinya Rp17.000 termasuk antar jemput.
+
+Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra. Penugasan, foto, penimbangan dan pembayaran belum terhubung.
 
 ### API autentikasi lokal
 
