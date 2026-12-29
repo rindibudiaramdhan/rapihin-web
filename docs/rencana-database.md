@@ -5,9 +5,9 @@
 ## Kondisi awal dan batasan
 
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
-- [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle](../server/db/schema.ts) mendeklarasikan namespace `app` dan [Worker lokal](testing/backend-local/README.md) memverifikasi koneksi. Belum ada tabel bisnis. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
+- [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- PostgreSQL 18 lokal [sudah diuji](testing/postgres-local/README.md) dengan skema `app` kosong pada `rapihin_dev` dan `rapihin_test`. Kredensial produksi sudah dipisahkan dari pemuatan otomatis. Rencanakan proyek Neon baru `rapihin-staging` untuk staging dan pertahankan `dry-lake-10512710` untuk produksi. Migrasi M01–M06 masih berupa rencana. Ikuti [panduan lingkungan dan kredensial](instalasi-cloudflare-neon.md).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01 serta katalog empat peran. M02–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -51,6 +51,13 @@ erDiagram
 M01–M06 adalah kelompok pekerjaan. Setiap kelompok boleh terdiri dari beberapa migrasi bernomor. Nama kolom berikut mencakup data utama dan aturan yang perlu diuji.
 
 ### M01 · Identitas dan audit
+
+**Skema lokal sudah diterapkan.** [API autentikasi lokal](../README.md#api-autentikasi-lokal) mencakup registrasi setelah verifikasi, login, sesi dan logout. Penyedia OTP nyata dan mekanisme pemberian peran staf masih perlu dikembangkan.
+
+- Status awal `pending`. `active` memerlukan satu kontak terverifikasi. Status lain adalah `suspended` dan `disabled`. Perubahan kontak membatalkan verifikasi kontak itu, menaikkan versi dan memperbarui waktu perubahan. Bila kontak terakhir yang terverifikasi diganti, ubah status menjadi `pending` dalam transaksi yang sama.
+- Kebijakan baris `user_roles` membatasi INSERT role aplikasi pada `customer` dan `mitra` tanpa pengesahan staf. Peran mitra belum berarti lolos HR. API nantinya wajib memeriksa pemilik data dan otorisasi tiap permintaan. Pembacaan lintas akun belum dibatasi per pengguna oleh database.
+- `token_hash` dan `destination_hash` berupa 64 digit heksadesimal kecil. Server harus menghasilkan nilai terlindungi, menyaring data audit dan memeriksa sesi aktif. Tantangan memakai referensi penyedia unik, kanal `phone` atau `email` dan batas percobaan yang diberikan server. Masa berlaku dan batas numerik belum ditetapkan sebagai kebijakan produk.
+- Trigger, GRANT, serta pengisian katalog peran disertakan dalam SQL migrasi. Jangan mengganti SQL yang sudah diterapkan dengan hasil generate baru. Buat migrasi berikutnya untuk perubahan.
 
 | Tabel | Kolom dan aturan |
 |---|---|

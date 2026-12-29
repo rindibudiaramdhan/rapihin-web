@@ -5,8 +5,13 @@
   "type": "module",
   "scripts": {
     "dev:api": "node scripts/dev-api.mjs",
+    "auth:otp": "node scripts/local-otp.mjs",
+    "test:auth": "npm run db:migrate:test && node --test tests/integration/auth-api.test.mjs",
     "typecheck": "tsc --noEmit",
     "db:check": "drizzle-kit check --config drizzle.config.ts",
+    "db:migrate": "node scripts/migrate-local.mjs dev",
+    "db:migrate:test": "node scripts/migrate-local.mjs test",
+    "test:identity": "npm run db:migrate:test && node --test tests/integration/identity.test.mjs",
     "test:api": "node --test tests/integration/local-api.test.mjs",
     "db:up": "node scripts/local-db.mjs && docker compose -f compose.local.yaml up -d --wait --wait-timeout 90",
     "db:stop": "docker compose -f compose.local.yaml stop",

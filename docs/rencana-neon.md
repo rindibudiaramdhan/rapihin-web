@@ -42,7 +42,7 @@ setrika/
 ├── compose.local.yaml       PostgreSQL 18 development dan tes
 ├── db/
 │   ├── local/init.sql       Peran dan skema kosong pada volume baru
-│   ├── migrations/          Jurnal Drizzle kosong, SQL mulai M01
+│   ├── migrations/          SQL M01, snapshot dan jurnal Drizzle
 │   └── seeds/               + Data fiktif untuk pengembangan dan pengujian
 ├── tests/
 │   ├── *.test.mjs           Tes unit yang sudah ada

@@ -4,7 +4,7 @@
 
 ## Titik awal
 
-**Kemajuan tahap 0–1.** [Kedua instance PostgreSQL](testing/postgres-local/README.md) dan [jalur Vue → Worker → Drizzle lokal](testing/backend-local/README.md) sudah diuji. Selanjutnya implementasikan migrasi identitas M01 pada database lokal dan uji isolasi CI. Siapkan staging sebelum menerapkan migrasi ke lingkungan cloud.
+**Kemajuan lokal.** Dua instance PostgreSQL, migrasi M01 dan [API autentikasi lokal](../README.md#api-autentikasi-lokal) sudah diuji. UI masih menggunakan akun demo. Belum ada penyedia OTP nyata atau migrasi cloud.
 
 | Area | Bukti terakhir | Konsekuensi |
 |---|---|---|
@@ -54,4 +54,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-Jalur lokal sudah teruji untuk pemeriksaan kesiapan. Berikutnya buat migrasi M01 dan uji dari nol dengan data fiktif, termasuk simulasi putus internet. Setelah lulus, uji revisi yang sama di `rapihin-web-staging` melalui Hyperdrive ke proyek Neon `rapihin-staging`. Periksa [kuota Neon Free](instalasi-cloudflare-neon.md#kapasitas-neon-free), target pemulihan dan latensi setelah komputasi tidur. Lanjutkan integrasi identitas dan aktivasi mitra M01–M02. Jangan menjalankan migrasi produksi selama tahap ini.
+Berikutnya hubungkan UI ke API lokal, pisahkan mode demo dan uji akses lintas akun. Lanjutkan M02 untuk profil dan aktivasi mitra. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.

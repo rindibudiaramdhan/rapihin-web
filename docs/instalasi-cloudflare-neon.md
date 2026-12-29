@@ -1,6 +1,6 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi bisnis dan Hyperdrive belum tersedia.
+**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi M01 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
@@ -59,7 +59,7 @@ Jalankan `npm ci` dari akar proyek dengan Node.js 22.12+ atau 24 LTS. Dependensi
 
 1. Aktifkan Docker Compose v2 dengan kontainer Linux. Pastikan port lokal 5432 dan 5433 bebas. Jalankan `npm run db:up` dari akar proyek. Pengunduhan image pertama memerlukan internet. Periksa `docker compose -f compose.local.yaml ps` lalu jalankan `npm run test:db`. Tes ini terpisah dari `test:all` dan membersihkan tabel uji buatannya.
 2. [Generator lokal](../scripts/local-db.mjs) menyimpan kredensial acak di `.local-db/dev/` dan `.local-db/test/` tanpa menimpa berkas yang ada. Simpan folder ini selama volume masih dipakai. [Inisialisasi SQL](../db/local/init.sql) berjalan hanya saat volume baru. Peran `rapihin_dev_migrator` memiliki skema `app`. Peran `rapihin_dev_app` memerlukan pemberian hak eksplisit per tabel. Pola yang sama berlaku untuk `rapihin_test`. Hentikan dengan `npm run db:stop`. Volume tes lokal juga persisten, sedangkan CI kelak memakai instance sementara. Jangan menarik ulang env produksi di checkout pengembangan.
-3. Gunakan `npm run dev:api`. [Skrip lokal](../scripts/dev-api.mjs) membaca hanya `.local-db/dev/app` dan memberikan `LOCAL_DB_PASSWORD` ke Worker dalam memori. Host, port, database dan pengguna dikunci di [modul koneksi](../server/db/local.ts). Jangan menaruh sandi di konfigurasi atau variabel Vite.
+3. Gunakan `npm run dev:api`. [Skrip lokal](../scripts/dev-api.mjs) membaca sandi role aplikasi dan menyiapkan kunci simulasi OTP di `.local-db/otp.key`. Keduanya diberikan ke Worker dalam memori. [Modul koneksi](../server/db/local.ts) memilih hanya instance dev atau tes lokal. Jangan menaruh rahasia di variabel Vite.
 4. Jalankan Vite, Hono, PostgreSQL dan penyimpanan berkas di mesin yang sama. Gunakan penyimpanan lokal untuk simulasi R2 dan layanan tiruan lokal untuk OTP, notifikasi dan pembayaran. Gunakan aset lokal. Matikan panggilan keluar dari aplikasi saat menguji alur ini.
 
 ### Staging dan produksi di Neon
@@ -133,7 +133,18 @@ Untuk pemakaian interaktif, buka dua terminal.
 
 Buka `http://127.0.0.1:5173/hr/login`. Dari origin yang sama, `/api/health` memeriksa proses dan `/api/ready` memeriksa database, peran aplikasi serta hak pakai skema `app`. Kegagalan menghasilkan 503 tanpa rincian koneksi. Rute pemeriksaan database hanya tersedia dalam mode lokal. Frontend bisnis masih memakai data demo.
 
-[Konfigurasi Drizzle](../drizzle.config.ts) membaca [skema](../server/db/schema.ts) tanpa URL koneksi. `db:check` memeriksa konsistensi metadata migrasi. Jurnal masih kosong. Saat M01, buat migrasi dengan `npx drizzle-kit generate`, periksa SQL terhadap skema `app` yang sudah ada, lalu tambahkan pelaksana migrasi dengan target lokal yang divalidasi. Uji SQL yang sama di instance tes sebelum staging. Jangan berikan kredensial migrasi ke Worker.
+[Konfigurasi Drizzle](../drizzle.config.ts) memuat skema tanpa memerlukan URL. Untuk menyiapkan database dari volume baru atau memperbarui checkout lokal, jalankan setelah `npm run db:up` dan hentikan jika salah satu langkah gagal.
+
+```bash
+npm run typecheck
+npm run db:check
+npm run test:identity
+npm run db:migrate
+```
+
+`test:identity` menjalankan `db:migrate:test` terlebih dahulu di `rapihin_test` (5433). `db:migrate` hanya menyasar `rapihin_dev` (5432). [Runner lokal](../scripts/migrate-local.mjs) mengunci alamat ke loopback, memeriksa nama database, peran migrator dan pemilik skema sebelum menjalankan migrasi. Kunci advisory mencegah dua runner bermigrasi bersamaan. Pengulangan melewati migrasi yang sudah dicatat Drizzle.
+
+M01 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
 
 ## 6. Rilis dan pemeriksaan
 

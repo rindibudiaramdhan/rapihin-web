@@ -12,7 +12,7 @@ function files(dir) {
 test('Local database credentials stay out of dist and Vite responses', async t => {
   const paths = files('.local-db')
   const values = paths.map(path => readFileSync(path, 'utf8'))
-  assert.equal(values.length, 6)
+  assert.equal(values.length, existsSync('.local-db/otp.key') ? 7 : 6)
   const backup = '.env.neon-production.backup'
   if (existsSync(backup)) {
     paths.push(backup)

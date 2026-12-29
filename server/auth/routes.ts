@@ -1,0 +1,84 @@
+import { Hono, type MiddlewareHandler } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import type { LocalBindings } from '../db/local'
+import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
+
+type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
+const cookie = 'rapihin_session'
+const cookieOptions = { path: '/api', httpOnly: true, sameSite: 'Strict' } as const
+const isRole = (input: unknown): input is Role => roles.some(role => role === input)
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
+
+function contactOf(input: unknown): Contact | null {
+  if (typeof input !== 'string' || input.length > 254) return null
+  const value = input.trim().toLowerCase()
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return { channel: 'email', value }
+  const phone = value.replace(/[\s()-]/g, '').replace(/^(?:0|62)/, '+62')
+  return /^\+628\d{7,12}$/.test(phone) ? { channel: 'phone', value: phone } : null
+}
+
+export function requireRoles(...allowed: Role[]): MiddlewareHandler<AuthEnv> {
+  return async (c, next) => {
+    const token = getCookie(c, cookie)
+    const user = token && /^[a-f0-9]{64}$/.test(token) && await account(c.env, token)
+    if (!user) return c.json({ error: 'unauthorized' }, 401)
+    if (!user.roles.some(role => allowed.includes(role))) return c.json({ error: 'forbidden' }, 403)
+    c.set('account', user)
+    await next()
+  }
+}
+
+export const auth = new Hono<AuthEnv>()
+auth.use('*', async (c, next) => {
+  if (!['local', 'test'].includes(c.env.APP_ENV) || !/^[a-f0-9]{64}$/.test(c.env.LOCAL_OTP_KEY ?? '')) {
+    return c.notFound()
+  }
+  if (c.req.method === 'POST') {
+    const origin = c.req.header('Origin') ?? ''
+    if (!/^http:\/\/(localhost|127\.0\.0\.1):(5173|8787)$/.test(origin) ||
+        c.req.header('X-Rapihin-Request') !== '1') return c.json({ error: 'forbidden' }, 403)
+    if (c.req.header('Content-Type')?.split(';')[0].trim() !== 'application/json') {
+      return c.json({ error: 'json_required' }, 415)
+    }
+  }
+  await next()
+})
+auth.use('*', bodyLimit({ maxSize: 4096, onError: c => c.json({ error: 'too_large' }, 413) }))
+
+for (const purpose of ['register', 'login'] as const) {
+  auth.post('/' + purpose, async c => {
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null)
+    const contact = contactOf(body?.identifier)
+    const role: unknown = body?.role
+    if (!contact || !isRole(role)) return c.json({ error: 'invalid_input' }, 400)
+    if (purpose === 'register' && role !== 'customer' && role !== 'mitra') {
+      return c.json({ error: 'forbidden' }, 403)
+    }
+    const challengeId = await issue(c.env, c.env.LOCAL_OTP_KEY!, contact, role, purpose)
+    if (!challengeId) return c.json({ error: 'rate_limited' }, 429)
+    return c.json({ challengeId, expiresIn: 300 }, 202)
+  })
+}
+
+auth.post('/verify-otp', async c => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null)
+  const contact = contactOf(body?.identifier)
+  const name = typeof body?.displayName === 'string' ? body.displayName.trim() : ''
+  if (!body || !contact || typeof body.challengeId !== 'string' || !uuid.test(body.challengeId) ||
+      typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) || name.length > 100) {
+    return c.json({ error: 'invalid_input' }, 400)
+  }
+  const token = await verify(c.env, c.env.LOCAL_OTP_KEY!, contact, body.challengeId, body.code, name || 'Pengguna')
+  if (!token) return c.json({ error: 'verification_failed' }, 401)
+  setCookie(c, cookie, token, { ...cookieOptions, maxAge: sessionSeconds, secure: c.req.url.startsWith('https:') })
+  return c.json({ authenticated: true })
+})
+
+auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))
+auth.post('/logout', async c => {
+  const token = getCookie(c, cookie)
+  if (token) await logout(c.env, token)
+  deleteCookie(c, cookie, cookieOptions)
+  return c.body(null, 204)
+})
