@@ -20,7 +20,7 @@ const intro = mitra ? {
   benefits: [
     [Truck, 'Pesanan Terjadwal', 'Mitra datang dan lakukan pesanan setrika pakaian pelanggan tepat waktu.'],
     localPortal
-      ? [Banknote, 'Pendapatan simulasi', 'Pendapatan tercatat setelah serah terima dan belum dapat dicairkan.']
+      ? [Banknote, 'Pendapatan simulasi', 'Setelah serah terima, coba pencairan di dompet simulasi.']
       : [Banknote, 'Pembayaran Transparan & Otomatis', 'Pendapatan tercatat otomatis dan cair langsung ke rekening Anda.'],
     [Headset, 'Dukungan Mitra 24/7', 'Tim bantuan khusus siap mendampingi kendala operasional via WhatsApp.'],
   ],

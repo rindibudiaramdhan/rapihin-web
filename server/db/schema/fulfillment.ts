@@ -32,7 +32,8 @@ export const earnings = appSchema.table('earnings', {
 }, t => [
   foreignKey({ columns:[t.order,t.partner],foreignColumns:[handovers.order,handovers.partner] }),
   index('partner_earnings').on(t.partner,t.created),
-  check('held_earning',sql`${t.status}='held' AND ${t.eligible} IS NULL`),
+  check('earning_state',sql`(${t.status}='held' AND ${t.eligible} IS NULL) OR
+    (${t.status} IN ('available','reserved','paid') AND ${t.eligible} IS NOT NULL)`),
   check('earning_amounts',sql`${t.service}>0 AND ${t.bps} BETWEEN 0 AND 10000 AND
     ${t.fee}=round(${t.service}::numeric*${t.bps}/10000) AND ${t.net}=${t.service}-${t.fee}`),
 ])

@@ -17,7 +17,7 @@ const summary = `o.public_code AS code, o.slot_start AS start, o.slot_end AS "en
   o.address_snapshot->>'area' AS area, i.name, i.amount, i.unit`
 
 // Use the same profile lock as coverage changes, then lock the order before responding.
-async function lockPartner(db: Client, partner: string) {
+export async function lockPartner(db: Client, partner: string) {
   const { rows } = await db.query(`SELECT p.status FROM app.partner_profiles p
     JOIN app.users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.status='active' FOR UPDATE OF p`,[partner])
   return rows[0]?.status === 'aktif'

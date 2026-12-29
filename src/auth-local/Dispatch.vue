@@ -2,6 +2,9 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { dispatch } from '../api/auth'
 import Pricing from './Pricing.vue'
+import Wallet from './Wallet.vue'
+
+const earnings = { held:'tertahan',available:'tersedia',reserved:'dalam pencairan',paid:'sudah dicairkan' }
 
 const props = defineProps({ version: Number })
 const emit = defineEmits(['assigned'])
@@ -134,11 +137,12 @@ onUnmounted(() => {
     </article>
     <button :disabled="busy" @click="sync()">Perbarui tugas</button>
     <template v-if="completed.length">
+      <Wallet :revision="completed.map(i => i.code + i.status).join()" @refresh="sync()" />
       <h2>Tugas selesai terbaru</h2>
       <article v-for="item in completed" :key="item.code">
         <strong>{{ item.name }} · {{ item.code }}</strong>
         <p>{{ new Date(item.delivered).toLocaleString('id-ID',{ timeZone:'Asia/Jakarta' }) }} WIB</p>
-        <p>Pendapatan tertahan {{ money(item.net) }}</p>
+        <p>Pendapatan {{ earnings[item.status] }} {{ money(item.net) }}</p>
       </article>
     </template>
   </section>

@@ -206,6 +206,7 @@ test('local authentication on rapihin_test', async t => {
           net_amount:kg ? '6160':'45000',eligible_at:null,end_reason:'delivered' }])
         assert.equal((await (await profile(partnerCookie,'coverage')).json()).eligibleAreas.length,1)
         console.log('F2 F3 ordered progress, single handover, held net and capacity ok',unit)
+        await checkWallet(call,partnerCookie,c,otherCustomer,after.completed[0].net)
       }
     })
   })
@@ -510,4 +511,47 @@ async function checkPayments({ code,customer,otherCustomer,partnerCookie,read,ca
   assert.equal((await issue('QRIS')).status,409)
   assert.equal((await sync(partnerCookie)).task.status,'paid')
   console.log('B2 and B3 approved amount, expiry, duplicate webhook and reconciliation ok',method)
+}
+
+async function checkWallet(call,owner,other,customer,amount) {
+  const api = (path,data,actor=owner) => call('wallet/'+path,data,actor)
+  const summary = async (available,held,reserved='0') => {
+    const s = await (await api('summary')).json()
+    assert.deepEqual([s.available,s.held,s.reserved,s.consistent],[available,held,reserved,true])
+    return s
+  }
+  const race = async fn => {
+    const pair = await Promise.all([fn(),fn()])
+    assert.deepEqual(pair.map(r => r.status).sort(),[200,409])
+    return pair.findIndex(r => r.ok)
+  }
+  assert.equal((await api('summary',undefined,customer)).status,403)
+  assert.deepEqual((await (await api('summary',undefined,other)).json()).history,[])
+  assert.equal((await summary('0',amount)).history.length,1)
+  const withdraw = (key=randomUUID()) => api('withdraw',{ key,amount })
+  assert.equal((await withdraw()).status,409)
+  await race(() => api('release',{}))
+  await summary(amount,'0')
+  assert.equal((await api('withdraw',{ key:randomUUID(),amount:'1' })).status,409)
+  const keys = [randomUUID(),randomUUID()]
+  let i = 0
+  const key = keys[await race(() => withdraw(keys[i++]))]
+  const { id } = (await summary('0',amount,amount)).transfers[0]
+  assert.equal((await (await withdraw(key)).json()).id,id)
+  const settle = (outcome,actor=owner) => api('simulate',{ id,outcome },actor)
+  assert.equal((await settle('paid',other)).status,409)
+  assert.equal((await settle('unknown')).status,200)
+  assert.equal((await withdraw()).status,409)
+  assert.equal((await summary('0',amount,amount)).transfers[0].status,'unknown')
+  await race(() => settle('failed'))
+  assert.equal((await (await withdraw(key)).json()).id,id)
+  await summary(amount,'0')
+  const retry = await (await withdraw()).json()
+  assert.notEqual(retry.id,id)
+  await race(() => api('simulate',{ id:retry.id,outcome:'paid' }))
+  assert.equal((await settle('paid')).status,409)
+  const final = await summary('0','0')
+  assert.deepEqual(final.transfers.map(t => t.status),['paid','failed'])
+  assert.deepEqual(final.history.map(t => t.kind).sort(),['earned','failed','paid','release','reserve','reserve'])
+  console.log('S2 S3 ownership, release, replay, unknown, failure and single payout ok',amount)
 }

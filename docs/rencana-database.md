@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, satu tabel M05 serta katalog empat peran. Sisa M02–M05 dan M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05 serta katalog empat peran. Sisa M02–M05 dan M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -149,20 +149,28 @@ Ganti [timer pembayaran browser](../src/customer/payment.js) dengan `expires_at`
 
 ### M05 · Pendapatan dan pencairan
 
-**Dasar lokal.** [Migrasi 0007](../db/migrations/0007_fulfillment.sql) menambahkan `handovers` dan `earnings`. Setiap pesanan selesai memiliki satu catatan pendapatan yang terikat pada mitra penerima tugas. Komisi dibulatkan ke rupiah terdekat dari nilai jasa disetujui tanpa ongkir dikalikan `commission_bps` saat checkout, dibagi 10.000. Tarif lokal masih 0 basis poin. Contoh 12% di bawah hanya ilustrasi. Seluruh pendapatan berstatus `held` dengan `eligible_at` kosong. Perlu migrasi lanjutan untuk membuka penahanan, mengelola dompet dan mencairkan dana.
+**Dasar lokal.** [Migrasi 0007](../db/migrations/0007_fulfillment.sql) menambahkan `handovers` dan `earnings`. Setiap pesanan selesai memiliki satu catatan pendapatan yang terikat pada mitra penerima tugas. Komisi dibulatkan ke rupiah terdekat dari nilai jasa disetujui tanpa ongkir dikalikan `commission_bps` saat checkout, dibagi 10.000. Tarif lokal masih 0 basis poin. Contoh 12% di bawah hanya ilustrasi. Pendapatan mulai dalam status `held` dengan `eligible_at` kosong. [Migrasi 0008](../db/migrations/0008_m05_wallet.sql) mengisi mutasi untuk pendapatan lama dan memasang trigger kredit saat serah terima baru. Role aplikasi hanya bisa menambah dan membaca mutasi.
+
+**API simulasi lokal** di [wallet.ts](../server/auth/wallet.ts) menggunakan sesi mitra aktif pada `/api/auth/wallet`. Kunci baris profil yang sama dengan serah terima mengurutkan perubahan per mitra. Setiap perubahan dan audit disimpan dalam satu transaksi.
+
+- `GET /summary` menghitung saldo dari seluruh mutasi, menampilkan 30 mutasi dan 10 pencairan terbaru. Nilai rupiah berupa string bilangan bulat. Saldo tertahan mencakup pendapatan yang belum dilepas dan dana yang sedang diproses. Jika saldo berbeda dari total pendapatan menurut status atau detail transfer tidak cocok, `consistent=false` dan perubahan diblokir.
+- `POST /release` dengan `{}` melepas semua pendapatan positif berstatus `held` menjadi `available` dan mencatat waktu kelayakan. Tombol ini menggantikan aturan masa tahan selama simulasi.
+- `POST /withdraw` menerima `key` UUID dan `amount` sebesar seluruh saldo tersedia. Pengulangan kunci dan nominal mengembalikan ID yang sama. Maksimal satu pengajuan terbuka per dompet. Pendapatan menjadi `reserved`.
+- `POST /simulate` menerima `id` dan `outcome`. Dari `pending`, hasil `unknown` mempertahankan reservasi. Dari kedua status terbuka, `paid` menuntaskan pembayaran dan `failed` mengembalikan dana ke `available`. Percobaan baru setelah gagal memerlukan kunci baru. Produksi memerlukan konfirmasi dari penyedia dan otorisasi terpisah. Jangan aktifkan simulator di cloud.
 
 | Tabel | Kolom dan aturan |
 |---|---|
 | `earnings` | `order_id` unik, mitra, nilai jasa, persentase komisi yang dibekukan, komisi, nilai bersih, waktu layak cair dan status penahanan. Nilai bersih = jasa dikurangi komisi. |
-| `wallets`, `wallet_transactions` | Satu dompet per mitra dalam IDR. Mutasi mencatat dompet, jenis, sumber, kunci unik per kejadian bisnis dan perubahan saldo tersedia serta tertahan. Hitung saldo dari jumlah mutasi. Simpan referensi pembalik saat koreksi. |
-| `withdrawals`, `withdrawal_items` | Pencairan memuat dompet, jumlah, manual atau otomatis, referensi tujuan terproteksi, status, referensi transfer unik dan pencairan sebelumnya bila diulang. Detail memakai PK `(withdrawal_id, earning_id)` serta `released_at` untuk alokasi yang gagal definitif. |
+| `wallets`, `wallet_transactions` | Satu dompet per mitra dalam IDR. Mutasi mencatat dompet, jenis, sumber, kunci unik per kejadian bisnis dan perubahan saldo tersedia serta tertahan. Hitung saldo dari jumlah mutasi. Rencana koreksi memerlukan referensi pembalik. |
+| `withdrawals`, `withdrawal_items` | Simulasi manual menyimpan dompet, jumlah, tujuan tetap `SIM-LOCAL`, status, kunci permintaan dan referensi transfer unik. Otomatisasi, tujuan terproteksi dan tautan antarpercobaan masih direncanakan. Detail memakai PK `(withdrawal_id, earning_id)` serta `released_at` untuk alokasi yang gagal definitif. |
 
 Contoh sebelumnya menghasilkan jasa Rp8.400. Dengan rumus [komisi demo](../src/partner/workflow.js) 12% per pesanan di luar ongkir, komisi Rp1.008 dan pendapatan Rp7.392. [Jadwal Jumat dan retry](../src/partner/payouts.js) masih simulasi. Tentukan otoritas persetujuan, masa tahan, hari libur dan penanganan refund setelah pencairan.
 
 | Kejadian | Δ tersedia | Δ tertahan | Perlindungan |
 |---|---:|---:|---|
-| Pendapatan layak cair | +7.392 | 0 | Satu kredit per order setelah syarat terpenuhi |
-| Pencairan diajukan | −7.392 | +7.392 | Kunci dompet dan alokasi pendapatan |
+| Serah terima | 0 | +7.392 | Satu kredit per pesanan |
+| Pendapatan layak cair | +7.392 | −7.392 | Satu pelepasan per pendapatan |
+| Pencairan diajukan | −7.392 | +7.392 | Kunci profil dan alokasi pendapatan |
 | Transfer berhasil | 0 | −7.392 | Finalisasi satu kali |
 | Alternatif jika gagal definitif | +7.392 | −7.392 | Lepas alokasi satu kali, simpan percobaan lama |
 

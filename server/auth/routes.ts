@@ -5,6 +5,7 @@ import type { LocalBindings } from '../db/local'
 import { profileRoutes } from './profiles'
 import { orderRoutes } from './orders'
 import { dispatchRoutes } from './dispatch'
+import { walletRoutes } from './wallet'
 import { quoteRoutes } from './quotes'
 import { paymentRoutes } from './payments'
 import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
@@ -83,6 +84,7 @@ auth.post('/verify-otp', async c => {
 auth.route('/profiles', profileRoutes(requireRoles))
 auth.route('/orders', orderRoutes(requireRoles))
 auth.route('/dispatch', dispatchRoutes(requireRoles))
+auth.route('/wallet', walletRoutes(requireRoles))
 auth.route('/quotes', quoteRoutes(requireRoles))
 auth.route('/payments', paymentRoutes(requireRoles))
 auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))

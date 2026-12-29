@@ -15,6 +15,10 @@ export async function authFixture(ids, key = randomBytes(32).toString('hex')) {
         AND outcome='success' AND object_id=ANY($1::uuid[])`, [ids])
       const users = rows.map(row => row.actor_id)
       await db.query('BEGIN')
+      await db.query('DELETE FROM app.wallet_transactions WHERE wallet_id=ANY($1)', [users])
+      await db.query('DELETE FROM app.withdrawal_items WHERE withdrawal_id IN (SELECT id FROM app.withdrawals WHERE wallet_id=ANY($1))', [users])
+      await db.query('DELETE FROM app.withdrawals WHERE wallet_id=ANY($1)', [users])
+      await db.query('DELETE FROM app.wallets WHERE partner_id=ANY($1)', [users])
       await db.query('DELETE FROM app.earnings WHERE order_id IN (SELECT id FROM app.orders WHERE customer_id=ANY($1))', [users])
       await db.query('DELETE FROM app.handovers WHERE order_id IN (SELECT id FROM app.orders WHERE customer_id=ANY($1))', [users])
       const payments = 'SELECT p.id FROM app.payments p JOIN app.orders o ON p.order_id=o.id WHERE o.customer_id=ANY($1)'

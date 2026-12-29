@@ -57,6 +57,13 @@
       "when": 1798525971774,
       "tag": "0007_fulfillment",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798527250903,
+      "tag": "0008_m05_wallet",
+      "breakpoints": true
     }
   ]
 }
