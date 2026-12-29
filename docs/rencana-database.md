@@ -2,12 +2,28 @@
 
 **Usulan 28 Desember 2026 · dasar kode `cf0a6b4`.** Target pertama adalah satu alur yang bisa diuji dari pendaftaran mitra hingga aktivasi oleh HR dan penyelesaian training. Pembayaran riil menunggu rekonsiliasi dan pemulihan teruji. Lihat [urutan rilis](kesiapan-produksi.md).
 
+## Baseline staging M07.3
+
+Pada 30 Desember 2026, [versi cloud 0000](../db/cloud/0000_staging.sql) merangkum perubahan lokal 0000–0014. Riwayat Drizzle lokal tetap utuh. Dari 41 tabel lokal, 39 dipakai di staging. Nama dan tipe kolom, nullability, kunci primer, relasi, batas unik serta aturan eksklusi dicocokkan melalui katalog PostgreSQL.
+
+| Sumber lokal | Keputusan staging |
+|---|---|
+| 0000–0002 | Simpan hanya empat kode peran. Jangan isi training, area atau akun. RLS registrasi membatasi peran baru ke customer. Izin aplikasi mencakup identitas, audit append-only dan profil pelanggan. |
+| 0003–0005 | Pertahankan eksklusi masa tarif dengan `btree_gist` di `public`. Jangan salin katalog layanan, parfum, zona atau tarif contoh. |
+| 0006–0008 | Provider harus eksplisit. Tolak `local` dan tujuan `SIM-LOCAL`. Tidak ada pengisian ulang saldo. Aplikasi belum mendapat hak transaksi. |
+| 0009–0012 | Pertahankan ulasan dan riwayat komplain. Tunda `complaint_files` sampai desain objek privat dan retensi tersedia. Jangan menyimpan RGB di Neon. |
+| 0013–0014 | Tunda `refunds` khusus simulasi sampai kontrak penyedia siap. Struktur chat tersedia tanpa hak akses runtime. |
+
+[Pembentuk transaksi](../scripts/staging-migration.mjs) memeriksa target sebelum menghasilkan pernyataan SQL. Jalankan hasilnya berurutan dalam satu transaksi, melalui koneksi pemilik staging yang disetujui. Pemeriksaan di server mencocokkan proyek, cabang, endpoint, database dan hak pemilik. Pemilik menyiapkan ekstensi dan skema riwayat. `SET LOCAL ROLE rapihin_staging_migrator` membatasi DDL aplikasi dan `rapihin.app_role` menentukan penerima izin. Jangan menjalankan SQL baseline secara terpisah.
+
+`rapihin_migrations.history` berada di luar 39 tabel aplikasi. Jangan sunting versi 0000 setelah diterapkan. Migrasi cloud berikutnya dimulai dari 0001. Perluas runner dan verifikasi checksum versi lama sebelum menambahkan versi baru. Saat ini runner menolak versi asing. Nomor versi lokal berikutnya adalah 0015. Jangan menjalankan seluruh riwayat lokal pada Neon.
+
 ## Kondisi awal dan batasan
 
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, tujuh tabel M06 serta katalog empat peran. Cakupan lokal M06 sudah tersedia. Layanan eksternal dan aturan pilot masih memerlukan verifikasi. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, tujuh tabel M06 serta katalog empat peran. Cakupan lokal M06 sudah tersedia. Layanan eksternal dan aturan pilot masih memerlukan verifikasi. Neon staging memakai baseline terpisah. Produksi tidak diubah. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 

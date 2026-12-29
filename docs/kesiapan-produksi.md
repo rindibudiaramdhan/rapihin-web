@@ -29,7 +29,7 @@ Workflow belum dijalankan di GitHub Actions. Verifikasi hasil CI di cabang kerja
 
 ### M07.2 · Siapkan lingkungan terisolasi
 
-**30 Desember 2026 · M07.2.1 selesai, M07.2.2 selesai untuk peran tanpa login.** Neon staging `proud-shape-36088417` berada di Singapura, PostgreSQL 18.7. Skema `app` masih kosong. Migrator memiliki skema, aplikasi hanya mendapat CONNECT dan USAGE secara eksplisit. Tinjau TEMP bawaan PUBLIC sebelum migrasi bisnis. Belum ada migrasi bisnis.
+**M07.2.1–2 · 30 Desember 2026.** Proyek staging `proud-shape-36088417` berada di Singapura, PostgreSQL 18.7. Migrator memiliki skema `app`. Peran aplikasi mendapat izin per tabel dan kolom sejak M07.3. Hak TEMP bawaan PUBLIC masih berlaku.
 
 **M07.2.3 · proteksi anonim terverifikasi 30 Desember 2026.** [Staging](https://rapihin-web-staging.budiaramdhanrindi.workers.dev) memakai aplikasi Access `rapihin-staging` dan satu kebijakan `rapihin-staging-operators` untuk satu email, sesi 8 jam. Penyedia login adalah Cloudflare. Akses anonim ke `/`, `/api/health` dan `/api/ready` dialihkan ke login. Preview nonaktif. Produksi `rapihin-web` tetap pada versi `a182f0c1` dengan 100% trafik.
 
@@ -37,7 +37,7 @@ Workflow belum dijalankan di GitHub Actions. Verifikasi hasil CI di cabang kerja
 
 **M07.2.5–M07.2.6 · staging aktif 30 Desember 2026.** Revisi `baeb84a` diterbitkan ke `rapihin-web-staging`. Versi `ee3ed488-09ef-4abf-a392-c37fedca0b20` menerima 100% trafik staging. Versi sebelumnya `3c692309-be70-4796-b71e-83dda6dc71b6` hanya menjawab 503. Produksi tetap `a182f0c1`. Pada [halaman status](https://rapihin-web-staging.budiaramdhanrindi.workers.dev/status), operator mengonfirmasi API terhubung dan database siap setelah pemeriksaan ulang. [Kueri kesiapan](../server/db/staging.mjs) memeriksa identitas database dan hak peran aplikasi.
 
-Tiga jalur anonim tetap dialihkan ke Access. Sesuai persetujuan pemilik, penolakan email lain disimulasikan berdasarkan kebijakan aktif karena tidak ada akun kedua. Gangguan dan pemulihan diuji di PostgreSQL sementara melalui Hono dengan identitas Neon sintetis. Belum ada percobaan memutus koneksi cloud. Ulangi dengan akun kedua bila tersedia dan latih pemulihan cloud di target terisolasi sebelum pilot. Tahap berikutnya M07.3. Skema bisnis staging belum dimigrasikan.
+Tiga jalur anonim tetap dialihkan ke Access. Sesuai persetujuan pemilik, penolakan email lain disimulasikan berdasarkan kebijakan aktif karena tidak ada akun kedua. Gangguan dan pemulihan diuji di PostgreSQL sementara melalui Hono dengan identitas Neon sintetis. Belum ada percobaan memutus koneksi cloud. Ulangi dengan akun kedua bila tersedia dan latih pemulihan cloud di target terisolasi sebelum pilot. Skema staging dilanjutkan pada M07.3.
 
 [Pemeriksaan target](../scripts/staging-target.mjs) menggunakan [daftar tujuan](../server/staging-target.json) yang sudah memuat ID Hyperdrive. Proses deploy dan migrasi cloud otomatis belum terhubung ke pemeriksaan ini. Ikuti [urutan aktivasi](instalasi-cloudflare-neon.md#aktivasi-staging-m072).
 
@@ -49,9 +49,11 @@ Tiga jalur anonim tetap dialihkan ke Access. Sesuai persetujuan pemilik, penolak
 
 ### M07.3 · Latih migrasi dan pemulihan
 
-Pertahankan riwayat SQL lokal. Tinjau [materi training](../db/migrations/0001_m02_profiles.sql), [wilayah](../db/migrations/0002_m02_areas.sql), [tarif dan btree_gist](../db/migrations/0003_m03_orders.sql), [tujuan SIM-LOCAL](../db/migrations/0008_m05_wallet.sql), [piksel foto](../db/migrations/0011_complaint_files.sql) dan [refund simulasi](../db/migrations/0013_simulated_refunds.sql). Susun skema awal cloud yang ditinjau dan bandingkan hasilnya dengan skema lokal. Catat perbedaan yang disengaja dan titik awal migrasi berikutnya. Jangan menjalankan 15 migrasi lokal mentah ke Neon. Pastikan runner mengatur `rapihin.app_role` dan memverifikasi hak akses.
+**Selesai 30 Desember 2026.** [Baseline staging](../db/cloud/0000_staging.sql) diterapkan dua kali dalam transaksi terpisah pada cabang `br-aged-poetry-bs8xxfib`. Hasilnya 39 tabel aplikasi, empat peran bisnis, satu entri riwayat versi 0. Belum ada pengguna atau tarif. Lihat [perbedaan dengan lokal](rencana-database.md#baseline-staging-m073).
 
-**Lulus bila** pembuatan ulang, migrasi berulang, pemulihan ke target uji terpisah dan rollback Worker ke versi sebelumnya berhasil. Jika ada selisih data, hentikan penulisan, pertahankan bukti dan pulihkan ke target terisolasi sebelum mengalihkan koneksi.
+- [Uji database](../tests/integration/cloud-baseline.test.mjs) membuat ulang skema, menolak target produksi dan checksum berubah, lalu membandingkan hasil `pg_dump` dan `pg_restore` pada database terpisah di satu kontainer PostgreSQL 18 sementara. Ini belum mencakup pemulihan titik waktu Neon.
+- Latihan rollback memakai Worker terisolasi `rapihin-rollback-drill` tanpa URL publik, preview atau binding. Cloudflare mengonfirmasi perpindahan A → B → A → B dan penghapusan Worker latihan. Staging tetap `ee3ed488` dan produksi tetap `a182f0c1`.
+- Berikutnya M07.4. Pertahankan pembatasan akses operator selama persiapan OTP dan sesi pelanggan uji. Jangan aktifkan alur transaksi hanya karena tabelnya tersedia.
 
 ### M07.4 · Uji login dan profil nyata di staging
 

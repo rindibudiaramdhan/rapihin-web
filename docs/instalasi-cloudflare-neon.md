@@ -110,6 +110,7 @@ npm run build:staging
 npm run test:staging
 npm run test:staging-recovery
 npm run test:migrations
+npm run test:cloud-baseline
 ```
 
 `test:staging` memeriksa konfigurasi, aset, browser dan dry-run tanpa deploy. Konfigurasi sementara tidak memakai binding cloud. Hindari memasukkan URL Neon ke konfigurasi lokal. `test:staging-recovery` menjalankan Hono dengan PostgreSQL sementara dan metadata sintetis. Saat koneksi terputus, `/api/ready` harus memberi 503 sementara `/api/health` tetap 200. Setelah koneksi pulih, readiness kembali 200. `test:migrations` menguji dua jalur migrasi lokal. Seluruh kontainer uji dihentikan setelah pengujian.
@@ -158,7 +159,7 @@ Untuk [pembayaran simulasi](../README.md#pembayaran-simulasi-lokal), runner loka
 
 Migrasi 0008 menambahkan empat tabel dan trigger kredit untuk [dompet simulasi](../README.md#dompet-simulasi-lokal). Pastikan migrator lokal dapat membuat fungsi dan trigger di skema `app`. Tidak perlu menambahkan binding Cloudflare, kredensial bank atau variabel Neon. Migrasi 0009 menambahkan tabel untuk [rating dan komplain](../README.md#rating-dan-komplain-lokal). Migrasi 0010 menambahkan riwayat [moderasi rating](../README.md#statistik-dan-moderasi-rating-lokal). Rating lama langsung dihitung. Migrasi 0011 menambahkan `complaint_files` untuk [foto komplain lokal](../README.md#foto-komplain-lokal). Simulasi menyimpan piksel di PostgreSQL lokal tanpa binding R2. Jangan terapkan penyimpanan piksel ini ke Neon. Migrasi 0012–0014 menambahkan riwayat komplain, refund simulasi dan pesan. Ketiganya memakai PostgreSQL lokal tanpa kredensial baru. Periksa keluaran `migrations: '15', tables: '41', roles: '4'` pada kedua database lokal.
 
-Migrasi 0000–0014 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
+Migrasi 0000–0014 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Staging memakai [baseline cloud M07.3](rencana-database.md#baseline-staging-m073) dan riwayat terpisah. Uji pembuatan ulang, izin dan pemulihan dengan `npm run test:cloud-baseline` sebelum perubahan cloud. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
 
 ## 6. Rilis dan pemeriksaan
 

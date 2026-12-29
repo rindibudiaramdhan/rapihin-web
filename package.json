@@ -16,6 +16,7 @@
     "test:identity": "npm run db:migrate:test && node --test tests/integration/identity.test.mjs",
     "test:api": "node --test tests/integration/local-api.test.mjs",
     "test:migrations": "node --test tests/integration/migrations.test.mjs",
+    "test:cloud-baseline": "node --test tests/integration/cloud-baseline.test.mjs",
     "test:staging-access": "node --test tests/integration/staging-access.test.mjs",
     "test:staging-recovery": "node --test tests/integration/staging-recovery.mjs",
     "db:up": "node scripts/local-db.mjs && docker compose -f compose.local.yaml up -d --wait --wait-timeout 90",
