@@ -1,16 +1,16 @@
 # Tahapan menuju rilis produksi rapih.in
 
-**Penilaian 28 Desember 2026 · belum siap menerima transaksi nyata.** Frontend dapat diterbitkan sebagai demo. Koneksi pengelolaan Neon dan Cloudflare sudah diperiksa. Aplikasi belum memiliki API Worker, skema transaksi atau bukti pengujian alur produksi.
+**Penilaian 29 Desember 2026 · belum siap menerima transaksi nyata.** API lokal berhasil mengakses PostgreSQL. Frontend bisnis masih berupa demo. Skema transaksi, integrasi cloud dan alur produksi belum diuji.
 
 ## Titik awal
 
-**Kemajuan tahap 0.** [Dua instance PostgreSQL lokal sudah lulus pengujian](testing/postgres-local/README.md). Kredensial produksi tidak dimuat otomatis. Tahap berikutnya adalah API lokal dan pengujian jalur Vite → Worker lokal → PostgreSQL. Isolasi CI, pengujian tanpa internet dan staging belum selesai.
+**Kemajuan tahap 0–1.** [Kedua instance PostgreSQL](testing/postgres-local/README.md) dan [jalur Vue → Worker → Drizzle lokal](testing/backend-local/README.md) sudah diuji. Selanjutnya implementasikan migrasi identitas M01 pada database lokal dan uji isolasi CI. Siapkan staging sebelum menerapkan migrasi ke lingkungan cloud.
 
 | Area | Bukti terakhir | Konsekuensi |
 |---|---|---|
 | Neon | [Verifikasi CLI dan MCP](testing/neon/README.md), PostgreSQL 18 Singapore. [Inventaris tabel](rencana-database.md) kosong pada database yang diperiksa. | Periksa target setiap migrasi. Jangan memakai URL lokal yang menunjuk produksi untuk pengembangan. |
 | Cloudflare | Pembacaan MCP pada 28 Desember menemukan aset aktif di `rapihin-web`, binding kosong, observability aktif, nol konfigurasi Hyperdrive dan belum ada `rapihin-web-staging`. API R2 mengembalikan 403 kode 10042 dan meminta aktivasi. | Siapkan staging terpisah. Aktifkan penyimpanan privat sebelum mengumpulkan berkas nyata. |
-| Repositori | [Skrip npm](../package.json) masih membangun Vue. `test:integration` menjalankan tes browser. | Tambahkan tes API dan database terisolasi sebelum mengandalkan regresi untuk rilis. |
+| Repositori | [Skrip npm](../package.json) menyediakan `dev:api`, `test:api` dan `test:db`. `test:integration` menjalankan regresi browser. | Masukkan pemeriksaan API dan database ke CI yang terisolasi sebelum rilis. |
 
 ## Keputusan yang mendahului implementasi
 
@@ -54,4 +54,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-Buktikan dahulu jalur Vue → Wrangler lokal → PostgreSQL lokal tanpa koneksi eksternal. Uji migrasi dari nol dengan data fiktif. Setelah lulus, jalankan revisi yang sama di `rapihin-web-staging` melalui Hyperdrive ke proyek Neon `rapihin-staging`. Periksa [kuota Neon Free](instalasi-cloudflare-neon.md#kapasitas-neon-free), target pemulihan dan latensi setelah komputasi tidur. Lanjutkan M01–M02 sebagai alur bisnis pertama. Jangan menjalankan migrasi produksi selama tahap ini.
+Jalur lokal sudah teruji untuk pemeriksaan kesiapan. Berikutnya buat migrasi M01 dan uji dari nol dengan data fiktif, termasuk simulasi putus internet. Setelah lulus, uji revisi yang sama di `rapihin-web-staging` melalui Hyperdrive ke proyek Neon `rapihin-staging`. Periksa [kuota Neon Free](instalasi-cloudflare-neon.md#kapasitas-neon-free), target pemulihan dan latensi setelah komputasi tidur. Lanjutkan integrasi identitas dan aktivasi mitra M01–M02. Jangan menjalankan migrasi produksi selama tahap ini.

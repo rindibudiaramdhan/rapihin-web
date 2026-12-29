@@ -4,6 +4,7 @@ test-results/
 docs/testing/*
 !docs/testing/neon/
 !docs/testing/postgres-local/
+!docs/testing/backend-local/
 .local-db/
 .env
 .env.*
@@ -11,3 +12,4 @@ docs/testing/*
 .neon
 .dev.vars*
 .wrangler/
+docs/

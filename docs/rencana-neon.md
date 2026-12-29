@@ -25,23 +25,24 @@ setrika/
 │   ├── partner/
 │   ├── operations/
 │   ├── design/
-│   ├── api/                 + Klien HTTP untuk /api/*
+│   ├── api/                 Klien pemeriksaan API
 │   ├── auth.js
 │   ├── useOrders.js
 │   └── main.js
-├── server/                  +
-│   ├── index.ts             + Entry point Worker dan registrasi Hono
+├── server/
+│   ├── index.ts             Entry point Worker dan registrasi Hono
+│   ├── wrangler.local.jsonc Konfigurasi development
 │   ├── routes/              + Metode, URL dan middleware per rute
 │   ├── middleware/          + Sesi, peran, CSRF dan penanganan galat
 │   ├── controllers/         + Validasi input dan respons HTTP
 │   ├── services/            + Aturan bisnis, izin atas data dan transaksi
 │   ├── repositories/        + Kueri PostgreSQL per modul
-│   └── db/                  + Koneksi dan definisi skema Drizzle
+│   └── db/                  Koneksi lokal dan namespace Drizzle
 ├── shared/                  + Kontrak permintaan, respons dan galat
 ├── compose.local.yaml       PostgreSQL 18 development dan tes
 ├── db/
 │   ├── local/init.sql       Peran dan skema kosong pada volume baru
-│   ├── migrations/          + Migrasi SQL bernomor dan metadata
+│   ├── migrations/          Jurnal Drizzle kosong, SQL mulai M01
 │   └── seeds/               + Data fiktif untuk pengembangan dan pengujian
 ├── tests/
 │   ├── *.test.mjs           Tes unit yang sudah ada
@@ -55,9 +56,9 @@ setrika/
 ├── package.json
 ├── package-lock.json
 ├── vite.config.js
-├── drizzle.config.ts        + Sumber skema dan lokasi migrasi
+├── drizzle.config.ts        Sumber skema dan lokasi migrasi
 ├── wrangler.jsonc           + Konfigurasi Worker, aset dan binding
-└── tsconfig.json            + Pemeriksaan tipe server dan kontrak bersama
+└── tsconfig.json            Pemeriksaan tipe server
 ```
 
 ### Batas antarbagian
@@ -76,7 +77,7 @@ setrika/
 
 ### Pengembangan, pengujian dan rilis
 
-Saat ini `npm run dev` dan `npm run build` hanya menjalankan Vite. Setelah API tersedia, gunakan proxy `/api/*` dari Vite ke Wrangler lokal. Jalankan PostgreSQL 18, penyimpanan berkas dan simulasi layanan eksternal di komputer pengembang. Di staging dan produksi arahkan `main` ke `server/index.ts` dan `assets.directory` ke `./dist`. Pertahankan fallback SPA dari [panduan deploy](deploy-cloudflare.md).
+Jalankan `npm run dev:api` bersama `npm run dev` sesuai [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal). Proxy API dan database lokal [sudah diuji](testing/backend-local/README.md). Build Vite hanya mencakup frontend. Konfigurasi deploy API dan integrasi layanan bisnis masih direncanakan.
 
 Pertahankan tes lama. Saat ini `npm run test:integration` menjalankan [skenario browser](../tests/run.mjs). Jalankan `npm run test:db` terpisah setelah `npm run db:up` sesuai [laporan lokal](testing/postgres-local/README.md). Saat CI memiliki PostgreSQL sementara, tambahkan uji migrasi, isolasi data antar akun, rollback transaksi dan penerimaan pesanan bersamaan ke alur regresi.
 

@@ -17,6 +17,12 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 
 Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Frontend demo masih berjalan mandiri. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
 
+## Backend lokal
+
+Setelah PostgreSQL aktif, jalankan `npm run dev:api` dan `npm run dev` di terminal terpisah. Buka `/api/health` dan `/api/ready` melalui alamat Vite. Worker memakai role aplikasi lokal. Login dan pesanan masih menggunakan data demo.
+
+Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8787 tersedia. Jalankan `npm run typecheck`, `npm run db:check` dan `npm run test:api`. Pengujian ini terpisah dari `test:all`. Lihat [laporan backend](docs/testing/backend-local/README.md).
+
 ## Pengujian
 
 Setelah `npm ci`, jalankan `npx playwright-core install chromium` untuk tes browser. Jalankan `npm run test:all` untuk seluruh kelompok regresi atau pilih `test:unit`, `test:mitra`, `test:customer` dan `test:integration` secara terpisah. Lihat [cakupan dan contoh perintah](tests/e2e/README.md) serta [laporan skrip npm](docs/testing/skrip/npm.md).

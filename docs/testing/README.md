@@ -4,6 +4,8 @@ Setiap perubahan pengembangan wajib memiliki laporan yang bisa dibaca dan diulan
 
 ## Indeks laporan
 
+[Backend lokal Hono dan Drizzle](backend-local/README.md) · 4/4 lulus
+
 [PostgreSQL lokal](postgres-local/README.md) · 5/5 lulus
 
 [Koneksi lokal Neon](neon/README.md) · 3/3 lulus
