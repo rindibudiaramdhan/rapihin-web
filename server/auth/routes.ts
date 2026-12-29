@@ -7,6 +7,7 @@ import { orderRoutes } from './orders'
 import { dispatchRoutes } from './dispatch'
 import { walletRoutes } from './wallet'
 import { qualityRoutes } from './quality'
+import { chatRoutes } from './chat'
 import { quoteRoutes } from './quotes'
 import { paymentRoutes } from './payments'
 import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
@@ -90,6 +91,7 @@ auth.route('/orders', orderRoutes(requireRoles))
 auth.route('/dispatch', dispatchRoutes(requireRoles))
 auth.route('/wallet', walletRoutes(requireRoles))
 auth.route('/quality', qualityRoutes(requireRoles))
+auth.route('/chat', chatRoutes(requireRoles))
 auth.route('/quotes', quoteRoutes(requireRoles))
 auth.route('/payments', paymentRoutes(requireRoles))
 auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))

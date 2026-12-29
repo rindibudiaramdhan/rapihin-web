@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 38 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 41 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0011, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0014, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -104,6 +104,18 @@ Di `/admin`, buka **Moderasi rating**. Periksa kode pesanan dan nama mitra, isi 
 ### Foto komplain lokal
 
 Saat mengajukan komplain, pilih satu JPEG atau PNG opsional hingga 5 MiB. Tinjau pratinjau sebelum mengirim. Jika penggantian gagal, foto sebelumnya tetap dipilih. Gunakan **Hapus foto** untuk mengirim tanpa lampiran. Sisi terpanjang disusutkan hingga maksimal 512 piksel. Pelapor dan admin independen bisa memilih **Lihat foto bukti**. Gunakan gambar fiktif tanpa data pribadi.
+
+### Riwayat komplain lokal
+
+Admin dapat mengisi catatan lalu memilih **Eskalasi komplain** atau **Selesaikan komplain**. Pelanggan dapat mengisi alasan dan memilih **Buka kembali komplain** setelah kasus ditutup. Buka **Riwayat komplain** untuk membaca catatan dari awal.
+
+### Refund simulasi lokal
+
+Setelah mitra menerima pencairan simulasi, pelanggan dapat membuka kembali kasus. Admin independen mengisi catatan, memilih **Simulasikan refund penuh** dan memeriksa jumlah sebelum konfirmasi. Pelanggan melihat pengembalian termasuk ongkir setelah memperbarui pesanan. Simulasi mengasumsikan platform menanggung seluruh biaya. Tidak ada uang yang berpindah.
+
+### Percakapan lokal
+
+Selama tugas aktif, buka **Pesan penugasan** pada pesanan atau tugas untuk menghubungi pihak lainnya. Jika komplain terbuka, pelanggan dan admin bisa memakai **Pesan dukungan**. Tekan **Perbarui pesan** untuk membaca balasan. Gunakan teks fiktif tanpa data pribadi.
 
 ### API autentikasi lokal
 

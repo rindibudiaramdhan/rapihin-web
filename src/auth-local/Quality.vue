@@ -3,6 +3,9 @@ import { ref } from 'vue'
 import { quality } from '../api/auth'
 import { categories } from './quality'
 import ProofPhoto from './ProofPhoto.vue'
+import CaseHistory from './CaseHistory.vue'
+import Conversation from './Conversation.vue'
+const reason = ref('')
 
 const photo = ref()
 const processing = ref(false)
@@ -20,6 +23,7 @@ async function send(path,fields) {
   error.value = ''
   try {
     await quality(path,{ code:props.item.code,...fields })
+    reason.value = ''
   } catch {
     error.value = 'Periksa status pesanan sebelum mengirim ulang.'
   } finally {
@@ -46,6 +50,15 @@ async function send(path,fields) {
       <p>{{ categories[item.complaint.category] }} · {{ item.complaint.detail }}</p>
       <ProofPhoto v-if="item.complaint.photo" :code="item.code" />
       <p v-if="item.complaint.resolution">Penyelesaian · {{ item.complaint.resolution }}</p>
+      <b v-if="item.complaint.events.at(-1).action==='escalate'">Dieskalasi untuk pemeriksaan lanjutan</b>
+      <b v-if="item.complaint.refund">Refund simulasi · Rp{{ BigInt(item.complaint.refund).toLocaleString('id-ID') }}</b>
+      <CaseHistory :events="item.complaint.events" />
+      <Conversation v-if="item.complaint.status==='open'" :code="item.code" thread="support" />
+      <form v-if="item.complaint.status==='resolved'"
+        @submit.prevent="send('reopen',{ note:reason,version:item.complaint.events.at(-1).version })">
+        <label>Alasan membuka kembali<textarea v-model.trim="reason" maxlength="500" required /></label>
+        <button :disabled="busy || disabled || !reason">Buka kembali komplain</button>
+      </form>
     </template>
     <details v-else>
       <summary>Ajukan komplain</summary>

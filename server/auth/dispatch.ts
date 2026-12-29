@@ -26,7 +26,7 @@ export async function lockPartner(db: Client, partner: string) {
 async function inbox(db: Client, partner: string) {
   if (!await lockPartner(db,partner)) return { offers: [], task: null }
   const { rows: [task] } = await db.query(`SELECT ${summary},o.address_snapshot AS address,
-    o.status,o.version,${quoteHistory}
+    o.status,o.version,x.id AS assignment,${quoteHistory}
     FROM app.order_assignments x JOIN app.orders o ON o.id=x.order_id
     JOIN app.order_items i ON i.order_id=o.id
     WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN

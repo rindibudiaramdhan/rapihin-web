@@ -9,7 +9,7 @@ import { authFixture } from './auth-fixture.mjs'
 
 const ids = []
 const fixture = await authFixture(ids)
-const dir = process.env.QA_DIR || 'docs/testing/m06-2/bukti/' + Date.now()
+const dir = process.env.QA_DIR || 'docs/testing/m06-6/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5173'
 let browser, demo, server
@@ -261,6 +261,25 @@ try {
   await customer.locator('.checkout strong').filter({ hasText:'Diterima mitra' }).waitFor({ timeout:35000 })
   await customer.locator('.checkout summary').click()
   await snap('diterima',customer)
+  async function exchange(target,channel,question,answer) {
+    const title = 'Pesan '+channel
+    await customer.getByRole('button',{ name:title,exact:true }).click()
+    await customer.getByLabel('Isi pesan',{ exact:true }).fill(question)
+    await buy('Kirim pesan').click()
+    await customer.getByText(question,{ exact:true }).waitFor()
+    await target.getByRole('button',{ name:title,exact:true }).click()
+    await target.getByText(question,{ exact:true }).waitFor()
+    await target.getByLabel('Isi pesan',{ exact:true }).fill(answer)
+    await target.getByRole('button',{ name:'Kirim pesan',exact:true }).click()
+    await target.getByText(answer,{ exact:true }).waitFor()
+    await snap(channel,target)
+    await customer.reload()
+    await customer.getByRole('button',{ name:title,exact:true }).click()
+    await customer.getByText(answer,{ exact:true }).waitFor()
+    await snap(channel+'-mobile',customer)
+    console.log('C3 chat and reload ok',channel)
+  }
+  await exchange(page,'penugasan','Jemput di lobi.','Baik, sampai di lobi.')
   await buy('Batalkan pesanan').click()
   await buy('Ya, batalkan').click()
   await customer.locator('.checkout strong').filter({ hasText:'Dibatalkan' }).waitFor()
@@ -439,7 +458,10 @@ try {
   const staffId = (await (await admin.request.get(base+'/api/auth/me')).json()).id
   await fixture.db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='admin'",[staffId])
   await admin.goto(base+'/admin')
-  await admin.getByText('Lengan kemeja masih kusut.').waitFor()
+  await admin.getByText('Lengan kemeja masih kusut.',{ exact:true }).waitFor()
+  const adminHistory = admin.locator('details').filter({ hasText:'Riwayat komplain' })
+  await adminHistory.locator('summary').click()
+  await adminHistory.getByText('Diajukan · Lengan kemeja masih kusut.').waitFor()
   const viewPhoto = async target => {
     await target.getByText('Lihat foto bukti',{ exact:true }).click()
     const canvas = target.locator('.proof canvas')
@@ -450,6 +472,11 @@ try {
   await viewPhoto(admin)
   assert.ok(await admin.locator('.proof canvas').evaluate(c=>c.toDataURL())===original)
   console.log('L5 failed replacement preserved exact preview and submitted pixels')
+  await exchange(admin,'dukungan','Mohon bantu cek kemeja.','Kami periksa laporannya.')
+  await admin.getByRole('button',{ name:'Pesan dukungan' }).click()
+  await admin.getByLabel('Catatan penyelesaian').fill('Perlu pemeriksaan lanjutan.')
+  await admin.getByText('Eskalasi komplain',{ exact:true }).click()
+  await admin.getByText('Menunggu tindak lanjut eskalasi').waitFor()
   await admin.getByLabel('Catatan penyelesaian').fill('Kemeja sudah disetrika ulang.')
   await snap('admin',admin)
   await admin.getByText('Selesaikan komplain').click()
@@ -478,13 +505,32 @@ try {
   await snap('mobile')
   await page.setViewportSize({ width:1366,height:900 })
   console.log('R4 statistics, hide, restore and mobile reload ok')
-  await admin.close()
   await customer.reload()
   await customer.getByText('Penyelesaian · Kemeja sudah disetrika ulang.').waitFor()
   await viewPhoto(customer)
   console.log('L3 preview, validation, admin and customer pixels after reload ok')
   await customer.getByText('Penilaian Anda · 4/5').waitFor()
   await snap('resolved',customer)
+  await customer.getByLabel('Alasan membuka kembali').fill('Mohon cek bagian kerah.')
+  await customer.getByText('Buka kembali komplain').click()
+  await customer.getByText('Riwayat komplain (4)').click()
+  await snap('reopen',customer)
+  await admin.reload()
+  await admin.getByLabel('Catatan penyelesaian').fill('Kerah sudah diperiksa.')
+  await admin.getByText('Selesaikan komplain').click()
+  await admin.getByText('Tidak ada komplain terbuka.').waitFor()
+  await customer.reload()
+  await customer.getByText('Riwayat komplain (5)').click()
+  const timeline = customer.locator('details[open]').filter({ hasText:'Riwayat komplain' })
+  const entries = await timeline.locator('p').allTextContents()
+  assert.deepEqual(entries.map(line=>line.split('WIB').at(-1).trim()),[
+    'Diajukan · Lengan kemeja masih kusut.', 'Dieskalasi · Perlu pemeriksaan lanjutan.',
+    'Ditutup · Kemeja sudah disetrika ulang.', 'Dibuka kembali · Mohon cek bagian kerah.',
+    'Ditutup · Kerah sudah diperiksa.',
+  ])
+  await customer.getByText('Penyelesaian · Kerah sudah diperiksa.').waitFor()
+  await snap('events',customer)
+  console.log('E3 timeline after reopen and resolution ok')
   await button('Perbarui dompet').click()
   await button('Lepas dana Rp7.000').waitFor()
   console.log('Q4 rating, hold, admin resolution and persistence ok')
@@ -515,6 +561,40 @@ try {
   await page.getByText('Mutasi terbaru (6)').click()
   assert.deepEqual(await page.locator('.balances strong').allTextContents(),['Rp0','Rp0'])
   await snap('paid')
+  await customer.getByLabel('Alasan membuka kembali').fill('Tinjau biaya setelah pencairan.')
+  await customer.getByText('Buka kembali komplain').click()
+  await customer.getByText('Riwayat komplain (6)').waitFor()
+  await admin.reload()
+  await admin.getByLabel('Catatan penyelesaian').fill('Kompensasi penuh simulasi.')
+  await admin.getByText('Simulasikan refund penuh').click()
+  await snap('confirm',admin)
+  await admin.getByText('Konfirmasi refund Rp17.000').click()
+  await admin.getByText('Tidak ada komplain terbuka.').waitFor()
+  await customer.reload()
+  await customer.getByText('Refund simulasi · Rp17.000').waitFor()
+  await snap('refund',customer)
+  const reconciled = await fixture.db.query(`SELECT r.score,q.status,
+    (SELECT count(*)::int FROM app.rating_moderations WHERE order_id=o.id) AS decisions,
+    (SELECT count(*)::int FROM app.complaint_events WHERE order_id=o.id) AS events,
+    (SELECT count(*)::int FROM app.complaint_files WHERE order_id=o.id) AS photos,
+    (SELECT count(*)::int FROM app.chat_messages WHERE complaint_id=o.id) AS support,
+    (SELECT count(*)::int FROM app.chat_messages m JOIN app.order_assignments x ON x.id=m.assignment_id
+      JOIN app.orders prior ON prior.id=x.order_id WHERE prior.customer_id=$1 AND prior.status='cancelled') AS coordination,
+    (SELECT count(*)::int FROM app.audit_logs WHERE object_id=o.id AND action='quality_refund') AS approvals,
+    p.amount AS charge,f.amount AS refund,e.net_amount AS earning,e.status AS payout,
+    (SELECT count(*)::int FROM app.wallet_transactions WHERE wallet_id=e.partner_id) AS movements,
+    (SELECT sum(available_delta) FROM app.wallet_transactions WHERE wallet_id=e.partner_id) AS available,
+    (SELECT sum(held_delta) FROM app.wallet_transactions WHERE wallet_id=e.partner_id) AS held
+    FROM app.orders o JOIN app.ratings r ON r.order_id=o.id JOIN app.complaints q ON q.order_id=o.id
+    JOIN app.earnings e ON e.order_id=o.id JOIN app.refunds f ON f.order_id=o.id
+    JOIN app.payments p ON p.id=f.payment_id AND p.order_id=o.id AND p.applied_at IS NOT NULL
+    WHERE o.customer_id=$1 AND f.admin_id=$2`,[hrId,staffId])
+  assert.deepEqual(reconciled.rows,[{ score:4,status:'resolved',decisions:2,events:7,photos:1,support:2,
+    coordination:2,approvals:1,charge:'17000',refund:'17000',earning:'7000',payout:'paid',
+    movements:6,available:'0',held:'0' }])
+  console.log('I2 PostgreSQL reconciliation ok',JSON.stringify(reconciled.rows[0]))
+  await admin.close()
+  console.log('K3 simulated full refund after payout and reload ok')
   await page.setViewportSize({ width:1366,height:900 })
   console.log('S4 release, hold, failure, retry, paid and 6 entries after reload ok')
   console.log('P4 customer, HR revision, training, active after reload ok')

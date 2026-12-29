@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, empat tabel M06 serta katalog empat peran. Sisa M02–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, tujuh tabel M06 serta katalog empat peran. Cakupan lokal M06 sudah tersedia. Layanan eksternal dan aturan pilot masih memerlukan verifikasi. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -29,13 +29,17 @@ erDiagram
     orders ||--o{ order_quotes : dihitung
     order_quotes ||--o{ payments : ditagih
     payments ||--o{ payment_events : dikonfirmasi
-    payments ||--o{ refunds : dikembalikan
+    payments ||--o| refunds : dikembalikan
+    complaints ||--o| refunds : mendasari
     orders ||--o| handovers : diserahkan
     orders ||--o| earnings : menghasilkan
     handovers ||--o| ratings : dinilai
     ratings ||--o{ rating_moderations : dimoderasi
     handovers ||--o| complaints : dilaporkan
     complaints ||--o| complaint_files : melampirkan
+    complaints ||--|{ complaint_events : mencatat
+    complaints ||--o{ chat_messages : dukungan
+    order_assignments ||--o{ chat_messages : koordinasi
     users ||--o{ complaints : melaporkan
     partner_profiles ||--o| wallets : memiliki
     wallets ||--o{ wallet_transactions : mencatat
@@ -137,7 +141,7 @@ Ikuti [status customer](../src/orders.js) dan [tugas mitra](../src/partner/workf
 
 ### M04 · Pembayaran dan pengembalian dana
 
-**Tersedia lokal.** [Migrasi 0006](../db/migrations/0006_m04_payments.sql) menambah `payments`, `payment_events` serta `receipts`. [API simulasi](../server/auth/payments.ts) hanya tersedia dalam mode local dan test. Tabel di bawah juga mencakup rancangan lanjutan. Refund, outbox, rekonsiliasi operasional, kredensial dan webhook penyedia nyata belum diterapkan.
+**Tersedia lokal.** [Migrasi 0006](../db/migrations/0006_m04_payments.sql) menambah `payments`, `payment_events` serta `receipts`. [API simulasi](../server/auth/payments.ts) hanya tersedia dalam mode local dan test. Tabel di bawah juga mencakup rancangan lanjutan. Refund nyata, outbox, rekonsiliasi operasional, kredensial dan webhook penyedia nyata belum diterapkan.
 
 - POST `/api/auth/payments/issue` menerima `code` dan `method` (`QRIS` atau `VA`). Server memeriksa pemilik, mengunci pesanan dan menyalin total IDR dari revisi disetujui. Satu tagihan aktif per pesanan. Pengulangan metode sama mengembalikan referensi yang sama. Ganti metode setelah gagal atau lewat tenggat 15 menit. Daftar pesanan menampilkan status kedaluwarsa dari jam server. Baris lama diperbarui saat penerbitan berikutnya.
 - POST `/api/auth/payments/simulate` menerima `reference` dan `kind` (`paid` atau `failed`) milik customer. Simulator membentuk dan menandatangani notifikasi lokal di server. Hanya mode test membuka POST `/api/auth/payments/webhook` untuk menguji handler yang sama dengan tanda tangan atas isi permintaan. Protokol ini khusus simulasi.
@@ -186,9 +190,9 @@ Jika hasil transfer belum pasti, pertahankan dana tertahan sampai rekonsiliasi. 
 [Migrasi 0009](../db/migrations/0009_m06_quality.sql) mengaitkan `ratings` dan `complaints` ke `handovers` dengan kunci primer `order_id`. [API lokal](../server/auth/quality.ts) di `/api/auth/quality` mencatat audit pada transaksi yang sama.
 
 - `POST /rate` menerima `code` dan `score` bulat 1–5. `POST /report` menerima `code`, `category` (`quality`, `damage`, `missing` atau `other`) dan `detail` 1–500 karakter. Hanya pemilik pesanan selesai dapat mengirim sekali per jenis. `GET /api/auth/orders/list` menyertakan nilai, laporan dan jawaban untuk pemilik.
-- `GET /queue` menampilkan komplain terbuka terlama lebih dahulu bagi admin. `POST /resolve` menerima `code` dan `resolution` 1–500 karakter. Pelanggan dan mitra terkait tidak dapat menutup komplain meski berperan admin. Status berubah sekali dari `open` ke `resolved` dengan petugas dan waktu penyelesaian.
+- `GET /queue` menampilkan komplain terbuka terlama lebih dahulu bagi admin. `POST /resolve` menerima `code`, `version` terakhir dan `resolution` 1–500 karakter. Pelanggan dan mitra terkait tidak dapat menutup komplain meski berperan admin. Status berubah sekali dari `open` ke `resolved` dengan petugas dan waktu penyelesaian.
 - Kunci profil mitra mengurutkan pembukaan dan penyelesaian komplain terhadap pelepasan dan reservasi. Selama terbuka, `held` tidak dapat dilepas dan `available` tidak dapat direservasi untuk pesanan itu. `disputed` pada ringkasan dompet menunjukkan bagian dana yang diblokir. Pembatasan dihitung saat membaca saldo tanpa mutasi kas baru. Pesanan lain tetap dapat dicairkan.
-- Jika pencairan sudah `reserved` atau `paid`, admin perlu meninjau transfer secara manual. Bila transfer gagal saat komplain terbuka, dana yang kembali tetap diblokir. Tidak ada refund otomatis. Eskalasi dan pembukaan ulang masih direncanakan.
+- Jika pencairan sudah `reserved` atau `paid`, admin perlu meninjau transfer secara manual. Bila transfer gagal saat komplain terbuka, dana yang kembali tetap diblokir. Tidak ada refund otomatis.
 #### M06.1 · Statistik dan moderasi rating
 
 [Migrasi 0010](../db/migrations/0010_rating_moderation.sql) menyimpan setiap keputusan di `rating_moderations`. Peran aplikasi hanya memiliki akses baca dan tambah pada tabel ini. Rating tanpa keputusan berlaku sebagai versi 0 dan masuk statistik. Semua endpoint berikut memakai awalan `/api/auth/quality`.
@@ -202,9 +206,25 @@ Jika hasil transfer belum pasti, pertahankan dana tertahan sampai rekonsiliasi. 
 
 [Migrasi 0011](../db/migrations/0011_complaint_files.sql) menambahkan `complaint_files`. `POST /report` menyimpan satu foto opsional dalam transaksi komplain. Browser memeriksa format, ukuran dan dekode, lalu mengirim `photo` berisi `width`, `height` dan `rgb` base64 tanpa metadata. Server memvalidasi dimensi 1–512 dan panjang empat karakter per piksel. Hanya endpoint laporan menerima hingga 1.052.672 byte. `GET /photo/:code` memeriksa akses pelapor atau admin independen, mencatat audit dan meminta agar respons tidak disimpan di cache. Penyimpanan PostgreSQL ini khusus lokal. Sebelum menggunakan foto nyata, tetapkan retensi dan siapkan migrasi lanjutan untuk menyimpan referensi objek sesuai [rencana penyimpanan privat](rencana-neon.md).
 
+#### M06.3 · Riwayat komplain
+
+[Migrasi 0012](../db/migrations/0012_complaint_events.sql) mencatat pengajuan dan penyelesaian lama di `complaint_events`. Setiap tindakan menambah satu versi beserta pelaku, waktu dan catatan. Riwayat yang terlihat pelanggan tidak menyertakan ID pelaku.
+
+Admin independen dapat mengirim `POST /escalate` untuk menandai komplain terbuka yang perlu ditinjau. Status tetap terbuka dan dana tetap diblokir. Pelapor dapat mengirim `POST /reopen` setelah penyelesaian. Keduanya menerima `code`, `version` terakhir dan `note` 1–500 karakter. Versi kedaluwarsa ditolak dengan 409. Pembukaan ulang mempertahankan bukti dan kembali memblokir pendapatan yang belum direservasi. Eskalasi lokal belum mengirim notifikasi eksternal.
+
+#### M06.4 · Refund penuh simulasi
+
+[Migrasi 0013](../db/migrations/0013_simulated_refunds.sql) mencatat maksimal satu refund per transaksi dan per komplain. Admin independen mengirim `POST /api/auth/quality/refund` dengan `code`, `version`, `key` UUID, `amount` rupiah string dan `note`. Server mengunci profil dan pembayaran, mencocokkan kuitansi, nominal penuh, alokasi pendapatan, mutasi keluar dan saldo. Transfer yang belum pasti tidak memenuhi syarat. Hasil simulasi, audit dan penutupan komplain dicatat bersama. Permintaan identik dengan kunci yang sama dapat diulang. Kunci baru tidak dapat mengembalikan dana dua kali. Pembayaran asli dan saldo mitra tetap utuh. Belum mendukung refund parsial atau penyedia nyata.
+
+#### M06.5 · Percakapan lokal
+
+[Migrasi 0014](../db/migrations/0014_chat_messages.sql) menyimpan pesan teks di `chat_messages`. Setiap pesan terkait tepat satu penugasan atau komplain. ID penugasan atau komplain berfungsi sebagai ID percakapan sehingga tidak diperlukan tabel percakapan tambahan.
+
+`POST /api/auth/chat/sync` menerima `code` dan `thread` berupa UUID penugasan aktif atau `support` untuk komplain terbuka. Hanya pelanggan dan mitra yang ditugaskan dapat mengakses percakapan penugasan. Pelapor dan admin independen dapat mengakses dukungan. Membuka ulang kasus memulihkan akses ke percakapan dukungan yang sama. Untuk mengirim sertakan `message` 1–500 karakter dan `key` UUID unik per pengirim dan percakapan. Respons berisi 50 pesan terbaru dalam 30 hari tanpa ID pengirim. Jangka baca ini tidak menghapus data. Tetapkan retensi dan pembersihan sebelum data nyata.
+
 #### Dukungan lanjutan
 
-- Bila [chat](../src/customer/useDemoChat.js) diaktifkan, batasi `chat_threads` per penugasan dan `chat_messages` per pengirim dengan nomor pesan klien unik dalam percakapan. Penugasan ulang tidak membuka riwayat mitra sebelumnya. Tetapkan retensi sebelum menyimpan pesan.
+- [Chat demo](../src/customer/useDemoChat.js) tetap terpisah dari pesan di portal lokal. Jangan salin riwayat demo ke database.
 - Komplain dan eskalasi wajib tersedia saat pilot, setidaknya melalui prosedur manual yang tercatat. Sembunyikan chat dan rating bila belum siap.
 
 ## Integritas dan akses konkuren
@@ -248,4 +268,4 @@ CREATE INDEX wallet_history ON app.wallet_transactions (wallet_id, created_at DE
 2. Jalankan tes lintas akun, keputusan HR bersamaan, revisi harga basi, penugasan paralel, duplikasi webhook, pembayaran terlambat, refund berlebih dan pencairan bersamaan. Periksa jumlah baris, perubahan status dan total rupiah.
 3. Pastikan peran Worker tidak bisa mengubah skema, menghapus audit atau mengedit mutasi lama. Pisahkan kredensial migrasi dan akses baca operasional. Tentukan retensi serta prosedur penghapusan data pribadi, salinan alamat, bukti dan cadangan.
 4. Setiap perubahan skema harus tetap bisa dibaca Worker versi sebelumnya selama masa pemulihan. Tambahkan struktur, isi data bertahap, validasi lalu pindahkan pembaca. Hapus kolom lama dalam rilis terpisah setelah masa rollback berakhir.
-5. Simpan skenario sebelum pengujian dan bukti aktual menurut [standar pengujian](testing/README.md). Semua kriteria di atas masih menunggu implementasi.
+5. Simpan skenario sebelum pengujian dan bukti aktual menurut [standar pengujian](testing/README.md). Lihat [evaluasi staging](kesiapan-produksi.md) untuk batas verifikasi lokal.

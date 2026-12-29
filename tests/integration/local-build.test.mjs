@@ -27,7 +27,9 @@ test('Local database credentials stay out of dist and Vite responses', async t =
     const data = readFileSync(path)
     assert.equal(values.some(value => value && data.includes(value)), false)
     // The standalone demo also has generic simulation buttons. Match the local portal specifically.
-    for (const marker of ['LOCAL_PAYMENT_KEY','Simulasi lokal · Tanpa uang nyata','/api/auth/payments/simulate','Referensi simulasi ','Catatan akan terlihat oleh pelanggan.','Alasan moderasi','SIM-LOCAL','/api/auth/wallet/simulate']) {
+    for (const marker of ['LOCAL_PAYMENT_KEY','Simulasi lokal · Tanpa uang nyata','/api/auth/payments/simulate','Referensi simulasi ','Catatan akan terlihat oleh pelanggan.','Alasan moderasi','SIM-LOCAL','/api/auth/wallet/simulate',
+      'Simulasikan refund penuh','Foto sebelumnya tetap dipilih.','Menunggu tindak lanjut eskalasi',
+      '50 pesan terakhir dalam 30 hari. Hindari data pribadi.']) {
       assert.equal(data.includes(marker),false,marker)
     }
   }

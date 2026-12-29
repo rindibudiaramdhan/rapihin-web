@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import type { AuthEnv, requireRoles } from './routes'
 import { withDatabase } from '../db/local'
 import { transaction } from './service'
+import { caseHistory } from './quality'
 import { input, record, uuid } from './profile-utils'
 import { price, quoteHistory } from './quotes'
 import { paymentHistory } from './payments'
@@ -109,8 +110,11 @@ export function orderRoutes(guard: typeof requireRoles) {
       SELECT o.public_code AS code,o.status,o.version,o.address_snapshot AS address,o.perfume_name AS perfume,
         o.slot_start AS start,o.slot_end AS "end",i.name,i.amount,i.unit,i.estimate,
         ${quoteHistory},${paymentHistory},
+        (SELECT x.id FROM app.order_assignments x WHERE x.order_id=o.id AND x.ended_at IS NULL) AS assignment,
         (SELECT score FROM app.ratings WHERE order_id=o.id) AS score,
         (SELECT json_build_object('category',q.category,'detail',q.detail,'status',q.status,'resolution',q.resolution,
+          'events',${caseHistory},
+          'refund',(SELECT amount::text FROM app.refunds WHERE order_id=o.id),
           'photo',EXISTS(SELECT 1 FROM app.complaint_files f WHERE f.order_id=q.order_id))
           FROM app.complaints q WHERE q.order_id=o.id) AS complaint,
         (SELECT json_build_object('recipient',h.recipient,'note',h.note,'at',h.delivered_at)

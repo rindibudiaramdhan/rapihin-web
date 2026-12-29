@@ -8,7 +8,7 @@ import { input, record, uuid } from './profile-utils'
 const clear = `NOT EXISTS (SELECT 1 FROM app.complaints q WHERE q.order_id=e.order_id AND q.status='open')`
 
 // Amounts stay exact in SQL and travel as decimal strings.
-async function balance(db: Client, partner: string) {
+export async function balance(db: Client, partner: string) {
   const { rows:[row] } = await db.query(`WITH ledger AS (
     SELECT coalesce(sum(available_delta),0) available,coalesce(sum(held_delta),0) held
     FROM app.wallet_transactions WHERE wallet_id=$1

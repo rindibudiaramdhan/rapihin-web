@@ -4,6 +4,7 @@ import { order } from '../api/auth'
 import Pricing from './Pricing.vue'
 import Payment from './Payment.vue'
 import Quality from './Quality.vue'
+import Conversation from './Conversation.vue'
 import { isoDay } from '../orders'
 
 const props = defineProps({ addresses: Array })
@@ -160,6 +161,7 @@ function cancelOrder() {
       <p>{{ item.code }}</p>
       <p>{{ date(item.start) }} WIB · {{ item.address.area }}</p>
       <p>Estimasi {{ rupiah(item.estimate) }}</p>
+      <Conversation v-if="item.assignment" :key="item.assignment" :code="item.code" :thread="item.assignment" />
       <div v-if="item.handover">
         <p>Diterima oleh {{ item.handover.recipient }}</p>
         <p>{{ date(item.handover.at) }} WIB</p>

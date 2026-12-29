@@ -14,6 +14,7 @@ async function request(path, body) {
   return response.status === 204 ? null : response.json()
 }
 
+export const chat = data => request('chat/sync',data)
 export const quality = (path, data) => request('quality/' + path, data)
 export const wallet = (path, data) => request('wallet/' + path, data)
 export const payment = (path, data) => request('payments/' + path, data)

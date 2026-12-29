@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, index, integer, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { assignments } from './dispatch'
+import { payments } from './payments'
 import { appSchema, users } from './identity'
 import { handovers } from './fulfillment'
 
@@ -32,6 +34,37 @@ export const complaints = appSchema.table('complaints',{
     OR (${t.status}='resolved' AND ${t.admin} IS NOT NULL AND ${t.admin}<>${t.customer}
       AND ${t.resolution} IS NOT NULL AND length(trim(${t.resolution})) BETWEEN 1 AND 500 AND ${t.resolved} IS NOT NULL)`),
 ])
+
+export const complaintEvents = appSchema.table('complaint_events',{
+  order:uuid('order_id').notNull().references(() => complaints.order),
+  version:integer('version').notNull(), author:actor('actor_id').notNull(),
+  action:text('action').notNull(), note:text('note').notNull(), created:created(),
+},t => [
+  primaryKey({ columns:[t.order,t.version] }),
+  check('complaint_event_valid',sql`${t.version}>0 AND ${t.action} IN ('report','resolve','escalate','reopen')
+    AND length(trim(${t.note})) BETWEEN 1 AND 500`),
+])
+
+export const chatMessages = appSchema.table('chat_messages',{
+  id:uuid('id').primaryKey().defaultRandom(),
+  assignment:uuid('assignment_id').references(() => assignments.id),
+  complaint:uuid('complaint_id').references(() => complaints.order),
+  sender:actor('sender_id').notNull(), key:uuid('client_key').notNull(),
+  message:text('message').notNull(), created:created(),
+}, t => [
+  check('chat_target',sql`num_nonnulls(${t.assignment},${t.complaint})=1 AND length(trim(${t.message})) BETWEEN 1 AND 500`),
+  unique('assignment_message').on(t.assignment,t.sender,t.key),
+  unique('support_message').on(t.complaint,t.sender,t.key),
+])
+
+export const refunds = appSchema.table('refunds',{
+  payment:uuid('payment_id').primaryKey().references(() => payments.id),
+  order:uuid('order_id').notNull().unique().references(() => complaints.order),
+  key:uuid('request_key').notNull().unique(), admin:actor('admin_id').notNull(),
+  amount:bigint('amount',{ mode:'bigint' }).notNull(), reason:text('reason').notNull(),
+  status:text('status').notNull().default('simulated'), created:created(),
+},t => [check('refund_valid',sql`${t.amount}>0 AND ${t.status}='simulated'
+  AND length(trim(${t.reason})) BETWEEN 1 AND 500`)])
 
 export const complaintFiles = appSchema.table('complaint_files',{
   order:uuid('order_id').primaryKey().references(() => complaints.order),

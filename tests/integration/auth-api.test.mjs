@@ -164,6 +164,17 @@ test('local authentication on rapihin_test', async t => {
         const read = async () => (await (await order('list')).json()).find(o => o.code === code)
         const offer = (await sync(partnerCookie)).offers.find(o => o.code === code)
         assert.equal((await respond(partnerCookie,offer.id)).status,204)
+        const thread = (await read()).assignment
+        const talk = (actor,channel=thread,data={}) => call('chat/sync',{ code,thread:channel,...data },actor)
+        const greeting = { key:randomUUID(),message:'Jemput di lobi' }
+        const sent = await Promise.all([talk(customer,thread,greeting),talk(customer,thread,greeting)])
+        assert.deepEqual(sent.map(r=>r.status),[200,200])
+        assert.equal((await talk(customer,thread,{ ...greeting,message:'Beda' })).status,409)
+        assert.equal((await talk(otherCustomer)).status,409)
+        assert.equal((await talk(c)).status,409)
+        assert.equal((await talk(customer,randomUUID())).status,409)
+        const inboxRows = await (await talk(partnerCookie)).json()
+        assert.deepEqual(inboxRows.map(m=>m.message),[greeting.message])
         const pickup = actor => quote(actor,'pickup',{ code,version:2 })
         const measure = (amount,version=3,extra={}) => quote(partnerCookie,'measure',{ code,version,amount,...extra })
         assert.equal((await pickup(customer)).status,403)
@@ -306,6 +317,12 @@ test('local authentication on rapihin_test', async t => {
           } else assert.equal((await photo(customer)).status,404)
           console.log('L2 validated pixels and restricted access ok',unit)
           assert.equal((await read()).complaint.status,'open')
+          assert.equal((await talk(customer)).status,409)
+          assert.equal((await talk(partnerCookie,'support')).status,409)
+          assert.equal((await talk(otherCustomer,'support')).status,409)
+          assert.equal((await talk(customer,'support',{ ...greeting,message:'Mohon bantuan' })).status,200)
+          const supportRows = await (await talk(admin,'support')).json()
+          assert.deepEqual(supportRows.map(m=>m.message),['Mohon bantuan'])
           assert.equal((await call('quality/queue',undefined,customer)).status,403)
           assert.ok((await (await call('quality/queue',undefined,admin)).json()).some(q=>q.code===code))
           const wallet = async () => (await call('wallet/summary',undefined,partnerCookie)).json()
@@ -314,14 +331,51 @@ test('local authentication on rapihin_test', async t => {
           assert.deepEqual([s.available,s.held,s.disputed,s.unreleased],['0',amount,amount,'0'])
           assert.equal((await call('wallet/release',{},partnerCookie)).status,409)
           assert.equal((await call('wallet/withdraw',{ key:randomUUID(),amount },partnerCookie)).status,409)
-          const close = actor => call('quality/resolve',{ code,resolution:'Diperbaiki' },actor)
+          const escalate = () => call('quality/escalate',{ code,version:1,note:'Perlu tinjauan' },admin)
+          await once(escalate)
+          assert.equal((await wallet()).disputed,amount)
+          const close = (actor,version=2) => call('quality/resolve',{ code,version,resolution:'Diperbaiki' },actor)
           assert.equal((await close(customer)).status,403)
           await once(() => close(admin))
           assert.equal((await read()).complaint.resolution,'Diperbaiki')
+          assert.equal((await talk(customer,'support')).status,409)
+          console.log('C2 chat isolation, replay and closure ok',unit)
+          const reopen = actor => call('quality/reopen',{ code,version:3,note:'Belum selesai' },actor)
+          assert.equal((await reopen(otherCustomer)).status,409)
+          await once(() => reopen(customer))
+          assert.equal((await wallet()).disputed,amount)
+          assert.equal((await close(admin)).status,409)
+          assert.equal((await close(admin,4)).status,204)
+          assert.deepEqual((await read()).complaint.events.map(e=>e.action),['report','escalate','resolve','reopen','resolve'])
+          console.log('E2 escalation, stale closure, renewed hold and five events ok',unit)
           assert.equal((await wallet()).disputed,'0')
           console.log('Q2 Q3 rating, complaint, hold and admin resolution ok',kg?'held':'available')
         }
-        await checkWallet(call,partnerCookie,c,otherCustomer,after.completed[0].net,dispute,kg)
+        const charge = kg ? '17000':'55000'
+        const reopenPaid = version => call('quality/reopen',{ code,version,note:'Tinjau refund' },customer)
+        const refundData = { code,amount:charge,key:randomUUID(),note:'Kompensasi lokal',version:8 }
+        const refund = (changes={},actor=admin) => call('quality/refund',{ ...refundData,...changes },actor)
+        await checkWallet(call,partnerCookie,c,otherCustomer,after.completed[0].net,dispute,kg,async failed => {
+          if (!failed) {
+            assert.equal((await reopenPaid(5)).status,204)
+            assert.equal((await refund({ version:6 })).status,409)
+          } else {
+            const held = await (await call('wallet/summary',undefined,partnerCookie)).json()
+            assert.equal(held.disputed,after.completed[0].net)
+            assert.equal((await call('quality/resolve',{ code,version:6,resolution:'Cek ulang' },admin)).status,204)
+          }
+        })
+        assert.equal((await reopenPaid(7)).status,204)
+        assert.equal((await refund({},customer)).status,403)
+        assert.equal((await refund({ amount:charge+'0' })).status,409)
+        const repeat = await Promise.all([refund(),refund()])
+        assert.deepEqual(repeat.map(r=>r.status),[204,204])
+        assert.equal((await refund({ key:randomUUID() })).status,409)
+        const refunded = (await read()).complaint
+        assert.deepEqual([refunded.status,refunded.refund,refunded.events.length],['resolved',charge,9])
+        const reconciled = await (await call('wallet/summary',undefined,partnerCookie)).json()
+        assert.deepEqual([reconciled.available,reconciled.held,reconciled.consistent,reconciled.history.length],['0','0',true,6])
+        console.log('K2 pending, failed hold, paid, duplicate and reconciled refund ok',charge)
       }
     })
   })
@@ -628,7 +682,7 @@ async function checkPayments({ code,customer,otherCustomer,partnerCookie,read,ca
   console.log('B2 and B3 approved amount, expiry, duplicate webhook and reconciliation ok',method)
 }
 
-async function checkWallet(call,owner,other,customer,amount,dispute,kg) {
+async function checkWallet(call,owner,other,customer,amount,dispute,kg,review) {
   const api = (path,data,actor=owner) => call('wallet/'+path,data,actor)
   const summary = async (available,held,reserved='0') => {
     const s = await (await api('summary')).json()
@@ -660,7 +714,9 @@ async function checkWallet(call,owner,other,customer,amount,dispute,kg) {
   assert.equal((await settle('unknown')).status,200)
   assert.equal((await withdraw()).status,409)
   assert.equal((await summary('0',amount,amount)).transfers[0].status,'unknown')
+  await review(false)
   await race(() => settle('failed'))
+  await review(true)
   assert.equal((await (await withdraw(key)).json()).id,id)
   await summary(amount,'0')
   const retry = await (await withdraw()).json()

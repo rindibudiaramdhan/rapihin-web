@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { dispatch } from '../api/auth'
 import Pricing from './Pricing.vue'
 import Wallet from './Wallet.vue'
+import Conversation from './Conversation.vue'
 import RatingStats from './RatingStats.vue'
 
 const earnings = { held:'tertahan',available:'tersedia',reserved:'dalam pencairan',paid:'sudah dicairkan' }
@@ -112,6 +113,7 @@ onUnmounted(() => {
       <p>{{ task.address.recipient }} · {{ task.address.phone }}</p>
       <p>{{ task.address.street }}, {{ task.area }}</p>
       <p v-if="task.address.note">{{ task.address.note }}</p>
+      <Conversation v-if="task.assignment" :key="task.assignment" :code="task.code" :thread="task.assignment" />
       <Pricing :key="task.code + task.version" :item="task" partner :busy="busy" @refresh="sync()" />
       <template v-if="stages[task.status]">
         <strong>{{ stages[task.status].label }}</strong>

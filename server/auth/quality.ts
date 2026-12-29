@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
 import type { AuthEnv, requireRoles } from './routes'
 import { transaction } from './service'
-import { input, record, result, text } from './profile-utils'
+import { input, record, result, text, uuid } from './profile-utils'
+import { balance } from './wallet'
 
 const latest = `LEFT JOIN LATERAL (
   SELECT version,hidden,reason FROM app.rating_moderations WHERE order_id=r.order_id
@@ -16,6 +17,9 @@ function pixels(value: unknown) {
     rgb.length!==4*width*height || /[^A-Za-z0-9+/]/.test(rgb)) return null
   return { width,height,rgb }
 }
+
+export const caseHistory = `(SELECT json_agg(json_build_object('action',v.action,'note',v.note,
+  'version',v.version,'at',v.created_at) ORDER BY v.version) FROM app.complaint_events v WHERE v.order_id=q.order_id)`
 
 export function qualityRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
@@ -85,6 +89,9 @@ export function qualityRoutes(guard: typeof requireRoles) {
   routes.get('/queue',guard('admin'),async c => {
     const rows = await transaction(c.env,async db => (await db.query(`
       SELECT o.public_code AS code,q.category,q.detail,q.created_at AS created,e.status AS earning,
+        (SELECT amount FROM app.payments WHERE order_id=o.id AND applied_at IS NOT NULL) AS charged,
+        (SELECT amount FROM app.refunds WHERE order_id=o.id) AS refunded,
+        ${caseHistory} AS events,
         EXISTS(SELECT 1 FROM app.complaint_files f WHERE f.order_id=q.order_id) AS photo
       FROM app.complaints q JOIN app.orders o ON o.id=q.order_id
       JOIN app.earnings e ON e.order_id=q.order_id
@@ -93,10 +100,16 @@ export function qualityRoutes(guard: typeof requireRoles) {
     return c.json(rows)
   })
 
-  for (const action of ['rate','report','resolve']) {
-    const keys = action==='rate' ? ['score'] : action==='report' ? ['category','detail','photo'] : ['resolution']
-    routes.post('/'+action,guard(action==='resolve' ? 'admin':'customer'),async c => {
-      const { code,score,category,detail,resolution,photo } = await input(c,['code',...keys])
+  for (const action of ['rate','report','resolve','escalate','reopen','refund']) {
+    const staff = action==='resolve' || action==='escalate' || action==='refund'
+    const keys = action==='rate' ? ['score'] : action==='report' ? ['category','detail','photo']
+      : action==='refund' ? ['version','key','amount','note']
+      : ['version',action==='resolve'?'resolution':'note']
+    routes.post('/'+action,guard(staff ? 'admin':'customer'),async c => {
+      const { code,score,category,detail,resolution,photo,version,note,key,amount } = await input(c,['code',...keys])
+      const message = text(action==='report'?detail:action==='resolve'?resolution:note,500)
+      if ((staff || action==='reopen') && (!message || !Number.isSafeInteger(version)))
+        return c.json({ error:'invalid_input' },400)
       const file = pixels(photo)
       if (photo!==undefined && !file) return c.json({ error:'invalid_photo' },400)
       if (typeof code !== 'string' || !/^RPH-[A-F0-9]{16}$/.test(code) ||
@@ -108,21 +121,57 @@ export function qualityRoutes(guard: typeof requireRoles) {
       const actor = c.get('account').id
       return result(c,await transaction(c.env,async db => {
         // Serialize holds with wallet mutations, even for a deactivated partner.
-        const { rows:[order] } = await db.query(`SELECT o.id FROM app.orders o
+        const { rows:[order] } = await db.query(`SELECT o.id,h.partner_id FROM app.orders o
           JOIN app.handovers h ON h.order_id=o.id JOIN app.partner_profiles p ON p.user_id=h.partner_id
           WHERE o.public_code=$1 AND o.status='delivered' AND
-          ${action==='resolve' ? 'o.customer_id<>$2 AND h.partner_id<>$2' : 'o.customer_id=$2'}
+          ${staff ? 'o.customer_id<>$2 AND h.partner_id<>$2' : 'o.customer_id=$2'}
           FOR UPDATE OF p`,[code,actor])
         if (!order) return false
+        if (staff || action==='reopen') {
+          if (action==='refund') {
+            if (typeof key!=='string' || !uuid.test(key) || typeof amount!=='string') return false
+            const { rows:[existing] } = await db.query(`SELECT request_key,amount,reason,admin_id
+              FROM app.refunds WHERE order_id=$1`,[order.id])
+            if (existing) return existing.request_key===key && existing.amount===amount &&
+              existing.reason===message && existing.admin_id===actor
+          }
+          const { rows:[last] } = await db.query(`SELECT version,action FROM app.complaint_events
+            WHERE order_id=$1 ORDER BY version DESC LIMIT 1`,[order.id])
+          if (!last || last.version!==version || (action==='reopen')!==(last.action==='resolve') ||
+              (action==='escalate' && last.action==='escalate')) return false
+          if (action==='refund') {
+            // Only a settled payout with matching receipt and ledger can be compensated.
+            const { rows:[payment] } = await db.query(`SELECT p.id,p.amount FROM app.payments p
+              JOIN app.receipts r ON r.payment_id=p.id AND r.details->>'total'=p.amount::text
+              JOIN app.earnings e ON e.order_id=p.order_id AND e.status='paid'
+              JOIN app.withdrawal_items i ON i.earning_id=e.id AND i.released_at IS NULL
+              JOIN app.withdrawals w ON w.id=i.withdrawal_id AND w.status='paid' AND w.wallet_id=e.partner_id
+              JOIN app.wallet_transactions t ON t.withdrawal_id=w.id AND t.wallet_id=w.wallet_id
+                AND t.kind='paid' AND t.held_delta=-w.amount
+              WHERE p.order_id=$1 AND p.status='paid' AND p.applied_at IS NOT NULL AND p.provider='local'
+              FOR UPDATE OF p`,[order.id])
+            if (!payment || payment.amount!==amount || !(await balance(db,order.partner_id)).consistent) return false
+            const insert = await db.query(`INSERT INTO app.refunds(payment_id,order_id,request_key,admin_id,amount,reason)
+              VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,[payment.id,order.id,key,actor,amount,message])
+            if (!insert.rowCount) return false
+          }
+          if (action==='resolve' || action==='refund') await db.query(`UPDATE app.complaints SET status='resolved',
+            resolved_at=now(),admin_id=$2,resolution=$3 WHERE order_id=$1`,[order.id,actor,message])
+          if (action==='reopen') await db.query(`UPDATE app.complaints SET status='open',
+            resolved_at=NULL,admin_id=NULL,resolution=NULL WHERE order_id=$1`,[order.id])
+          await db.query(`INSERT INTO app.complaint_events(order_id,version,actor_id,action,note)
+            VALUES ($1,$2,$3,$4,$5)`,[order.id,last.version+1,actor,action==='refund'?'resolve':action,message])
+          await record(db,actor,'quality_'+action,order.id,'order')
+          return true
+        }
         const saved = action==='rate'
           ? await db.query(`INSERT INTO app.ratings(order_id,customer_id,score)
             VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`,[order.id,actor,score])
-          : action==='report'
-            ? await db.query(`INSERT INTO app.complaints(order_id,customer_id,category,detail)
-              VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`,[order.id,actor,category,text(detail,500)])
-            : await db.query(`UPDATE app.complaints SET status='resolved',resolved_at=now(),admin_id=$2,resolution=$3
-              WHERE order_id=$1 AND status='open'`,[order.id,actor,text(resolution,500)])
+          : await db.query(`INSERT INTO app.complaints(order_id,customer_id,category,detail)
+              VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`,[order.id,actor,category,message])
         if (!saved.rowCount) return false
+        if (action==='report') await db.query(`INSERT INTO app.complaint_events(order_id,version,actor_id,action,note)
+          VALUES ($1,1,$2,'report',$3)`,[order.id,actor,message])
         if (file) await db.query(`INSERT INTO app.complaint_files(order_id,width,height,rgb)
           VALUES ($1,$2,$3,$4)`,[order.id,file.width,file.height,file.rgb])
         await record(db,actor,'quality_'+action,order.id,'order')

@@ -124,7 +124,7 @@ npm run db:check
 npm run test:api
 ```
 
-Sesudah migrasi hingga `0011_complaint_files`, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
+Sesudah migrasi hingga `0014_chat_messages`, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
 
 Untuk memeriksa API bersama frontend demo, hentikan `dev:auth` lalu buka dua terminal.
 
@@ -150,9 +150,9 @@ Migrasi 0003 memasang ekstensi PostgreSQL `btree_gist` untuk mencegah periode ta
 
 Untuk [pembayaran simulasi](../README.md#pembayaran-simulasi-lokal), runner lokal membuat `LOCAL_PAYMENT_KEY` acak per proses di memori Worker. Tidak perlu menambahkan kunci tersebut di Cloudflare, Neon atau Vite. Jangan aktifkan simulator di staging atau produksi. Integrasi pembayaran nyata memerlukan konfigurasi dan verifikasi penyedia tersendiri.
 
-Migrasi 0008 menambahkan empat tabel dan trigger kredit untuk [dompet simulasi](../README.md#dompet-simulasi-lokal). Pastikan migrator lokal dapat membuat fungsi dan trigger di skema `app`. Tidak perlu menambahkan binding Cloudflare, kredensial bank atau variabel Neon. Migrasi 0009 menambahkan tabel untuk [rating dan komplain](../README.md#rating-dan-komplain-lokal). Migrasi 0010 menambahkan riwayat [moderasi rating](../README.md#statistik-dan-moderasi-rating-lokal). Rating lama langsung dihitung. Migrasi 0011 menambahkan `complaint_files` untuk [foto komplain lokal](../README.md#foto-komplain-lokal). Simulasi menyimpan piksel di PostgreSQL lokal tanpa binding R2. Jangan terapkan penyimpanan piksel ini ke Neon. Periksa keluaran `migrations: '12', tables: '38', roles: '4'` pada kedua database lokal.
+Migrasi 0008 menambahkan empat tabel dan trigger kredit untuk [dompet simulasi](../README.md#dompet-simulasi-lokal). Pastikan migrator lokal dapat membuat fungsi dan trigger di skema `app`. Tidak perlu menambahkan binding Cloudflare, kredensial bank atau variabel Neon. Migrasi 0009 menambahkan tabel untuk [rating dan komplain](../README.md#rating-dan-komplain-lokal). Migrasi 0010 menambahkan riwayat [moderasi rating](../README.md#statistik-dan-moderasi-rating-lokal). Rating lama langsung dihitung. Migrasi 0011 menambahkan `complaint_files` untuk [foto komplain lokal](../README.md#foto-komplain-lokal). Simulasi menyimpan piksel di PostgreSQL lokal tanpa binding R2. Jangan terapkan penyimpanan piksel ini ke Neon. Migrasi 0012–0014 menambahkan riwayat komplain, refund simulasi dan pesan. Ketiganya memakai PostgreSQL lokal tanpa kredensial baru. Periksa keluaran `migrations: '15', tables: '41', roles: '4'` pada kedua database lokal.
 
-Migrasi 0000–0011 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
+Migrasi 0000–0014 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
 
 ## 6. Rilis dan pemeriksaan
 
