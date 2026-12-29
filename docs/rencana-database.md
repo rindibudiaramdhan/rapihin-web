@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, enam tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, delapan tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -73,7 +73,7 @@ M01–M06 adalah kelompok pekerjaan. Setiap kelompok boleh terdiri dari beberapa
 
 [Migrasi 0002](../db/migrations/0002_m02_areas.sql) menambah empat tabel area dan alamat. [API area](../server/auth/areas.ts) memakai prefiks `/api/auth/profiles`. GET `/areas` mengembalikan wilayah aktif. GET dan POST `/addresses` dibatasi ke customer pemilik sesi. Aksi `save`, `main` dan `archive` memakai kunci transaksi per customer dan indeks unik parsial. Alamat mengacu ke `users.id` agar tidak perlu menyimpan nama panggilan lebih dulu.
 
-GET `/coverage` mengembalikan cakupan, ketersediaan dan `eligibleAreas` milik mitra. POST mengganti seluruh cakupan dan ketersediaan secara atomik untuk profil aktif. Kelayakan awal mensyaratkan akun dan profil aktif, peran mitra, status tersedia dan area yang masih aktif. Saat penugasan nanti, periksa ulang syarat ini serta konflik jadwal dan pesanan berjalan dalam transaksi server.
+GET `/coverage` mengembalikan cakupan, ketersediaan dan `eligibleAreas` milik mitra. POST mengganti seluruh cakupan dan ketersediaan secara atomik untuk profil aktif. Kelayakan awal mensyaratkan akun dan profil aktif, peran mitra, status tersedia dan area yang masih aktif. Selama ada penugasan aktif, daftar area yang memenuhi syarat kosong.
 
 **Batas lokal.** Satu materi contoh dengan konfirmasi baca. Belum ada ujian, antarmuka penangguhan, pengelolaan wilayah oleh admin atau berkas privat. Profil mitra menyimpan isian terkini dan riwayat keputusan HR per revisi. Rincian target lengkap ada di bawah.
 
@@ -93,7 +93,11 @@ Usulan transisi mengikuti [status pelamar](../src/applicants.js). `verifikasi �
 
 [API lokal](../server/auth/orders.ts) memakai sesi customer di `/api/auth/orders`. GET `/catalog` memuat tarif dan opsi aktif. POST `/estimate` menerima `address`, `tariff`, `perfume` (UUID), `amount` (gram atau potong), `day` (YYYY-MM-DD) dan `slot` (HH:mm). Server menghitung estimasi rupiah dan mengirim `fingerprint`. POST `/create` menambahkan fingerprint serta `key` UUID. Server memeriksa ulang estimasi dan alamat, menyimpan salinan data serta audit atomik. Pengulangan identik mengembalikan kode pesanan semula. Kunci sama dengan payload berbeda atau estimasi kedaluwarsa menghasilkan 409. Kunci baru berlaku untuk pesanan baru.
 
-GET `/list` hanya menampilkan pesanan sendiri. POST `/cancel` menerima `code` untuk membatalkan `requested`. Status lain di tabel target berikut belum diterapkan. Sebelum penugasan, perluas constraint status, sesuaikan pembatalan, dan tambahkan pemeriksaan kapasitas serta ketersediaan mitra.
+GET `/list` hanya menampilkan pesanan sendiri. POST `/cancel` menerima `code` untuk membatalkan `requested` atau `accepted`. Pembatalan menutup tawaran tertunda dan penugasan aktif serta menulis riwayat dalam satu transaksi.
+
+**Penugasan lokal.** [Migrasi 0004](../db/migrations/0004_m03_dispatch.sql) menambahkan dua tabel dengan indeks unik parsial untuk satu tugas aktif per pesanan dan per mitra. [API mitra](../server/auth/dispatch.ts) memakai POST `/api/auth/dispatch/sync` untuk mencari pesanan pihak lain yang masih `requested` dan belum memasuki slot. Saat sinkronisasi, mitra aktif, tersedia, bebas tugas dan sesuai area mendapat tawaran selama maksimal lima menit. Tawaran kedaluwarsa diganti dengan ID baru selama masih memenuhi syarat. Tidak ada proses latar saat semua browser tutup.
+
+POST `/api/auth/dispatch/respond` menerima `id` tawaran dan `decision` (`accept` atau `decline`). Penolakan mengakhiri tawaran bagi mitra itu. Server mengunci profil dan pesanan serta memeriksa kelayakan dan tenggat. Penerimaan menutup tawaran lain dan menulis status `accepted`, penugasan, riwayat dan audit. Konflik menghasilkan 409. Kontak hanya dikembalikan kepada mitra yang memegang tugas aktif. Batas kapasitas dan durasi bersifat sementara. Urutan prioritas mitra, eskalasi pesanan tanpa mitra dan penjemputan masih perlu ditetapkan.
 
 | Tabel | Kolom dan aturan |
 |---|---|

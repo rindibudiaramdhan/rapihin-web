@@ -44,11 +44,11 @@ async function estimate(db: Client, owner: string, data: RequestData) {
     total: String(total), fingerprint: digest([owner,data,row]) } }
 }
 
-async function history(db: Client, actor: string, id: string, cancelled = false) {
-  const status = cancelled ? 'cancelled' : 'requested'
+async function history(db: Client, actor: string, id: string, previous?: 'requested' | 'accepted') {
+  const status = previous ? 'cancelled' : 'requested'
   await db.query(`INSERT INTO app.order_status_histories(order_id,version,actor_id,from_status,to_status,reason)
-    VALUES ($1,$2,$3,$4,$5,$6)`, [id,cancelled ? 2 : 1,actor,cancelled ? 'requested' : null,status,
-    cancelled ? 'customer_cancel' : 'checkout'])
+    VALUES ($1,$2,$3,$4,$5,$6)`, [id,previous === 'accepted' ? 3 : previous ? 2 : 1,actor,previous ?? null,status,
+    previous ? 'customer_cancel' : 'checkout'])
   await record(db, actor, 'order_' + status, id, 'order')
 }
 
@@ -123,10 +123,14 @@ export function orderRoutes(guard: typeof requireRoles) {
     if (typeof code !== 'string' || !/^RPH-[A-F0-9]{16}$/.test(code)) return c.json({ error: 'invalid_input' },400)
     const owner = c.get('account').id
     const ok = await transaction(c.env, async db => {
-      const { rows: [order] } = await db.query(`UPDATE app.orders SET status='cancelled',version=2
-        WHERE customer_id=$1 AND public_code=$2 AND status='requested' AND version=1 RETURNING id`, [owner,code])
+      const { rows: [order] } = await db.query(`SELECT id,status FROM app.orders
+        WHERE customer_id=$1 AND public_code=$2 AND status IN ('requested','accepted') FOR UPDATE`, [owner,code])
       if (!order) return false
-      await history(db,owner,order.id,true)
+      await db.query("UPDATE app.orders SET status='cancelled',version=version+1 WHERE id=$1",[order.id])
+      await db.query("UPDATE app.order_offers SET state='closed' WHERE order_id=$1 AND state='pending'",[order.id])
+      await db.query(`UPDATE app.order_assignments SET ended_at=clock_timestamp(),end_reason='customer_cancel'
+        WHERE order_id=$1 AND ended_at IS NULL`,[order.id])
+      await history(db,owner,order.id,order.status)
       return true
     })
     return ok ? c.body(null,204) : c.json({ error: 'not_cancellable' },409)

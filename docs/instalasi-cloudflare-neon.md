@@ -1,6 +1,6 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi hingga checkout awal M03 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
+**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi hingga penugasan M03 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
@@ -124,7 +124,7 @@ npm run db:check
 npm run test:api
 ```
 
-Sesudah migrasi hingga `0003_m03_orders`, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
+Sesudah migrasi hingga `0004_m03_dispatch`, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
 
 Untuk memeriksa API bersama frontend demo, hentikan `dev:auth` lalu buka dua terminal.
 
@@ -148,7 +148,7 @@ npm run db:migrate
 
 Migrasi 0003 memasang ekstensi PostgreSQL `btree_gist` untuk mencegah periode tarif tumpang tindih. Pastikan ekstensi dan izin pemasangannya tersedia sebelum menyiapkan staging. Data katalog contoh masih khusus pengembangan dan perlu dipisahkan sebelum rilis.
 
-Migrasi 0000–0003 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
+Migrasi 0000–0004 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
 
 ## 6. Rilis dan pemeriksaan
 

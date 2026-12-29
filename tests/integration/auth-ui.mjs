@@ -9,7 +9,7 @@ import { authFixture } from './auth-fixture.mjs'
 
 const ids = []
 const fixture = await authFixture(ids)
-const dir = process.env.QA_DIR || 'docs/testing/m03/bukti/' + Date.now()
+const dir = process.env.QA_DIR || 'docs/testing/m03-dispatch/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5173'
 let browser, demo, server
@@ -234,6 +234,43 @@ try {
   await page.getByText('Siap di Cilandak').waitFor()
   assert.equal(await page.getByLabel('Pasar Minggu').isChecked(), false)
   await snap('siap')
+  // This isolated context was originally registered as a customer before the HR grant.
+  const customer = hr
+  const buy = name => customer.getByRole('button', { name, exact:true })
+  const areas = await (await customer.request.get(base + '/api/auth/profiles/areas')).json()
+  const saved = await customer.request.post(base + '/api/auth/profiles/addresses', {
+    headers, data: { action:'save', area:areas.find(a => a.name === 'Cilandak').id,
+      label:'Rumah',recipient:'Tari Contoh',phone:'081200000002',street:'Jl. Fiktif 2' },
+  })
+  assert.equal(saved.status(),204)
+  await customer.setViewportSize({ width:390, height:844 })
+  await customer.goto(base + '/customer')
+  await buy('Pesan setrika').click()
+  await buy('Hitung estimasi').click()
+  await buy('Konfirmasi pesanan').click()
+  await buy('Batalkan pesanan').waitFor()
+  await button('Perbarui tugas').click()
+  await button('Terima tugas').waitFor()
+  assert.ok(!(await page.locator('.dispatch').innerText()).includes('Jl. Fiktif'))
+  await snap('tawaran')
+  await button('Terima tugas').click()
+  await page.getByText('Jl. Fiktif 2, Cilandak').waitFor()
+  await snap('tugas')
+  const automatic = process.env.QA_AUTO_SYNC === '1'
+  if (!automatic) await buy('Perbarui pesanan').click()
+  await customer.locator('.checkout strong').filter({ hasText:'Diterima mitra' }).waitFor({ timeout:35000 })
+  await customer.locator('.checkout summary').click()
+  await snap('diterima',customer)
+  await buy('Batalkan pesanan').click()
+  await buy('Ya, batalkan').click()
+  await customer.locator('.checkout strong').filter({ hasText:'Dibatalkan' }).waitFor()
+  await snap('dibatalkan',customer)
+  if (!automatic) await button('Perbarui tugas').click()
+  await page.getByText('Belum ada tawaran yang sesuai.').waitFor({ timeout:35000 })
+  if (automatic) console.log('D4 automatic acceptance and cancellation updates ok')
+  assert.ok(!(await page.locator('.dispatch').innerText()).includes('Jl. Fiktif'))
+  await snap('selesai-batal')
+  console.log('D4 private offer, assigned task, customer status and release ok')
   await page.getByLabel('Siap menerima pesanan').uncheck()
   await button('Simpan ketersediaan').click()
   await page.getByText('Belum tersedia untuk pesanan').waitFor()

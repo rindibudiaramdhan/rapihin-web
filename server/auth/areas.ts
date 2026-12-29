@@ -79,7 +79,8 @@ export function areaRoutes(guard: typeof requireRoles) {
       SELECT coalesce(v.available,false) AS available, v.changed_at AS changed,
         ARRAY(SELECT a.id FROM app.partner_service_areas s JOIN app.service_areas a ON a.id=s.area_id
           WHERE s.partner_id=p.user_id AND a.active ORDER BY a.name) AS areas,
-        p.status='aktif' AND u.status='active' AND coalesce(v.available,false) AS ready
+        p.status='aktif' AND u.status='active' AND coalesce(v.available,false)
+          AND NOT EXISTS (SELECT 1 FROM app.order_assignments x WHERE x.partner_id=p.user_id AND x.ended_at IS NULL) AS ready
       FROM app.partner_profiles p JOIN app.users u ON u.id=p.user_id
       LEFT JOIN app.partner_availability v ON v.partner_id=p.user_id WHERE p.user_id=$1`, [c.get('account').id]))
     const row = rows[0]

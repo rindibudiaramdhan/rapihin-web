@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { profile } from '../api/auth'
 import Checkout from './Checkout.vue'
+import Dispatch from './Dispatch.vue'
 
 const props = defineProps({ role: { type: String, required: true } })
 const customer = props.role === 'customer'
@@ -13,6 +14,8 @@ const removing = ref(null)
 const selected = ref([])
 const available = ref(false)
 const ready = ref([])
+const assigned = ref(false)
+const coverageVersion = ref(0)
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
@@ -40,7 +43,8 @@ async function refresh(body) {
     else {
       selected.value = data.areas
       available.value = data.available
-      ready.value = options.filter(a => data.eligibleAreas.includes(a.id)).map(a => a.name)
+      ready.value = options.filter(a => data.available && data.areas.includes(a.id)).map(a => a.name)
+      coverageVersion.value++
     }
   } catch (e) {
     if ([401,403].includes(e.status)) {
@@ -104,7 +108,7 @@ onMounted(() => refresh())
       </template>
     </template>
     <form v-else @submit.prevent="refresh({ areas: selected, available })">
-      <p>{{ ready.length ? 'Siap di ' + ready.join(', ') : 'Belum tersedia untuk pesanan' }}</p>
+      <p>{{ assigned ? 'Sedang menangani satu pesanan' : ready.length ? 'Siap di ' + ready.join(', ') : 'Belum tersedia untuk pesanan' }}</p>
       <label v-for="a in areas" :key="a.id" class="choice">
         <input v-model="selected" type="checkbox" :value="a.id" /> {{ a.name }}
       </label>
@@ -112,6 +116,7 @@ onMounted(() => refresh())
       <p v-if="available && !selected.length">Pilih minimal satu wilayah.</p>
       <button class="save" :disabled="busy || (available && !selected.length)">Simpan ketersediaan</button>
     </form>
+    <Dispatch v-if="!customer && coverageVersion" :version="coverageVersion" @assigned="assigned = $event" />
   </section>
 </template>
 

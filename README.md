@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 21 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 23 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0003 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0004 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -47,13 +47,19 @@ Belum ada akun HR bawaan. Jalankan `npm run test:auth-ui` dengan kedua server in
 
 Di `/customer`, tambahkan alamat dengan nomor HP Indonesia fiktif. Alamat pertama otomatis menjadi utama. Pilih alamat utama lain sebelum menghapus alamat lama. Penghapusan mengarsipkan alamat.
 
-Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), centang **Siap menerima pesanan** dan simpan. Hilangkan centang dan simpan untuk menjeda tanpa menghapus cakupan. Kesiapan ini belum memicu penugasan pesanan.
+Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), centang **Siap menerima pesanan** dan simpan. Hilangkan centang dan simpan untuk menjeda tanpa menghapus cakupan. Mitra yang sedang menangani satu tugas tidak dapat mengambil tugas kedua.
 
 ### Checkout lokal
 
 Jalankan `npm run dev:auth`. Setelah masuk sebagai customer dan menambahkan alamat, pilih **Pesan setrika** di `/customer`. Pilih layanan, jumlah, parfum dan waktu jemput. Pilih **Hitung estimasi** lalu **Konfirmasi pesanan**. Contoh reguler 0,5 kg dikenai minimum 1 kg sehingga estimasinya Rp17.000 termasuk antar jemput.
 
-Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra. Penugasan, foto, penimbangan dan pembayaran belum terhubung.
+Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra dan setelah diterima sebelum penjemputan. Foto, penjemputan, penimbangan dan pembayaran belum terhubung.
+
+### Penugasan lokal
+
+Buka dua sesi browser terpisah. Pesan sebagai customer dengan jadwal mendatang. Masuk sebagai mitra aktif dan tersedia di wilayah yang sama. Di `/mitra` pilih **Perbarui tugas** lalu **Terima tugas** atau **Tolak**. Alamat dan kontak pelanggan muncul setelah penerimaan. Di `/customer` buka **Pesanan saya** untuk melihat status atau membatalkan. Setelah pembatalan, tugas hilang dari daftar aktif mitra saat sinkronisasi berikutnya.
+
+Tampilan aktif memeriksa pembaruan setiap 15 detik. Gunakan **Perbarui pesanan** atau **Perbarui tugas** untuk mengecek langsung. Pada simulasi lokal, tawaran berlaku maksimal lima menit sampai awal slot. Tawaran kedaluwarsa bisa diterbitkan ulang saat mitra memperbarui daftar. Penolakan berlaku untuk pesanan itu bagi mitra tersebut.
 
 ### API autentikasi lokal
 

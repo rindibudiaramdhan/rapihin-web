@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { order } from '../api/auth'
 import { isoDay } from '../orders'
 
@@ -29,7 +29,7 @@ const rupiah = value => 'Rp' + BigInt(value).toLocaleString('id-ID')
 const date = value => new Date(value).toLocaleString('id-ID', {
   timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
 })
-const status = { requested: 'Menunggu mitra', cancelled: 'Dibatalkan' }
+const status = { requested: 'Menunggu mitra', accepted: 'Diterima mitra', cancelled: 'Dibatalkan' }
 const slotLabel = value => value + '–' + String(Number(value.slice(0,2)) + 3) + ':00 WIB'
 
 watch(addresses, rows => { address.value = rows[0]?.id ?? '' }, { immediate: true })
@@ -64,7 +64,17 @@ async function load() {
   perfume.value = catalog.value.perfumes[0]?.id
   slot.value = catalog.value.slots[0]
 }
-onMounted(() => run(load))
+let timer
+function refreshOrders() {
+  return run(async () => { list.value = await order('list') })
+}
+onMounted(() => {
+  run(load)
+  timer = setInterval(() => {
+    if (!document.hidden && !open.value && !error.value && list.value.some(i => i.status !== 'cancelled')) refreshOrders()
+  }, 15000)
+})
+onUnmounted(() => clearInterval(timer))
 
 function estimate() {
   run(async () => {
@@ -139,6 +149,7 @@ function cancelOrder() {
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="note" role="status">{{ note }}</p>
+    <button v-if="list.length" :disabled="busy" @click="refreshOrders">Perbarui pesanan</button>
     <article v-for="item in list" :key="item.code">
       <strong>{{ item.name }} · {{ status[item.status] }}</strong>
       <p>{{ item.code }}</p>
@@ -150,7 +161,7 @@ function cancelOrder() {
         <p>{{ item.address.street }} · {{ item.address.recipient }}</p>
         <p v-for="event in item.history" :key="event.status">{{ date(event.at) }} WIB · {{ status[event.status] }}</p>
       </details>
-      <template v-if="item.status === 'requested'">
+      <template v-if="['requested','accepted'].includes(item.status)">
         <template v-if="cancel === item.code">
           <p>Batalkan pesanan ini?</p>
           <button :disabled="busy" @click="cancelOrder">Ya, batalkan</button>

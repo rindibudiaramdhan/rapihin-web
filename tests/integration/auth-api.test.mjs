@@ -47,6 +47,84 @@ test('local authentication on rapihin_test', async t => {
 
   const profile = (cookie, path, body) => call('profiles/' + path, body, cookie)
   const register = async role => verify(await issue(email(), role))
+  await t.test('D2 matching, privacy, expiry and D3 exclusive assignment and cancellation', async () => {
+    const customer = await register('customer')
+    const [area,other] = await (await profile(customer,'areas')).json()
+    const order = (path,body) => call('orders/' + path,body,customer)
+    const catalog = await (await order('catalog')).json()
+    const tariff = catalog.services.find(s => s.area === area.id && s.unit === 'kg').id
+    await profile(customer,'addresses',{ action:'save',area:area.id,label:'Rumah',recipient:'Laras',
+      phone:'081200000001',street:'Jl. Contoh 1' })
+    const [address] = await (await profile(customer,'addresses')).json()
+    const data = { tariff,address:address.id,perfume:catalog.perfumes[0].id,amount:1000,slot:'08:00',
+      day:new Date(Date.now()+172800000).toISOString().slice(0,10) }
+    const { fingerprint } = await (await order('estimate',data)).json()
+    async function create() {
+      const res = await order('create',{ ...data,fingerprint,key:randomUUID() })
+      assert.equal(res.status,201)
+      return (await res.json()).code
+    }
+    const code = await create()
+    const coverage = (cookie, region, available = true) =>
+      profile(cookie,'coverage',{ areas:[region.id],available })
+    async function partner() {
+      const cookie = await register('mitra')
+      const { id } = await (await call('me',undefined,cookie)).json()
+      await db.query(`INSERT INTO app.partner_profiles(user_id,experience,vehicle,status)
+        VALUES ($1,'Setahun','Motor','aktif')`,[id])
+      assert.equal((await coverage(cookie,area)).status,204)
+      return cookie
+    }
+    const sync = async cookie => {
+      const res = await call('dispatch/sync',{},cookie)
+      assert.equal(res.status,200)
+      return res.json()
+    }
+    const respond = (cookie,id,decision='accept') => call('dispatch/respond',{ id,decision },cookie)
+    const first = async cookie => (await sync(cookie)).offers.find(o => o.code === code)
+    assert.equal((await call('dispatch/sync',{},customer)).status,403)
+    const a = await partner(), b = await partner(), c = await partner()
+    await coverage(a,other)
+    assert.equal(await first(a),undefined)
+    await coverage(a,area)
+    const initial = await first(a)
+    assert.deepEqual(Object.keys(initial).sort(),['amount','area','code','end','expires','id','name','start','unit'])
+    assert.equal((await first(a)).id,initial.id)
+    assert.equal((await respond(b,initial.id)).status,409)
+    await coverage(a,area,false)
+    assert.equal((await respond(a,initial.id)).status,409)
+    await coverage(a,area)
+    await db.query(`UPDATE app.order_offers SET created_at=now()-interval '6 minutes',
+      expires_at=now()-interval '1 minute' WHERE id=$1`,[initial.id])
+    assert.equal((await respond(a,initial.id)).status,409)
+    const x = await first(a)
+    assert.notEqual(x.id,initial.id)
+    assert.equal((await respond(c,(await first(c)).id,'decline')).status,204)
+    assert.equal(await first(c),undefined)
+    const y = await first(b)
+    const second = await create()
+    const spare = async cookie => (await sync(cookie)).offers.find(o => o.code === second)
+    const extras = [await spare(a),await spare(b)]
+    const attempts = await Promise.all([respond(a,x.id),respond(b,y.id)])
+    assert.deepEqual(attempts.map(r => r.status).sort(),[204,409])
+    const index = attempts.findIndex(r => r.status === 204)
+    const winner = [a,b][index], loser = [b,a][index]
+    assert.equal((await sync(winner)).task.address.street,'Jl. Contoh 1')
+    assert.equal((await sync(loser)).task,null)
+    assert.equal((await respond(winner,extras[index].id)).status,409)
+    const current = async () => (await (await order('list')).json()).find(o => o.code === code)
+    assert.equal((await current()).status,'accepted')
+    const count = async () => (await db.query(`SELECT 1 FROM app.order_assignments x JOIN app.orders o
+      ON o.id=x.order_id WHERE public_code=$1 AND ended_at IS NULL`,[code])).rowCount
+    assert.equal(await count(),1)
+    assert.equal((await order('cancel',{ code })).status,204)
+    assert.equal(await count(),0)
+    assert.equal((await sync(winner)).task,null)
+    assert.deepEqual((await current()).history.map(e => e.status),['requested','accepted','cancelled'])
+    assert.equal((await respond(winner,(await spare(winner)).id)).status,204)
+    assert.equal((await order('cancel',{ code:second })).status,204)
+  })
+
   await t.test('O1 reject overlapping tariff windows', async () => {
     await db.query('BEGIN')
     try {
