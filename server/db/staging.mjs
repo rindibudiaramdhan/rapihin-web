@@ -11,7 +11,17 @@ const identity = `SELECT current_setting('neon.project_id', true) AS project,
          pg_has_role(current_user, 'neon_superuser', 'MEMBER') AS admin`
 
 export async function checkStagingDatabase(env, DatabaseClient = Client) {
-  if (env.APP_ENV !== 'staging' || !env.HYPERDRIVE?.connectionString) return false
+  try {
+    return await withStagingDatabase(env, () => true, DatabaseClient)
+  } catch {
+    return false
+  }
+}
+
+export async function withStagingDatabase(env, action, DatabaseClient = Client) {
+  if (env.APP_ENV !== 'staging' || !env.HYPERDRIVE?.connectionString) {
+    throw new Error('Unavailable')
+  }
   let client
   try {
     client = new DatabaseClient({
@@ -20,12 +30,12 @@ export async function checkStagingDatabase(env, DatabaseClient = Client) {
     })
     await client.connect()
     const { rows: [row] } = await client.query(identity)
-    return row?.project === target.project && row.branch === target.branch &&
+    const valid = row?.project === target.project && row.branch === target.branch &&
       row.endpoint === target.host.split('.')[0] && row.database === target.database &&
       row.role === target.application && row.can_use === true && row.can_create === false &&
       row.can_create_schema === false && row.admin === false
-  } catch {
-    return false
+    if (!valid) throw new Error('Unexpected database identity')
+    return await action(client)
   } finally {
     if (client) await client.end().catch(() => {})
   }
