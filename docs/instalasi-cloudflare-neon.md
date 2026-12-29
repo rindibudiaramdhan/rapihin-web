@@ -124,7 +124,9 @@ npm run db:check
 npm run test:api
 ```
 
-Untuk pemakaian interaktif, buka dua terminal.
+Sesudah migrasi M01, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
+
+Untuk memeriksa API bersama frontend demo, hentikan `dev:auth` lalu buka dua terminal.
 
 | Terminal | Perintah |
 |---|---|

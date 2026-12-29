@@ -37,8 +37,8 @@ function showInfo(isHelp) {
 </script>
 
 <template>
-  <div class="portal">
-    <p v-if="mitra" class="demo-notice">Demo · Gunakan data fiktif. Tidak ada pesan yang dikirim.</p>
+  <div class="portal" :class="{ 'api-portal': !!$slots.default }">
+    <p v-if="mitra && !$slots.default" class="demo-notice">Demo · Gunakan data fiktif. Tidak ada pesan yang dikirim.</p>
     <main class="login-layout">
       <aside class="intro-panel">
         <div v-if="customer || mitra" class="customer-brand">
@@ -63,19 +63,25 @@ function showInfo(isHelp) {
       </aside>
       <section class="login-panel" aria-labelledby="login-title">
         <div class="login-content">
-          <span v-if="mitra" class="partner-label"><ShieldCheck :size="15" /> Portal Mitra Resmi Rapih.in</span>
-          <span v-else-if="!customer" class="mitra-badge"><component :is="account.icon" :size="15" aria-hidden="true" /> Portal {{ account.label }} · Demo</span>
-          <LoginForm ref="form" :role="role" />
+          <slot>
+            <span v-if="mitra" class="partner-label"><ShieldCheck :size="15" /> Portal Mitra Resmi Rapih.in</span>
+            <span v-else-if="!customer" class="mitra-badge"><component :is="account.icon" :size="15" aria-hidden="true" /> Portal {{ account.label }} · Demo</span>
+            <LoginForm ref="form" :role="role" />
+          </slot>
         </div>
       </section>
     </main>
-    <footer>
+    <footer v-if="$slots.default">
+      <span>© 2026 Rapih.in</span>
+      <span>Pengembangan lokal · Gunakan data fiktif</span>
+    </footer>
+    <footer v-else>
       <span>{{ customer || mitra ? '© 2026 Rapih.in. All rights reserved.' : '© 2026 rapih.in' }}</span>
       <RouterLink v-if="customer" :to="policyLink">Syarat &amp; Kebijakan</RouterLink>
       <button v-else type="button" @click="showInfo(false)">{{ mitra ? 'Syarat & Kebijakan' : 'Privasi demo' }}</button>
       <button type="button" @click="showInfo(true)">{{ customer || mitra ? 'Hubungi Customer Support' : 'Bantuan masuk' }}</button>
     </footer>
-    <dialog ref="info" aria-labelledby="info-title">
+    <dialog v-if="!$slots.default" ref="info" aria-labelledby="info-title">
       <button type="button" aria-label="Tutup" @click="info.close()"><X /></button>
       <h2 v-if="customer" id="info-title">Hubungi Customer Support</h2>
       <h2 v-else-if="mitra" id="info-title">{{ help ? 'Hubungi Customer Support' : 'Syarat & Kebijakan' }}</h2>
@@ -95,3 +101,17 @@ function showInfo(isHelp) {
     </dialog>
   </div>
 </template>
+
+<style scoped>
+@media (min-width: 881px) {
+  .portal.api-portal .intro-panel {
+    background: linear-gradient(125deg, #006f63, #006465);
+    padding: 28px;
+    gap: 18px;
+  }
+  .portal.api-portal .intro-message h2 { font-size: 1.75rem; line-height: 1.25; }
+  .portal.api-portal .service-photo img { height: 160px; }
+  .portal.api-portal .benefits { gap: 10px; }
+  .portal.api-portal .benefits li { padding: 10px 14px; }
+}
+</style>

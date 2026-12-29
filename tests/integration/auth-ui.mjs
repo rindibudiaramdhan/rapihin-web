@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict'
+import { randomUUID, randomInt } from 'node:crypto'
+import { existsSync, mkdirSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import { startAuth } from '../../scripts/dev-auth.mjs'
+import { localCode } from '../../server/auth/local-code.mjs'
+import { authFixture } from './auth-fixture.mjs'
+
+const ids = []
+const fixture = await authFixture(ids)
+const dir = process.env.QA_DIR || 'docs/testing/auth-ui/bukti/lokal'
+mkdirSync(dir, { recursive: true })
+const base = 'http://127.0.0.1:5173'
+let browser, demo, server
+try {
+  const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ||
+    (existsSync(chromium.executablePath()) ? chromium.executablePath() : edge) })
+  console.log('Browser', browser.version())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  page.setDefaultTimeout(12000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.name))
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+  const button = name => page.getByRole('button', { name, exact: true })
+  const snap = async name => {
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+    await page.screenshot({
+      path: dir + '/' + name + '.png', fullPage: true, animations: 'disabled',
+      mask: [page.locator('.terminal code'), page.locator('#otp')], maskColor: '#b6c8cb',
+    })
+  }
+  const issue = async identifier => {
+    await page.locator('#identifier').fill(identifier)
+    const response = page.waitForResponse(r => /\/api\/auth\/(login|register)$/.test(r.url()))
+    await button('Minta kode OTP').click()
+    const { challengeId } = await (await response).json()
+    assert.ok(challengeId)
+    ids.push(challengeId)
+    await page.locator('#otp').waitFor()
+    assert.ok((await page.locator('.terminal code').innerText()).endsWith(challengeId))
+    return localCode(fixture.bindings.LOCAL_OTP_KEY, challengeId)
+  }
+  const verify = async code => {
+    await page.locator('#otp').fill(code)
+    await button('Verifikasi').click()
+  }
+  const signedIn = async name => {
+    await page.getByText('Halo, ' + name + '!', { exact: true }).waitFor()
+    assert.ok((await page.context().cookies()).some(c => c.name === 'rapihin_session' && c.httpOnly))
+  }
+
+  demo = await createServer({ server: { host: '127.0.0.1', port: 5198, strictPort: true } })
+  await demo.listen()
+  await page.goto('http://127.0.0.1:5198/customer/login')
+  await page.locator('.login-form').waitFor()
+  assert.equal(await page.locator('.local-auth').count(), 0)
+  await snap('U1-demo')
+  await demo.close()
+  demo = null
+
+  server = await startAuth({ watch: false, bindings: fixture.bindings })
+  await page.addInitScript(() => sessionStorage.setItem('rapih.in.login-demo', 'admin'))
+  await page.goto(base + '/customer')
+  await page.locator('#identifier').waitFor()
+  assert.equal(page.url(), base + '/customer/login')
+  assert.equal(await page.getByText('Gunakan akun demo').count(), 0)
+  await snap('U1-login')
+  console.log('U1 demo isolation ok')
+
+  await page.getByRole('link', { name: 'Daftar', exact: true }).click()
+  await page.locator('#display-name').fill('Laras Contoh')
+  const email = 'laras-' + randomUUID().slice(0, 8) + '@example.test'
+  await snap('U2-register')
+  const otp = await issue(email)
+  await verify(otp === '000000' ? '111111' : '000000')
+  await page.getByRole('alert').waitFor()
+  await snap('U2-invalid')
+  await verify(otp)
+  await signedIn('Laras Contoh')
+  await page.reload()
+  await signedIn('Laras Contoh')
+  await page.goto(base + '/admin')
+  await signedIn('Laras Contoh')
+  assert.equal(page.url(), base + '/customer')
+  await snap('U2-account')
+  await page.route('**/api/auth/logout', route => route.abort())
+  await button('Keluar').click()
+  await page.getByRole('alert').waitFor()
+  await snap('U2-logout-failed')
+  await page.unroute('**/api/auth/logout')
+  await button('Keluar').click()
+  await page.locator('#identifier').waitFor()
+  assert.equal((await page.request.get(base + '/api/auth/me')).status(), 401)
+  console.log('U2 registration, wrong OTP, refresh, role redirect, logout ok')
+
+  await verify(await issue(email))
+  await signedIn('Laras Contoh')
+  const { id: customerId } = await (await page.request.get(base + '/api/auth/me')).json()
+  const revoked = await page.request.post(base + '/api/auth/logout', {
+    data: {}, headers: { Origin: base, 'X-Rapihin-Request': '1' },
+  })
+  assert.equal(revoked.status(), 204)
+  await page.reload()
+  await page.locator('#identifier').waitFor()
+  await page.setViewportSize({ width: 1366, height: 900 })
+  for (const role of ['hr', 'admin']) {
+    await page.goto(base + '/' + role + '/login')
+    await page.locator('#identifier').waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Daftar' }).count(), 0)
+  }
+  await snap('U3-admin')
+  // Provision one staff role on this test account only. No public staff registration.
+  await fixture.db.query(`INSERT INTO app.user_roles(user_id,role_id)
+    SELECT $1,id FROM app.roles WHERE code='admin'`, [customerId])
+  await verify(await issue(email))
+  await signedIn('Laras Contoh')
+  assert.equal(page.url(), base + '/admin')
+  await button('Keluar').click()
+  await page.locator('#identifier').waitFor()
+  await page.goto(base + '/mitra/register')
+  await page.locator('#display-name').fill('Raka Contoh')
+  await snap('U3-mitra')
+  await verify(await issue('0812' + randomInt(10000000, 99999999)))
+  await signedIn('Raka Contoh')
+  await snap('U3-account')
+  console.log('U3 relogin, staff restrictions, mitra phone ok')
+
+  await page.route('**/api/auth/me', route => route.abort())
+  await page.reload()
+  await button('Coba lagi').waitFor()
+  await snap('U4-offline')
+  await page.unroute('**/api/auth/me')
+  await button('Coba lagi').click()
+  await signedIn('Raka Contoh')
+  await button('Keluar').click()
+  await page.locator('#identifier').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('U4 revoked cookie, offline, recovery ok')
+} finally {
+  await browser?.close()
+  await demo?.close()
+  await server?.stop()
+  await fixture.cleanup()
+}

@@ -1,0 +1,195 @@
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowRight, CheckCircle2, Copy, LogOut, ShieldCheck } from '@lucide/vue'
+import LoginPage from '../LoginPage.vue'
+import { roles } from '../roles'
+import { issue, logout, session, verify } from '../api/auth'
+
+// App.vue keys routed components by path, so each portal starts with fresh state.
+const route = useRoute()
+const router = useRouter()
+const role = route.meta.role
+const label = roles[role].label
+const registering = Boolean(route.meta.register)
+const home = !registering && !route.meta.login
+const user = ref(null)
+const identifier = ref('')
+const displayName = ref('')
+const challenge = ref('')
+const code = ref('')
+const otpField = ref(null)
+const busy = ref(false)
+const error = ref('')
+const phase = ref('loading')
+const copyStatus = ref('')
+const command = computed(() => 'npm run auth:otp -- ' + challenge.value)
+let disposed = false
+let timer
+
+async function refresh() {
+  if (busy.value || disposed) return
+  busy.value = true
+  error.value = ''
+  try {
+    const current = await session()
+    if (disposed) return
+    if (!current) {
+      if (home) return await router.replace('/' + role + '/login')
+      phase.value = 'form'
+      return
+    }
+    const selected = current.roles.includes(role) ? role : current.roles.find(r => Object.hasOwn(roles, r))
+    if (!selected) throw new Error('Unknown role')
+    if (!home || selected !== role) return await router.replace('/' + selected)
+    user.value = current
+    phase.value = 'account'
+  } catch {
+    user.value = null
+    phase.value = 'offline'
+  } finally {
+    busy.value = false
+  }
+}
+
+function onVisible() {
+  if (!document.hidden) refresh()
+}
+onMounted(() => {
+  refresh()
+  document.addEventListener('visibilitychange', onVisible)
+  if (home) timer = setInterval(onVisible, 60000)
+})
+onUnmounted(() => {
+  disposed = true
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', onVisible)
+})
+
+function reset() {
+  challenge.value = code.value = error.value = copyStatus.value = ''
+}
+
+async function submit() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    if (!challenge.value) {
+      const result = await issue(registering, identifier.value, role)
+      challenge.value = result.challengeId
+    } else {
+      await verify(identifier.value, challenge.value, code.value, displayName.value)
+      if (!disposed) await router.replace('/' + role)
+    }
+  } catch (e) {
+    code.value = ''
+    error.value = ({
+      400: 'Periksa format email atau nomor HP Indonesia.',
+      401: 'Verifikasi gagal. Periksa kode, akun, dan peran Anda atau minta kode baru.',
+      403: 'Akses ditolak. Pastikan Anda membuka portal lokal di port 5173.',
+      429: 'Batas permintaan tercapai. Coba lagi dalam 10 menit.',
+    })[e.status] || 'Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.'
+  } finally {
+    busy.value = false
+    await nextTick()
+    otpField.value?.focus()
+  }
+}
+
+async function signOut() {
+  busy.value = true
+  try {
+    await logout()
+    if (!disposed) await router.replace('/' + role + '/login')
+  } catch {
+    error.value = 'Sesi belum berhasil ditutup. Coba keluar lagi.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(command.value)
+    copyStatus.value = 'Perintah disalin'
+  } catch {
+    copyStatus.value = 'Salin teks perintah secara manual.'
+  }
+}
+</script>
+
+<template>
+  <LoginPage :role="role">
+    <div class="local-auth">
+      <span class="mitra-badge"><ShieldCheck :size="16" /> {{ label }} · Lokal</span>
+      <h1 v-if="phase === 'loading'" id="login-title">Memeriksa sesi…</h1>
+      <template v-else-if="phase === 'offline'">
+        <h1 id="login-title">Sesi belum dapat diperiksa</h1>
+        <p class="description" role="alert">Pastikan API dan database lokal berjalan.</p>
+        <button class="button primary" :disabled="busy" @click="refresh">Coba lagi</button>
+      </template>
+      <template v-else-if="phase === 'account'">
+        <h1 id="login-title">Halo, {{ user.displayName }}!</h1>
+        <p class="signed"><CheckCircle2 :size="18" /> Anda masuk sebagai {{ label }}.</p>
+        <p class="description">Sesi Anda aktif di server lokal. Profil dan layanan pesanan belum terhubung ke akun ini.</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <button class="button primary" :disabled="busy" @click="signOut"><LogOut :size="18" /> Keluar</button>
+      </template>
+      <template v-else>
+        <h1 id="login-title">{{ challenge ? 'Verifikasi kode OTP' : (registering ? 'Daftar sebagai ' : 'Masuk sebagai ') + label }}</h1>
+        <p class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan email atau nomor HP Anda. OTP disimulasikan secara lokal.' }}</p>
+        <form class="login-form" @submit.prevent="submit">
+          <template v-if="!challenge">
+            <div v-if="registering" class="field">
+              <label for="display-name">Nama lengkap</label>
+              <input id="display-name" v-model.trim="displayName" autocomplete="name" maxlength="100" placeholder="Nama Anda" :disabled="busy" pattern=".*\S.*" required />
+            </div>
+            <div class="field">
+              <label for="identifier">Email atau nomor HP</label>
+              <input id="identifier" v-model.trim="identifier" autocomplete="username" maxlength="254" placeholder="nama@contoh.id atau 0812…" autocapitalize="none" :disabled="busy" required />
+            </div>
+          </template>
+          <template v-else>
+            <div class="terminal">
+              <strong>Jalankan di terminal proyek</strong>
+              <code>{{ command }}</code>
+              <button class="text-action" type="button" @click="copy"><Copy :size="15" /> {{ copyStatus || 'Salin perintah' }}</button>
+            </div>
+            <div class="field">
+              <label for="otp">Kode OTP</label>
+              <input id="otp" ref="otpField" v-model="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required :disabled="busy" />
+            </div>
+          </template>
+          <p v-if="error" class="error" role="alert">{{ error }}</p>
+          <button class="button primary" :disabled="busy">
+            {{ busy ? 'Memproses…' : challenge ? 'Verifikasi' : 'Minta kode OTP' }} <ArrowRight :size="18" />
+          </button>
+          <button v-if="challenge" type="button" class="text-action" :disabled="busy" @click="reset">Ubah data atau minta kode baru</button>
+        </form>
+        <div v-if="roles[role].publicLogin && !challenge && !busy" class="join">
+          {{ registering ? 'Sudah punya akun?' : 'Belum punya akun?' }}
+          <RouterLink class="text-action" :to="'/' + role + (registering ? '/login' : '/register')">{{ registering ? 'Masuk' : 'Daftar' }}</RouterLink>
+        </div>
+        <nav v-if="!challenge && !busy" aria-label="Portal lain">
+          <RouterLink v-for="other in Object.keys(roles).filter(r => r !== role)" :key="other" :to="'/' + other + '/login'">{{ roles[other].label }}</RouterLink>
+        </nav>
+      </template>
+    </div>
+  </LoginPage>
+</template>
+
+<style scoped>
+.local-auth { overflow-wrap: anywhere; }
+.local-auth > .button { width: 100%; margin-top: 24px; }
+.portal .login-content .local-auth .button.primary { background: var(--role-strong); color: white; }
+.local-auth .button.primary:hover { background: var(--role-mid); }
+.local-auth .button:disabled { opacity: .65; }
+.terminal { padding: 14px 16px 2px; border-radius: 12px; background: var(--field); font-size: var(--label); }
+.terminal code { display: block; margin-top: 8px; user-select: all; }
+.terminal button, .signed, nav, nav a { display: flex; align-items: center; gap: 8px; }
+.signed { color: var(--role-strong); margin-top: 16px; font-weight: 600; }
+.signed + p { margin-bottom: 12px; }
+nav { justify-content: center; gap: 24px; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 8px; }
+nav a { color: var(--muted); min-height: 44px; font-size: var(--label); font-weight: 600; }
+</style>

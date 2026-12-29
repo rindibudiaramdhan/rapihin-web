@@ -19,13 +19,23 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi identitas M01
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan enam tabel dan empat peran tanpa membuat akun. Login UI masih berupa demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan enam tabel dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
 Setelah PostgreSQL aktif, jalankan `npm run dev:api` dan `npm run dev` di terminal terpisah. Buka `/api/health` dan `/api/ready` melalui alamat Vite. Worker memakai role aplikasi lokal. Login dan pesanan masih menggunakan data demo.
 
 Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8787 tersedia. Jalankan `npm run typecheck`, `npm run db:check` dan `npm run test:api`. Pengujian ini terpisah dari `test:all`. Lihat [laporan backend](docs/testing/backend-local/README.md).
+
+### Login dengan PostgreSQL lokal
+
+Setelah migrasi M01, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+
+1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
+2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
+3. Muat ulang halaman akun untuk memeriksa sesi, lalu keluar dan masuk kembali. HR dan admin hanya bisa masuk dengan izin yang sudah diberikan di database.
+
+Mode ini hanya menampilkan identitas dan peran setelah login. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
 
 ### API autentikasi lokal
 
@@ -52,7 +62,7 @@ await post('logout', {})
 
 Untuk masuk kembali gunakan `post('login', { identifier, role: 'customer' })`, lalu verifikasi ID baru. Kontak berupa email atau nomor seluler Indonesia. Pendaftaran hanya untuk `customer` dan `mitra`. Login `hr` dan `admin` mensyaratkan keanggotaan yang telah diberikan. Semua permintaan POST memerlukan JSON, header khusus dan Origin lokal yang diizinkan.
 
-Simulasi lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepuluh menit. Setiap kode berlaku lima menit dengan lima percobaan. Cookie sesi HttpOnly dan SameSite Strict berlaku delapan jam. Perintah `npm run test:auth` memakai instance tes. Penyedia OTP nyata, alur pemberian izin staf dan integrasi UI masih menunggu implementasi. Jangan aktifkan simulator di staging atau produksi.
+Simulasi lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepuluh menit. Setiap kode berlaku lima menit dengan lima percobaan. Cookie sesi HttpOnly dan SameSite Strict berlaku delapan jam. Perintah `npm run test:auth` memakai instance tes. Penyedia OTP nyata dan alur pemberian izin staf masih menunggu implementasi. Jangan aktifkan simulator di staging atau produksi.
 
 ## Pengujian
 

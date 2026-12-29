@@ -1,0 +1,22 @@
+async function request(path, body) {
+  const response = await fetch('/api/auth/' + path, {
+    method: body ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+    ...(body && {
+      headers: { 'Content-Type': 'application/json', 'X-Rapihin-Request': '1' },
+      body: JSON.stringify(body),
+    }),
+  })
+  if (path === 'me' && response.status === 401) return null
+  if (!response.ok) throw Object.assign(new Error('Auth request failed'), { status: response.status })
+  return response.status === 204 ? null : response.json()
+}
+
+export const session = () => request('me')
+export const logout = () => request('logout', {})
+export const issue = (register, identifier, role) =>
+  request(register ? 'register' : 'login', { identifier, role })
+export const verify = (identifier, challengeId, code, displayName) =>
+  request('verify-otp', { identifier, challengeId, code, displayName })

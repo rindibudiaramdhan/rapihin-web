@@ -1,5 +1,9 @@
 # Login rapih.in
 
+Gunakan [mode autentikasi lokal](../README.md#login-dengan-postgresql-lokal) untuk menguji OTP dan sesi PostgreSQL. Akun demo di bawah hanya berlaku pada mode demo.
+
+## Mode demo
+
 [Keputusan desain dan rencana login Customer](analisis-login-customer.md) mencakup [desain syarat dan kebijakan pelanggan](referensi-syarat-customer.svg). [Tahap 1](testing/login-customer/tahap-1.md) sudah merekam tampilan awal. Panduan di bawah menjelaskan aplikasi saat ini.
 
 Setiap role punya URL login sendiri. Setelah berhasil masuk, pengguna diarahkan ke beranda role yang sama.

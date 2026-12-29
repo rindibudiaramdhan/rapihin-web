@@ -13,6 +13,8 @@ import './style.css'
 import './design/mitra.css'
 
 const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, admin: AdminHome }
+const localAuth = import.meta.env.DEV && import.meta.env.MODE === 'auth'
+const authPortal = () => import('./auth-local/Portal.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,7 +23,17 @@ const router = createRouter({
     if (to.path === '/customer' && to.hash === '#pesanan-aktif') return { el: to.hash }
     if (to.meta.orderPage || from.meta.orderPage || to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },
-  routes: [
+  routes: localAuth ? [
+    ...Object.keys(roles).flatMap(role => [
+      { path: '/' + role, component: authPortal, meta: { role } },
+      { path: '/' + role + '/login', component: authPortal, meta: { role, login: true } },
+      ...(roles[role].publicLogin ? [
+        { path: '/' + role + '/register', component: authPortal, meta: { role, register: true } },
+      ] : []),
+      { path: '/' + role + '/:pathMatch(.*)*', redirect: '/' + role },
+    ]),
+    { path: '/:pathMatch(.*)*', redirect: '/customer/login' },
+  ] : [
     { path:'/customer/bantuan', component:()=>import('./customer/CustomerHelp.vue'), meta:{role:'customer',orderPage:'Pusat Bantuan'} },
     { path:'/customer/pesanan/:id', component:()=>import('./customer/CustomerTracking.vue'), meta:{role:'customer',orderPage:'Detail Pesanan'} },
     { path:'/customer/pesanan/:id/chat', component:()=>import('./customer/CustomerChat.vue'), meta:{role:'customer',orderPage:'Chat dengan Mitra'} },
@@ -78,6 +90,7 @@ const router = createRouter({
 })
 
 router.beforeEach(({ path, meta, query }) => {
+  if (localAuth) return
   if (path === '/customer' && query.aksi === 'help') {
     return { path: '/customer/bantuan', query: { demo: query.demo }, replace: true }
   }
@@ -91,7 +104,7 @@ router.beforeEach(({ path, meta, query }) => {
 
 router.afterEach(({ meta, query }, from, failure) => {
   if (failure) return
-  if (from.meta.role === 'customer' && (from.meta.register || from.meta.policy)
+  if (!localAuth && from.meta.role === 'customer' && (from.meta.register || from.meta.policy)
       && !(meta.role === 'customer' && (meta.register || (meta.policy && query.from === 'register')))) {
     resetRegistration()
   }

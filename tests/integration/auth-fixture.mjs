@@ -1,0 +1,28 @@
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { Client } from 'pg'
+
+const secret = role => readFileSync(new URL('../../.local-db/test/' + role, import.meta.url), 'utf8')
+
+export async function authFixture(ids, key = randomBytes(32).toString('hex')) {
+  const db = new Client({ host: '127.0.0.1', port: 5433, database: 'rapihin_test',
+    user: 'rapihin_test_migrator', password: secret('migrator'), ssl: false })
+  await db.connect()
+  async function cleanup() {
+    try {
+      // Only identities created by this test's successful registration events.
+      const { rows } = await db.query(`SELECT actor_id FROM app.audit_logs WHERE action='register'
+        AND outcome='success' AND object_id=ANY($1::uuid[])`, [ids])
+      const users = rows.map(row => row.actor_id)
+      await db.query('BEGIN')
+      await db.query('DELETE FROM app.audit_logs WHERE actor_id=ANY($1) OR object_id=ANY($2)', [users, ids])
+      await db.query('DELETE FROM app.auth_challenges WHERE id=ANY($1)', [ids])
+      await db.query('DELETE FROM app.sessions WHERE user_id=ANY($1)', [users])
+      await db.query('DELETE FROM app.user_roles WHERE user_id=ANY($1)', [users])
+      await db.query('DELETE FROM app.users WHERE id=ANY($1)', [users])
+      await db.query('COMMIT')
+    } finally { await db.end() }
+  }
+  const bindings = { APP_ENV: 'test', LOCAL_DB_PASSWORD: secret('app'), LOCAL_OTP_KEY: key }
+  return { db, bindings, cleanup }
+}
