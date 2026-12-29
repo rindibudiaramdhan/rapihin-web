@@ -4,16 +4,22 @@ import { Activity, Database, RefreshCw } from '@lucide/vue'
 import BrandMark from '../src/BrandMark.vue'
 
 const state = ref('checking')
-async function check() {
-  state.value = 'checking'
+const database = ref('checking')
+async function probe(path, expected) {
   try {
-    const response = await fetch('/api/health', {
-      cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(6000),
+    const response = await fetch(path, {
+      cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000),
     })
-    state.value = response.ok && (await response.json()).status === 'ok' ? 'ok' : 'error'
+    return response.ok && (await response.json()).status === expected ? 'ok' : 'error'
   } catch {
-    state.value = 'error'
+    return 'error'
   }
+}
+async function check() {
+  state.value = database.value = 'checking'
+  const [health, ready] = await Promise.all([probe('/api/health', 'ok'), probe('/api/ready', 'ready')])
+  state.value = health
+  database.value = ready
 }
 onMounted(check)
 </script>
@@ -30,7 +36,12 @@ onMounted(check)
           {{ state === 'checking' ? 'Memeriksa…' : state === 'ok' ? 'Terhubung' : 'Tidak terhubung' }}
         </strong>
       </div>
-      <div class="row"><Database aria-hidden="true" /> Database <strong>Belum aktif</strong></div>
+      <div class="row">
+        <Database aria-hidden="true" /> Database
+        <strong aria-live="polite" :class="database">
+          {{ database === 'checking' ? 'Memeriksa…' : database === 'ok' ? 'Siap' : 'Belum siap' }}
+        </strong>
+      </div>
       <button :disabled="state === 'checking'" @click="check">
         <RefreshCw :size="17" aria-hidden="true" /> Periksa ulang
       </button>

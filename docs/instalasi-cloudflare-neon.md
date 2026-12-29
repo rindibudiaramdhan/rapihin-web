@@ -77,6 +77,14 @@ Jalankan `npm ci` dari akar proyek dengan Node.js 22.12+ atau 24 LTS. Dependensi
 
 Masukkan nilai melalui pengelola rahasia ke lingkungan proses yang memerlukannya. Hindari URL dalam argumen CLI, riwayat terminal, log, `wrangler.jsonc` dan variabel `VITE_*`. Vite tidak memerlukan kredensial database.
 
+### Referensi kredensial staging di komputer pengembang
+
+`.env.neon.local` di akar repositori menyimpan salinan lokal dalam teks biasa untuk operator. Git mengabaikannya melalui pola `.env.*`. Verifikasi dengan `git check-ignore -v .env.neon.local`. Jangan gunakan `git add -f` atau bagikan berkas tersebut. Git ignore tidak mengenkripsi berkas.
+
+- `STAGING_DATABASE_URL` adalah URL langsung dengan `sslmode=verify-full`. Komponennya ada di `STAGING_DB_HOST`, `STAGING_DB_PORT`, `STAGING_DB_NAME`, `STAGING_DB_USER` dan `STAGING_DB_PASSWORD`.
+- `STAGING_NEON_PROJECT_ID`, `STAGING_NEON_BRANCH_ID`, `STAGING_NEON_ENDPOINT_ID` dan `STAGING_HYPERDRIVE_ID` mengidentifikasi target.
+- Hanya kredensial peran aplikasi staging yang disimpan. Worker menggunakan binding Hyperdrive. Development dan tes tetap memakai PostgreSQL lokal. Saat sandi dirotasi, perbarui Hyperdrive dan salinan lokal bersama-sama.
+
 ## 4. Konfigurasi Wrangler dan koneksi Cloudflare
 
 Untuk development gunakan [konfigurasi Wrangler lokal](../server/wrangler.local.jsonc) melalui skrip npm. Contoh di bawah hanya untuk perencanaan deploy. Jangan menimpa konfigurasi lokal atau menerbitkan placeholder.

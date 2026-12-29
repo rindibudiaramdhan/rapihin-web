@@ -13,11 +13,11 @@ test('Local database credentials stay out of dist and Vite responses', async t =
   const paths = files('.local-db')
   const values = paths.map(path => readFileSync(path, 'utf8'))
   assert.equal(values.length, existsSync('.local-db/otp.key') ? 7 : 6)
-  const backup = '.env.neon-production.backup'
-  if (existsSync(backup)) {
+  for (const backup of ['.env.neon-production.backup', '.env.neon.local']) {
+    if (!existsSync(backup)) continue
     paths.push(backup)
     const env = parseEnv(readFileSync(backup, 'utf8'))
-    for (const key of ['DATABASE_URL', 'DATABASE_URL_UNPOOLED']) {
+    for (const key of ['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'STAGING_DATABASE_URL']) {
       if (env[key]) values.push(env[key], new URL(env[key]).password)
     }
   }

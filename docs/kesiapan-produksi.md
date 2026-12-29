@@ -35,7 +35,7 @@ Workflow belum dijalankan di GitHub Actions. Verifikasi hasil CI di cabang kerja
 
 **M07.2.4 · konfigurasi terpasang 30 Desember 2026.** Log Access mengonfirmasi login operator. Peran `rapihin_staging_app` sudah LOGIN dan lolos kueri identitas langsung di Neon. Migrator tetap NOLOGIN. Worker sementara memiliki `APP_ENV=staging` dan binding `HYPERDRIVE` ke `rapihin-staging-db`, memakai endpoint langsung dan cache kueri nonaktif. Hyperdrive memakai [TLS bawaan](https://developers.cloudflare.com/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/).
 
-Kode sementara tetap menjawab HTTP 503 setelah Access. Ia belum menjalankan kueri. Paket Vue dan Hono dengan [pemeriksaan identitas](../server/db/staging.mjs) baru diuji lokal. Verifikasi penolakan akun lain sebelum M07.2.5. Uji koneksi Worker ke Neon dan pemulihan gangguan sesudah deploy. Pastikan halaman status membaca kondisi aktual dan mengirim cookie Access sesama origin.
+Kode sementara tetap menjawab HTTP 503 setelah Access. Ia belum menjalankan kueri. Paket Vue dan Hono dengan [pemeriksaan identitas](../server/db/staging.mjs) sudah diuji lokal. Halaman status memeriksa health dan readiness secara terpisah dengan cookie sesama origin. Validasi langsung dari komputer operator ke Neon lewat TLS berhasil. Penolakan email di luar daftar baru disimulasikan. Verifikasi penolakan akun lain sebelum mengganti Worker sementara, lalu uji koneksi Worker ke Neon dan pemulihan gangguan.
 
 [Pemeriksaan target](../scripts/staging-target.mjs) menggunakan [daftar tujuan](../server/staging-target.json) yang sudah memuat ID Hyperdrive. Proses deploy dan migrasi cloud otomatis belum terhubung ke pemeriksaan ini. Ikuti [urutan aktivasi](instalasi-cloudflare-neon.md#aktivasi-staging-m072).
 

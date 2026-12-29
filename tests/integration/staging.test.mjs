@@ -1,10 +1,10 @@
 import test from 'node:test'
 import { validateWorker as validate } from '../../scripts/staging-target.mjs'
 import assert from 'node:assert/strict'
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { unstable_dev } from 'wrangler'
 import { chromium } from 'playwright-core'
-import { mkdtempSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const config = 'server/wrangler.staging.jsonc'
@@ -27,6 +27,10 @@ test('only the isolated staging target is allowed', () => {
   const files = readdirSync('dist-staging', { recursive: true, withFileTypes: true })
   const markers = ['postgres://', 'postgresql://', 'dry-lake-10512710', 'DATABASE_URL', 'LOCAL_',
     '/api/auth', 'login-demo', 'Gunakan akun demo', 'Simulasi', 'rapihin_session', 'SIM-LOCAL']
+  if (existsSync('.env.neon.local')) {
+    const env = parseEnv(readFileSync('.env.neon.local', 'utf8'))
+    if (env.STAGING_DB_PASSWORD) markers.push(env.STAGING_DB_PASSWORD)
+  }
   for (const file of readdirSync('.local-db', { recursive: true, withFileTypes: true })) {
     if (file.isFile()) markers.push(readFileSync(file.parentPath + '/' + file.name, 'utf8'))
   }
@@ -78,7 +82,8 @@ test('Worker routes, SPA reload and recovery', async t => {
   await page.reload()
   const snap = async (width, height, name, label) => {
     await page.setViewportSize({ width, height })
-    await page.getByText(label, { exact: true }).waitFor()
+    await page.locator('.row').first().getByText(label, { exact: true }).waitFor()
+    await page.locator('.row').last().getByText(name === 'ready' ? 'Siap' : 'Belum siap', { exact: true }).waitFor()
     await page.evaluate(() => document.fonts.ready)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       document.images[0].naturalWidth > 0 && !sessionStorage.length && !localStorage.length))
@@ -91,4 +96,13 @@ test('Worker routes, SPA reload and recovery', async t => {
   await page.getByRole('button').click()
   await snap(390, 844, 'mobile', 'Terhubung')
   assert.equal((await page.context().cookies()).length, 0)
+  await page.context().addCookies([{ name: 'CF_Authorization', value: 'fixture', url: base, httpOnly: true }])
+  let sessionSent = false
+  await page.route('**/api/ready', async route => {
+    sessionSent = (await route.request().headerValue('cookie')) === 'CF_Authorization=fixture'
+    await route.fulfill({ json: { status: 'ready' } })
+  })
+  await page.getByRole('button').click()
+  await snap(390, 844, 'ready', 'Terhubung')
+  assert.ok(sessionSent)
 })
