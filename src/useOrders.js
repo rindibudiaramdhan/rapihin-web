@@ -9,6 +9,8 @@ function readOrders(key, fallback) {
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (Array.isArray(saved)) return saved
+    // Keep the original demo dates across midnight, even before the first action.
+    if (saved === null && fallback.length) localStorage.setItem(key, JSON.stringify(fallback))
   } catch {
     // A blocked or invalid storage entry may still be used in memory.
   }

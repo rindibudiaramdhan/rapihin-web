@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { dispatch } from '../api/auth'
 import Pricing from './Pricing.vue'
 import Wallet from './Wallet.vue'
+import RatingStats from './RatingStats.vue'
 
 const earnings = { held:'tertahan',available:'tersedia',reserved:'dalam pencairan',paid:'sudah dicairkan' }
 
@@ -145,6 +146,7 @@ onUnmounted(() => {
         <p>Pendapatan {{ item.disputed && ['held','available'].includes(item.status) ? 'ditahan untuk komplain' : earnings[item.status] }} {{ money(item.net) }}</p>
       </article>
     </template>
+    <RatingStats />
   </section>
 </template>
 

@@ -51,6 +51,12 @@ const dateInput = new Intl.DateTimeFormat('sv-SE', { timeZone })
 export const money = (amount) => currency.format(amount)
 export const formatDate = (date) => Number.isFinite(Date.parse(date + 'T12:00:00+07:00')) ? dateLabel.format(new Date(date + 'T12:00:00+07:00')) : '—'
 export const isoDay = (offset = 0) => dateInput.format(Date.now() + offset * 86_400_000)
+export function createdDay(order) {
+  if (order.demoCreatedDay) return order.demoCreatedDay
+  const event = order.activity?.find(item => item.label === 'Pesanan dibuat' &&
+    typeof item.at === 'string' && Number.isFinite(Date.parse(item.at)))
+  return event && dateInput.format(Date.parse(event.at))
+}
 export const quote = (rate, weight) => Math.round(rate * Math.max(1, Number(weight) || 0)) + deliveryFee
 
 export function blankOrder() {
@@ -67,6 +73,7 @@ export function demoOrders() {
   function sample(number, customer, status, kg, offset = 0) {
     const day = isoDay(offset)
     const order = { ...base, id: 'RPH-' + number, customer, status, day, weight: kg, estimate: quote(7000, kg) }
+    if (status === 'requested') order.demoCreatedDay = isoDay()
     if (['requested', 'accepted', 'pickup'].includes(status)) {
       return { ...order, actual: null, total: null }
     }

@@ -110,7 +110,8 @@ export function orderRoutes(guard: typeof requireRoles) {
         o.slot_start AS start,o.slot_end AS "end",i.name,i.amount,i.unit,i.estimate,
         ${quoteHistory},${paymentHistory},
         (SELECT score FROM app.ratings WHERE order_id=o.id) AS score,
-        (SELECT json_build_object('category',q.category,'detail',q.detail,'status',q.status,'resolution',q.resolution)
+        (SELECT json_build_object('category',q.category,'detail',q.detail,'status',q.status,'resolution',q.resolution,
+          'photo',EXISTS(SELECT 1 FROM app.complaint_files f WHERE f.order_id=q.order_id))
           FROM app.complaints q WHERE q.order_id=o.id) AS complaint,
         (SELECT json_build_object('recipient',h.recipient,'note',h.note,'at',h.delivered_at)
           FROM app.handovers h WHERE h.order_id=o.id) AS handover,

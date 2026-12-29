@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, dua tabel M06 serta katalog empat peran. Sisa M02–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, lima tabel M05, empat tabel M06 serta katalog empat peran. Sisa M02–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -33,7 +33,9 @@ erDiagram
     orders ||--o| handovers : diserahkan
     orders ||--o| earnings : menghasilkan
     handovers ||--o| ratings : dinilai
+    ratings ||--o{ rating_moderations : dimoderasi
     handovers ||--o| complaints : dilaporkan
+    complaints ||--o| complaint_files : melampirkan
     users ||--o{ complaints : melaporkan
     partner_profiles ||--o| wallets : memiliki
     wallets ||--o{ wallet_transactions : mencatat
@@ -186,7 +188,22 @@ Jika hasil transfer belum pasti, pertahankan dana tertahan sampai rekonsiliasi. 
 - `POST /rate` menerima `code` dan `score` bulat 1–5. `POST /report` menerima `code`, `category` (`quality`, `damage`, `missing` atau `other`) dan `detail` 1–500 karakter. Hanya pemilik pesanan selesai dapat mengirim sekali per jenis. `GET /api/auth/orders/list` menyertakan nilai, laporan dan jawaban untuk pemilik.
 - `GET /queue` menampilkan komplain terbuka terlama lebih dahulu bagi admin. `POST /resolve` menerima `code` dan `resolution` 1–500 karakter. Pelanggan dan mitra terkait tidak dapat menutup komplain meski berperan admin. Status berubah sekali dari `open` ke `resolved` dengan petugas dan waktu penyelesaian.
 - Kunci profil mitra mengurutkan pembukaan dan penyelesaian komplain terhadap pelepasan dan reservasi. Selama terbuka, `held` tidak dapat dilepas dan `available` tidak dapat direservasi untuk pesanan itu. `disputed` pada ringkasan dompet menunjukkan bagian dana yang diblokir. Pembatasan dihitung saat membaca saldo tanpa mutasi kas baru. Pesanan lain tetap dapat dicairkan.
-- Jika pencairan sudah `reserved` atau `paid`, admin perlu meninjau transfer secara manual. Bila transfer gagal saat komplain terbuka, dana yang kembali tetap diblokir. Tidak ada refund otomatis. Lampiran `complaint_files`, eskalasi dan pembukaan ulang masih direncanakan.
+- Jika pencairan sudah `reserved` atau `paid`, admin perlu meninjau transfer secara manual. Bila transfer gagal saat komplain terbuka, dana yang kembali tetap diblokir. Tidak ada refund otomatis. Eskalasi dan pembukaan ulang masih direncanakan.
+#### M06.1 · Statistik dan moderasi rating
+
+[Migrasi 0010](../db/migrations/0010_rating_moderation.sql) menyimpan setiap keputusan di `rating_moderations`. Peran aplikasi hanya memiliki akses baca dan tambah pada tabel ini. Rating tanpa keputusan berlaku sebagai versi 0 dan masuk statistik. Semua endpoint berikut memakai awalan `/api/auth/quality`.
+
+- `GET /stats` mengembalikan jumlah per skor untuk pesanan mitra aktif dalam sesi. Hanya rating yang ditampilkan yang dihitung. Antarmuka menghitung rata-rata tertimbang dari jumlah per bintang, tanpa membagikan rincian pelanggan.
+- `GET /ratings?page=0` menampilkan sepuluh rating terbaru per halaman untuk admin, termasuk status dan alasan terakhir. Pesanan yang melibatkan admin tersebut dikecualikan dari pembacaan maupun moderasi.
+- `POST /moderate` menerima `code`, `version` saat ini, `hidden` boolean dan `reason` internal sepanjang 1–300 karakter. Perubahan status dan audit dicatat dalam satu transaksi. Kunci primer `(order_id, version)` menolak keputusan bersamaan untuk versi berikutnya. Versi usang atau status sama menghasilkan 409. Skor pelanggan tidak berubah.
+- Rating belum menentukan kelayakan atau urutan penugasan. Keputusan bisnis mengenai batas nilai masih terbuka.
+
+#### M06.2 · Bukti komplain
+
+[Migrasi 0011](../db/migrations/0011_complaint_files.sql) menambahkan `complaint_files`. `POST /report` menyimpan satu foto opsional dalam transaksi komplain. Browser memeriksa format, ukuran dan dekode, lalu mengirim `photo` berisi `width`, `height` dan `rgb` base64 tanpa metadata. Server memvalidasi dimensi 1–512 dan panjang empat karakter per piksel. Hanya endpoint laporan menerima hingga 1.052.672 byte. `GET /photo/:code` memeriksa akses pelapor atau admin independen, mencatat audit dan meminta agar respons tidak disimpan di cache. Penyimpanan PostgreSQL ini khusus lokal. Sebelum menggunakan foto nyata, tetapkan retensi dan siapkan migrasi lanjutan untuk menyimpan referensi objek sesuai [rencana penyimpanan privat](rencana-neon.md).
+
+#### Dukungan lanjutan
+
 - Bila [chat](../src/customer/useDemoChat.js) diaktifkan, batasi `chat_threads` per penugasan dan `chat_messages` per pengirim dengan nomor pesan klien unik dalam percakapan. Penugasan ulang tidak membuka riwayat mitra sebelumnya. Tetapkan retensi sebelum menyimpan pesan.
 - Komplain dan eskalasi wajib tersedia saat pilot, setidaknya melalui prosedur manual yang tercatat. Sembunyikan chat dan rating bila belum siap.
 

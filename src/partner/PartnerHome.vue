@@ -19,6 +19,7 @@ import PartnerIncome from './PartnerIncome.vue'
 import { formatDate, isoDay, validAmount, unitOf, amountOf, money, orderStates, quote, serviceArea, serviceName, services } from '../orders'
 import { roles } from '../roles'
 import { useOrders } from '../useOrders'
+import { incomingByDay } from './daily'
 import { earnings, onboarding, tasks, trainingTopics } from './workflow'
 import './partner.css'
 
@@ -30,6 +31,7 @@ watch(withdrawing, visible => {
   if (!visible) document.getElementById('withdraw-link')?.focus()
 }, { flush: 'post' })
 const { orders, warning, transition } = useOrders()
+const incoming = computed(() => incomingByDay(orders.value))
 const pickup = computed(() => orders.value.find(order =>
   order.id === route.query.penjemputan && order.status === 'pickup'))
 const ironing = computed(() => orders.value.find(order =>
@@ -250,6 +252,7 @@ async function logout() {
     </main>
     <PartnerWithdraw v-else-if="withdrawing" />
     <PartnerDashboard v-else :name="selectedApplicant?.name || partner.name" :available="available"
+      :incoming="incoming"
       :offers="offers" :active="activeOrders" :completed="completed" :message="message" :warning="warning" :tracked-id="trackedId"
       @toggle="toggleAvailability" @logout="logout" @accept="respond($event, true)"
       @detail="openOrder" @task="runTask">

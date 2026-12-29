@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Copy, LogOut, ShieldCheck } from '@lucide/vue
 import LoginPage from '../LoginPage.vue'
 import Profile from './Profile.vue'
 import Complaints from './Complaints.vue'
+import RatingModeration from './RatingModeration.vue'
 import { roles } from '../roles'
 import { issue, logout, session, verify } from '../api/auth'
 
@@ -135,7 +136,10 @@ async function copy() {
         <h1 id="login-title">Halo, {{ user.displayName }}!</h1>
         <p class="signed"><CheckCircle2 :size="18" /> Anda masuk sebagai {{ label }}.</p>
         <Profile v-if="role !== 'admin'" :key="user.id" :role="role" />
-        <Complaints v-else :key="user.id" />
+        <template v-else>
+          <Complaints :key="user.id" />
+          <RatingModeration :key="'ratings-'+user.id" />
+        </template>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="button primary" :disabled="busy" @click="signOut"><LogOut :size="18" /> Keluar</button>
       </template>

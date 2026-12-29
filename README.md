@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 36 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 38 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0009, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0011, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -94,6 +94,16 @@ Di `/customer`, buka pesanan selesai untuk memberi nilai 1–5 dan memilih **Aju
 Di `/admin`, staf dengan peran admin yang tidak terlibat dalam pesanan bisa memperbarui daftar, mengisi catatan untuk pelanggan dan memilih **Selesaikan komplain**. Pendaftaran admin publik tetap ditutup.
 
 Di akun mitra, pilih **Perbarui dompet**. Selama komplain terbuka, dana pesanan yang belum diajukan ikut tertahan. Penyelesaian admin menghapus blokir komplain. Pendapatan yang belum pernah dilepas tetap memerlukan **Lepas dana**. Transfer yang sudah diajukan perlu ditinjau manual. Lihat [aturan M06](docs/rencana-database.md#m06--kualitas-dan-dukungan).
+
+### Statistik dan moderasi rating lokal
+
+Mitra aktif dapat memilih **Perbarui penilaian** untuk melihat rata-rata, jumlah dan sebaran bintang dari seluruh pesanan yang dinilai. Identitas pelanggan tidak ditampilkan. Jika semua rating disembunyikan atau belum ada rating, rata-rata tidak ditampilkan.
+
+Di `/admin`, buka **Moderasi rating**. Periksa kode pesanan dan nama mitra, isi alasan internal, lalu pilih **Sembunyikan rating** atau **Pulihkan rating**. Daftar menampilkan sepuluh rating per halaman. Admin yang menjadi pelanggan atau mitra pesanan tersebut tidak bisa memoderasinya. Nilai asli tetap terlihat oleh pelanggan. Moderasi tidak mengubah penugasan, komplain atau saldo.
+
+### Foto komplain lokal
+
+Saat mengajukan komplain, pilih satu JPEG atau PNG opsional hingga 5 MiB. Tinjau pratinjau sebelum mengirim. Jika penggantian gagal, foto sebelumnya tetap dipilih. Gunakan **Hapus foto** untuk mengirim tanpa lampiran. Sisi terpanjang disusutkan hingga maksimal 512 piksel. Pelapor dan admin independen bisa memilih **Lihat foto bukti**. Gunakan gambar fiktif tanpa data pribadi.
 
 ### API autentikasi lokal
 

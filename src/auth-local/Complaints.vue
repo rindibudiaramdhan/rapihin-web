@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { quality } from '../api/auth'
+import ProofPhoto from './ProofPhoto.vue'
 import { categories } from './quality'
 
 const queue = ref([])
@@ -31,6 +32,7 @@ onMounted(() => refresh())
     <form v-for="item in queue" :key="item.code" @submit.prevent="refresh(item.code)">
       <b>{{ categories[item.category] }} · {{ item.code }}</b>
       <p>{{ item.detail }}</p>
+      <ProofPhoto v-if="item.photo" :code="item.code" />
       <small>{{ ['paid','reserved'].includes(item.earning)
         ? 'Pencairan sudah diajukan. Periksa secara manual.'
         : 'Menutup komplain akan membuka penahanan atas pesanan ini.' }}</small>

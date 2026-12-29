@@ -10,6 +10,30 @@ const key = randomBytes(32).toString('hex')
 const email = () => randomUUID() + '@example.test'
 const ids = []
 
+async function checkPhotoRollback(db,code,report) {
+  // Scope the simulated failure to this test order and always remove the constraint.
+  const { rows:[order] } = await db.query(`SELECT id,current_database() AS database FROM app.orders
+    WHERE public_code=$1`,[code])
+  assert.equal(order.database,'rapihin_test')
+  assert.match(order.id,/^[a-f0-9-]{36}$/)
+  const name = 'reject_photo_' + order.id.replaceAll('-','')
+  await db.query(`ALTER TABLE app.complaint_files ADD CONSTRAINT ${name}
+    CHECK (order_id <> '${order.id}'::uuid) NOT VALID`)
+  try {
+    const failed = await report()
+    assert.equal(failed.status,500)
+    assert.deepEqual(await failed.json(),{ error:'internal_error' })
+    const { rows } = await db.query(`SELECT
+      EXISTS(SELECT FROM app.complaints WHERE order_id=$1) AS complaint,
+      EXISTS(SELECT FROM app.complaint_files WHERE order_id=$1) AS photo,
+      EXISTS(SELECT FROM app.audit_logs WHERE object_id=$1 AND action='quality_report') AS audit`,[order.id])
+    assert.deepEqual(rows,[{ complaint:false,photo:false,audit:false }])
+  } finally {
+    await db.query(`ALTER TABLE app.complaint_files DROP CONSTRAINT ${name}`)
+  }
+  console.log('L8 expected 500, no complaint, photo or success audit after rollback')
+}
+
 test('local authentication on rapihin_test', async t => {
   const { db, bindings, cleanup } = await authFixture(ids, key)
   t.after(cleanup)
@@ -189,7 +213,8 @@ test('local authentication on rapihin_test', async t => {
         assert.equal((await move('delivered',v+3,partnerCookie,{ recipient:'  ' })).status,400)
         const finish = () => move('delivered',v+3,partnerCookie,{ recipient:'Laras',note:'Di lobi' })
         const rate = (score,actor=customer) => call('quality/rate',{ code,score },actor)
-        const report = (actor=customer) => call('quality/report',{ code,category:'quality',detail:'Masih kusut' },actor)
+        const image = kg ? { width:512,height:512,rgb:'AQID'.repeat(512*512) } : undefined
+        const report = (actor=customer,photo=image) => call('quality/report',{ code,category:'quality',detail:'Masih kusut',photo },actor)
         assert.equal((await rate(4)).status,409)
         assert.equal((await report()).status,409)
         const delivery = await Promise.all([finish(),finish()])
@@ -219,8 +244,67 @@ test('local authentication on rapihin_test', async t => {
         const once = async fn => assert.deepEqual((await Promise.all([fn(),fn()])).map(r=>r.status).sort(),[204,409])
         await once(() => rate(4))
         assert.equal((await read()).score,4)
+        const stats = async actor => (await call('quality/stats',undefined,actor)).json()
+        const ratings = async actor => (await (await call('quality/ratings',undefined,actor)).json()).items
+        const moderation = { code,version:0,hidden:true,reason:'Periksa keluhan' }
+        const moderate = (changes={},actor=admin) => call('quality/moderate',{ ...moderation,...changes },actor)
+        assert.deepEqual(await stats(partnerCookie),[{ score:4,total:1 }])
+        assert.deepEqual(await stats(c),[])
+        assert.equal((await call('quality/stats',undefined,customer)).status,403)
+        assert.equal((await call('quality/ratings',undefined,partnerCookie)).status,403)
+        assert.equal((await moderate({},customer)).status,403)
+        assert.equal((await moderate({ reason:'  ' })).status,400)
+        assert.equal((await moderate({ hidden:false })).status,409)
+        const owner = (await (await call('me',undefined,customer)).json()).id
+        await db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='admin'",[owner])
+        try {
+          assert.equal((await ratings(customer)).length,0)
+          assert.equal((await moderate({},customer)).status,409)
+        } finally {
+          await db.query("DELETE FROM app.user_roles WHERE user_id=$1 AND role_id=(SELECT id FROM app.roles WHERE code='admin')",[owner])
+        }
+        await once(() => moderate())
+        assert.deepEqual(await stats(partnerCookie),[])
+        assert.equal((await read()).score,4)
+        assert.equal((await ratings(admin)).find(r=>r.code===code).reason,moderation.reason)
+        assert.equal((await moderate({ version:1,hidden:false,reason:'Terverifikasi' })).status,204)
+        assert.equal((await moderate()).status,409)
+        assert.deepEqual(await stats(partnerCookie),[{ score:4,total:1 }])
+        const history = await db.query(`SELECT m.version,m.hidden,m.reason FROM app.rating_moderations m
+          JOIN app.orders o ON o.id=m.order_id WHERE o.public_code=$1 ORDER BY m.version`,[code])
+        assert.deepEqual(history.rows,[{ version:1,hidden:true,reason:moderation.reason },
+          { version:2,hidden:false,reason:'Terverifikasi' }])
+        const audit = await db.query(`SELECT a.action FROM app.audit_logs a JOIN app.orders o ON o.id=a.object_id
+          WHERE o.public_code=$1 AND a.actor_id=$2 AND a.object_type='rating' ORDER BY a.action`,[code,adminId])
+        assert.deepEqual(audit.rows.map(r=>r.action),['rating_hidden','rating_restored'])
+        console.log('R2 R3 private statistics, moderation, restore and audit ok',unit)
         const dispute = async () => {
+          assert.equal((await report(customer,{ width:1,height:1,rgb:'<x/>' })).status,400)
+          assert.equal((await report(customer,{ width:513,height:1,rgb:'AAAA'.repeat(513) })).status,400)
+          if (kg) {
+            assert.equal((await report(customer,{ ...image,rgb:'A'.repeat(1052673) })).status,413)
+            await checkPhotoRollback(db,code,report)
+          }
           await once(() => report())
+          const photo = actor => call('quality/photo/'+code,undefined,actor)
+          assert.equal((await photo('')).status,401)
+          assert.equal((await read()).complaint.photo,kg)
+          assert.equal((await photo(otherCustomer)).status,404)
+          assert.equal((await photo(partnerCookie)).status,403)
+          if (kg) {
+            for (const actor of [admin,customer]) {
+              const response = await photo(actor)
+              assert.match(response.headers.get('cache-control'),/no-store/)
+              assert.deepEqual(await response.json(),image)
+            }
+            const views = await db.query(`SELECT a.actor_id FROM app.audit_logs a
+              JOIN app.orders o ON o.id=a.object_id WHERE o.public_code=$1
+              AND a.action='photo_viewed' AND a.object_type='complaint' AND a.outcome='success'`,[code])
+            assert.deepEqual(views.rows.map(row=>row.actor_id).sort(),[owner,adminId].sort())
+            console.log('L7 anonymous 401, two authorized reads audited')
+            console.log('L9 512x512 round trip, invalid dimensions 400, oversized request 413')
+          } else assert.equal((await photo(customer)).status,404)
+          console.log('L2 validated pixels and restricted access ok',unit)
           assert.equal((await read()).complaint.status,'open')
           assert.equal((await call('quality/queue',undefined,customer)).status,403)
           assert.ok((await (await call('quality/queue',undefined,admin)).json()).some(q=>q.code===code))

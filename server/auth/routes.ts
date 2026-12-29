@@ -51,7 +51,10 @@ auth.use('*', async (c, next) => {
   }
   await next()
 })
-auth.use('*', bodyLimit({ maxSize: 4096, onError: c => c.json({ error: 'too_large' }, 413) }))
+auth.use('*', (c,next) => bodyLimit({
+  maxSize:c.req.path === '/api/auth/quality/report' ? 1052672 : 4096,
+  onError:c => c.json({ error:'too_large' },413),
+})(c,next))
 
 for (const purpose of ['register', 'login'] as const) {
   auth.post('/' + purpose, async c => {

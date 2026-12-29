@@ -3,15 +3,16 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PartnerPayouts from './PartnerPayouts.vue'
 import { usePayouts } from './usePayouts'
+import { ironedKg } from './daily'
 import {
-  Banknote, Bell, CalendarCheck, CalendarDays, Headset, LogOut, MessageSquareText, Motorbike, X,
+  Banknote, Bell, CalendarCheck, CalendarDays, Headset, Inbox, LogOut, MessageSquareText, Motorbike, Weight, X,
 } from '@lucide/vue'
 import { formatDate, money, serviceArea } from '../orders'
 import { earnings, tasks } from './workflow'
 
 const props = defineProps({
   name: String, available: Boolean, offers: Array, active: Array, completed: Array,
-  message: String, warning: String, trackedId: String,
+  message: String, warning: String, trackedId: String, incoming: Map,
 })
 defineEmits(['toggle', 'logout', 'accept', 'detail', 'task'])
 
@@ -58,7 +59,7 @@ const days = computed(() => {
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(today.getTime() + (i - 6) * 86400000)
     const key = day.toLocaleDateString('sv-SE', { timeZone })
-    const kg = orders.reduce((n, order) => n + (order.unit!=='pcs' && order.ironedDay === key ? order.actual : 0), 0)
+    const kg = ironedKg(orders, key)
     return { key, label: i === 6 ? 'Hari ini' : day.toLocaleDateString('id-ID', { weekday: 'short', timeZone }), kg }
   })
 })
@@ -122,23 +123,37 @@ function show(title) {
       <p v-if="message" class="partner-notice" role="status">{{ message }}</p>
       <p v-if="warning || payoutError" class="partner-notice warning" role="status">{{ warning || payoutError }}</p>
       <div class="partner-grid" :class="{ idle: !active.length }">
-        <section class="income">
-          <div class="row">
-            <div>Pendapatan Bersih Hari Ini<strong>{{ money(income) }}</strong></div>
-            <p><CalendarCheck :size="17" /> Jadwal simulasi<br>Jumat · 10–16 WIB</p>
-            <Banknote class="tile" :size="48" />
-          </div>
-          <div class="row">
-            <div>Saldo simulasi<strong>{{ money(payout.net) }}</strong></div>
-            <div class="payout-actions">
-              <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
-              <RouterLink id="withdraw-link" :to="{ query: { ...route.query, panel: 'withdraw' } }">Demo tarik saldo terpisah</RouterLink>
+        <div class="summary">
+          <section class="income">
+            <div class="row">
+              <div>Pendapatan Bersih Hari Ini<strong>{{ money(income) }}</strong></div>
+              <p><CalendarCheck :size="17" /> Jadwal simulasi<br>Jumat · 10–16 WIB</p>
+              <Banknote class="tile" :size="48" />
             </div>
+            <div class="row">
+              <div>Saldo simulasi<strong>{{ money(payout.net) }}</strong></div>
+              <div class="payout-actions">
+                <button ref="balanceButton" class="action" @click="openBalance">Rincian Pencairan</button>
+                <RouterLink id="withdraw-link" :to="{ query: { ...route.query, panel: 'withdraw' } }">Demo tarik saldo terpisah</RouterLink>
+              </div>
+            </div>
+            <p v-if="latest" class="partner-notice" :class="{ warning: latest.status === 'Gagal' }" role="status">
+              Pencairan {{ money(latest.net) }} · {{ latest.status }}
+            </p>
+          </section>
+          <div class="daily">
+            <section>
+              <h2><Inbox :size="20" aria-hidden="true" />Pesanan Masuk Hari Ini</h2>
+              <strong>{{ incoming.get(dayKey)?.size ?? 0 }} pesanan</strong>
+              <p>Dibuat hari ini · WIB</p>
+            </section>
+            <section>
+              <h2><Weight :size="20" aria-hidden="true" />Total Berat Setrika</h2>
+              <strong>{{ kgText(days.at(-1).kg) }} kg</strong>
+              <p>Selesai disetrika hari ini · WIB</p>
+            </section>
           </div>
-          <p v-if="latest" class="partner-notice" :class="{ warning: latest.status === 'Gagal' }" role="status">
-            Pencairan {{ money(latest.net) }} · {{ latest.status }}
-          </p>
-        </section>
+        </div>
         <section v-for="group in groups" :key="group.key" :class="group.key">
           <h2>{{ group.title }}<template v-if="group.key !== 'history'"> ({{ group.orders.length }})</template></h2>
           <p class="hint">{{ group.hint }}</p>
@@ -278,7 +293,17 @@ p { color: #424c5e; }
 [aria-checked=true] i { background: #289e4a; }
 [aria-checked=true] i::before { margin-left: auto; }
 .partner-grid, .bottom { display: grid; gap: 24px; grid-template-columns: minmax(0, 699fr) minmax(0, 493fr); align-items: stretch; margin: 0; }
-.income { grid-column: 2; grid-row: 1; align-self: start; padding: 20px; font-weight: 600; color: #424c5e; }
+.summary, .daily { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.summary { grid-column: 2; grid-row: 1; align-self: start; }
+.income { padding: 20px; font-weight: 600; color: #424c5e; }
+.daily section { padding: 18px; display: flex; flex-direction: column; }
+.daily h2 { display: flex; align-items: center; gap: 8px; font-size: .875rem; letter-spacing: normal; }
+.daily svg { color: var(--teal); flex: none; }
+.daily strong { margin-top: auto; padding-top: 14px; font-size: 1.5rem; }
+.daily p { font-size: .8125rem; }
+@media (min-width: 1200px), (min-width: 600px) and (max-width: 1023px) {
+  .daily { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .income strong { display: block; font-size: 1.25rem; color: var(--teal); margin-top: 4px; }
 .income .row:first-child strong { font-size: 1.6rem; color: var(--ink); }
 .income .row + .row, .foot { padding-top: 14px; border-top: 1px solid var(--line); margin-top: 14px; }
@@ -344,13 +369,13 @@ article > h3 { margin-top: 8px; }
 }
 @media (max-width: 1023px) {
   .partner-grid, .bottom { grid-template-columns: minmax(0, 1fr); }
-  .income { grid-column: 1; }
+  .summary { grid-column: 1; }
   .partner-grid:not(.idle) .working { grid-row: 2; }
 }
 @media (max-width: 767px) {
   .top, main { width: calc(100% - 32px); }
   .top { min-height: 64px; gap: 4px; }
-  main, .partner-grid, .bottom { gap: 16px; }
+  main, .partner-grid, .bottom, .summary, .daily { gap: 16px; }
   main { padding: 16px 0 40px; }
   section, .income { padding: 16px; }
   h1 { font-size: 1.3rem; }
