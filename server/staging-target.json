@@ -10,5 +10,5 @@
   "database": "neondb",
   "application": "rapihin_staging_app",
   "migrator": "rapihin_staging_migrator",
-  "hyperdrive": null
+  "hyperdrive": "d19e214e4d9b49148a6517ea64ad696f"
 }

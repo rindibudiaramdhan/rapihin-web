@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 const read = file => JSON.parse(readFileSync(new URL('../server/' + file, import.meta.url), 'utf8'))
 const pinned = read('staging-target.json')
 
-export function validateWorker(config, bindingId = null) {
+export function validateWorker(config, bindingId = pinned.hyperdrive) {
   const allowed = {
     name: 'rapihin-web-staging', main: 'staging.ts', compatibility_date: '2026-12-01',
     compatibility_flags: ['nodejs_compat'], workers_dev: true, preview_urls: false,

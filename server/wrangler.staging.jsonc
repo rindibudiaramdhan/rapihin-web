@@ -6,6 +6,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": { "APP_ENV": "staging" },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "d19e214e4d9b49148a6517ea64ad696f" }],
   "assets": {
     "directory": "../dist-staging",
     "not_found_handling": "single-page-application",

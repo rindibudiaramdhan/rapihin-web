@@ -4,10 +4,18 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { unstable_dev } from 'wrangler'
 import { chromium } from 'playwright-core'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const config = 'server/wrangler.staging.jsonc'
 const settings = JSON.parse(readFileSync(config, 'utf8'))
 validate(settings)
+
+// Do not initialize remote bindings or load developer database credentials in CI.
+mkdirSync('test-results', { recursive: true })
+const localConfig = mkdtempSync('test-results/staging-') + '/wrangler.json'
+writeFileSync(localConfig, JSON.stringify({ ...settings, hyperdrive: [],
+  main: resolve('server/staging.ts'), assets: { ...settings.assets, directory: resolve('dist-staging') } }))
 
 test('only the isolated staging target is allowed', () => {
   for (const change of [{ name: 'rapihin-web' }, { vars: { APP_ENV: 'production' } },
@@ -30,7 +38,7 @@ test('only the isolated staging target is allowed', () => {
 
 async function start(vars) {
   return unstable_dev('server/staging.ts', {
-    config, local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0,
+    config: localConfig, local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0,
     vars, envFiles: [], persist: false, logLevel: 'error',
     experimental: { forceLocal: true, watch: false, disableDevRegistry: true, disableExperimentalWarning: true },
   })
