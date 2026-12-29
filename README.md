@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 23 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 25 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0004 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0005 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -53,13 +53,19 @@ Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), ce
 
 Jalankan `npm run dev:auth`. Setelah masuk sebagai customer dan menambahkan alamat, pilih **Pesan setrika** di `/customer`. Pilih layanan, jumlah, parfum dan waktu jemput. Pilih **Hitung estimasi** lalu **Konfirmasi pesanan**. Contoh reguler 0,5 kg dikenai minimum 1 kg sehingga estimasinya Rp17.000 termasuk antar jemput.
 
-Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra dan setelah diterima sebelum penjemputan. Foto, penjemputan, penimbangan dan pembayaran belum terhubung.
+Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra dan setelah diterima sebelum penjemputan. Foto dan pembayaran belum terhubung.
 
 ### Penugasan lokal
 
 Buka dua sesi browser terpisah. Pesan sebagai customer dengan jadwal mendatang. Masuk sebagai mitra aktif dan tersedia di wilayah yang sama. Di `/mitra` pilih **Perbarui tugas** lalu **Terima tugas** atau **Tolak**. Alamat dan kontak pelanggan muncul setelah penerimaan. Di `/customer` buka **Pesanan saya** untuk melihat status atau membatalkan. Setelah pembatalan, tugas hilang dari daftar aktif mitra saat sinkronisasi berikutnya.
 
 Tampilan aktif memeriksa pembaruan setiap 15 detik. Gunakan **Perbarui pesanan** atau **Perbarui tugas** untuk mengecek langsung. Pada simulasi lokal, tawaran berlaku maksimal lima menit sampai awal slot. Tawaran kedaluwarsa bisa diterbitkan ulang saat mitra memperbarui daftar. Penolakan berlaku untuk pesanan itu bagi mitra tersebut.
+
+### Penjemputan dan harga aktual
+
+Di `/mitra` pilih **Mulai penjemputan** setelah menerima tugas. Pembatalan customer ditutup sejak tahap ini. Simulasi lokal mengizinkan mulai sebelum jam jemput agar alur bisa diuji. Setelah menerima pakaian, masukkan berat aktual (0,5 hingga 30 kg dengan langkah 0,1 kg) atau jumlah potong bulat positif. Pilih **Kirim hasil pengukuran**.
+
+Di `/customer` periksa rincian jasa dan ongkir. Untuk koreksi pilih **Minta tinjauan ulang** dan isi alasan. Mitra melihat alasan itu dan mengirim hasil baru. Customer dapat membuka riwayat harga lalu menyetujui total terbaru. Status **Menunggu pembayaran** adalah akhir alur lokal saat ini. Tugas masih menempati kapasitas mitra sampai alur berikutnya tersedia.
 
 ### API autentikasi lokal
 

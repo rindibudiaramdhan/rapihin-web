@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, delapan tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sepuluh tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -97,7 +97,15 @@ GET `/list` hanya menampilkan pesanan sendiri. POST `/cancel` menerima `code` un
 
 **Penugasan lokal.** [Migrasi 0004](../db/migrations/0004_m03_dispatch.sql) menambahkan dua tabel dengan indeks unik parsial untuk satu tugas aktif per pesanan dan per mitra. [API mitra](../server/auth/dispatch.ts) memakai POST `/api/auth/dispatch/sync` untuk mencari pesanan pihak lain yang masih `requested` dan belum memasuki slot. Saat sinkronisasi, mitra aktif, tersedia, bebas tugas dan sesuai area mendapat tawaran selama maksimal lima menit. Tawaran kedaluwarsa diganti dengan ID baru selama masih memenuhi syarat. Tidak ada proses latar saat semua browser tutup.
 
-POST `/api/auth/dispatch/respond` menerima `id` tawaran dan `decision` (`accept` atau `decline`). Penolakan mengakhiri tawaran bagi mitra itu. Server mengunci profil dan pesanan serta memeriksa kelayakan dan tenggat. Penerimaan menutup tawaran lain dan menulis status `accepted`, penugasan, riwayat dan audit. Konflik menghasilkan 409. Kontak hanya dikembalikan kepada mitra yang memegang tugas aktif. Batas kapasitas dan durasi bersifat sementara. Urutan prioritas mitra, eskalasi pesanan tanpa mitra dan penjemputan masih perlu ditetapkan.
+POST `/api/auth/dispatch/respond` menerima `id` tawaran dan `decision` (`accept` atau `decline`). Penolakan mengakhiri tawaran bagi mitra itu. Server mengunci profil dan pesanan serta memeriksa kelayakan dan tenggat. Penerimaan menutup tawaran lain dan menulis status `accepted`, penugasan, riwayat dan audit. Konflik menghasilkan 409. Kontak hanya dikembalikan kepada mitra yang memegang tugas aktif. Batas kapasitas dan durasi bersifat sementara. Urutan prioritas mitra, eskalasi pesanan tanpa mitra dan batas waktu mulai jemput masih perlu ditetapkan.
+
+**Pengukuran dan persetujuan lokal.** [Migrasi 0005](../db/migrations/0005_m03_quotes.sql) mengaitkan item dengan pengukuran dan revisi harga pada pesanan yang sama. Indeks unik membatasi satu revisi terbuka dan satu persetujuan per pesanan. Keputusan tersimpan tidak dapat ditimpa. [API harga](../server/auth/quotes.ts) menggunakan POST di bawah `/api/auth/quotes` dengan `code` dan `version` pesanan. Ambil versi terkini dari daftar customer atau sinkronisasi tugas. Konflik versi atau status menghasilkan 409. Perbarui data sebelum mencoba kembali.
+
+- `/pickup` mengubah `accepted` menjadi `pickup`. Hanya mitra aktif yang ditugaskan dapat memulai dan mengukur. Simulasi belum mengunci waktu mulai berdasarkan slot.
+- `/measure` menerima `amount` dalam gram atau potong sesuai unit item. Server memakai tarif, minimum dan ongkir yang disalin saat checkout, membulatkan jasa ke rupiah terdekat lalu menambahkan ongkir. Pengukuran dari `pickup` atau `disputed` selalu membuat revisi baru dan membawa status ke `review`.
+- `/decide` hanya untuk customer pemilik saat `review`. Kirim `revision` harga dan `decision`. Nilai `dispute` mengharuskan `reason` 1–300 karakter dan memindahkan status ke `disputed`. Nilai `approve` menyetujui revisi terbuka dan memindahkan status ke `payment`. Hasil pengukuran, harga, alasan dan waktu tersedia di `quotes` kedua pihak. Tiap perubahan status menulis riwayat dan audit dalam transaksi yang sama.
+
+Pembayaran, bukti foto, serah terima dan pelepasan tugas setelah layanan selesai belum tersedia. M04 harus memakai total dari revisi yang disetujui.
 
 | Tabel | Kolom dan aturan |
 |---|---|

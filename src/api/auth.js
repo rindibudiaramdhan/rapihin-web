@@ -14,6 +14,7 @@ async function request(path, body) {
   return response.status === 204 ? null : response.json()
 }
 
+export const pricing = (path, data) => request('quotes/' + path, data)
 export const dispatch = (path, data = {}) => request('dispatch/' + path, data)
 export const order = (path, data) => request('orders/' + path, data)
 export const profile = (role, data) => request('profiles/' + role, data)

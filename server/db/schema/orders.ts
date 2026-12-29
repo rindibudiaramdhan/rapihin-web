@@ -41,7 +41,7 @@ export const orders = appSchema.table('orders', {
 }, t => [
   unique('orders_request').on(t.customer,t.key),
   index('customer_orders').on(t.customer,t.createdAt),
-  check('order_valid', sql`${t.start}<${t.end} AND ${t.version}>0 AND ${t.status} IN ('requested','accepted','cancelled')`),
+  check('order_valid', sql`${t.start}<${t.end} AND ${t.version}>0 AND ${t.status} IN ('requested','accepted','pickup','review','disputed','payment','cancelled')`),
 ])
 
 const order = () => uuid('order_id').notNull().references(() => orders.id)
@@ -49,7 +49,8 @@ export const items = appSchema.table('order_items', {
   id: id(), order: order().unique(), service: service(), name: text('name').notNull(),
   tariff: uuid('tariff_id').notNull().references(() => tariffs.id),
   ...pricing(), amount: integer('amount').notNull(), estimate: money('estimate'),
-}, t => [check('item_valid', sql`${t.estimate}>0 AND ${t.rate}>0 AND ${t.minimum}>0 AND ${t.delivery}>=0 AND
+}, t => [unique('item_order_id').on(t.order,t.id),
+  check('item_valid', sql`${t.estimate}>0 AND ${t.rate}>0 AND ${t.minimum}>0 AND ${t.delivery}>=0 AND
   ((${t.unit}='kg' AND ${t.amount} BETWEEN 500 AND 30000 AND ${t.amount}%100=0)
     OR (${t.unit}='pcs' AND ${t.amount}>0))`)])
 

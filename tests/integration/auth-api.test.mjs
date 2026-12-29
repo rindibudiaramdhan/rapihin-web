@@ -47,12 +47,12 @@ test('local authentication on rapihin_test', async t => {
 
   const profile = (cookie, path, body) => call('profiles/' + path, body, cookie)
   const register = async role => verify(await issue(email(), role))
-  await t.test('D2 matching, privacy, expiry and D3 exclusive assignment and cancellation', async () => {
+  await t.test('D2 matching, privacy, expiry and D3 exclusive assignment and cancellation', async dispatchTest => {
     const customer = await register('customer')
     const [area,other] = await (await profile(customer,'areas')).json()
     const order = (path,body) => call('orders/' + path,body,customer)
     const catalog = await (await order('catalog')).json()
-    const tariff = catalog.services.find(s => s.area === area.id && s.unit === 'kg').id
+    const tariff = catalog.services.find(s => s.area === area.id && s.name === 'Setrika Reguler').id
     await profile(customer,'addresses',{ action:'save',area:area.id,label:'Rumah',recipient:'Laras',
       phone:'081200000001',street:'Jl. Contoh 1' })
     const [address] = await (await profile(customer,'addresses')).json()
@@ -123,6 +123,52 @@ test('local authentication on rapihin_test', async t => {
     assert.deepEqual((await current()).history.map(e => e.status),['requested','accepted','cancelled'])
     assert.equal((await respond(winner,(await spare(winner)).id)).status,204)
     assert.equal((await order('cancel',{ code:second })).status,204)
+
+    await dispatchTest.test('W2 assigned pickup, actual grams and pieces, W3 revision and single approval', async () => {
+      const otherCustomer = await register('customer')
+      const quote = (actor,path,body) => call('quotes/' + path,body,actor)
+      for (const unit of ['kg','pcs']) {
+        const kg = unit === 'kg'
+        const input = kg ? data : { ...data,amount:1,tariff:catalog.services.find(s => s.area === area.id && s.unit === 'pcs').id }
+        const preview = await (await order('estimate',input)).json()
+        const { code } = await (await order('create',{ ...input,key:randomUUID(),fingerprint:preview.fingerprint })).json()
+        assert.ok(code)
+        const partnerCookie = kg ? winner : loser
+        const read = async () => (await (await order('list')).json()).find(o => o.code === code)
+        const offer = (await sync(partnerCookie)).offers.find(o => o.code === code)
+        assert.equal((await respond(partnerCookie,offer.id)).status,204)
+        const pickup = actor => quote(actor,'pickup',{ code,version:2 })
+        const measure = (amount,version=3,extra={}) => quote(partnerCookie,'measure',{ code,version,amount,...extra })
+        assert.equal((await pickup(customer)).status,403)
+        assert.equal((await pickup(c)).status,409)
+        assert.equal((await measure(1200,2)).status,409)
+        assert.equal((await pickup(partnerCookie)).status,204)
+        assert.equal((await pickup(partnerCookie)).status,409)
+        assert.equal((await order('cancel',{ code })).status,409)
+        assert.equal((await measure(kg ? 501 : 1.2)).status,400)
+        assert.equal((await measure(1200,3,{ total:1 })).status,400)
+        assert.equal((await measure(kg ? 1200 : 2)).status,204)
+        const first = (await read()).quotes[0]
+        assert.equal(first.total,kg ? '18400' : '40000')
+        assert.equal((await measure(1200)).status,409)
+        const decision = (actor,version,revision,extra={}) =>
+          quote(actor,'decide',{ code,version,revision,decision:'approve',...extra })
+        assert.equal((await decision(otherCustomer,4,1)).status,409)
+        assert.equal((await decision(customer,4,1,{ decision:'dispute' })).status,400)
+        assert.equal((await decision(customer,4,1,{ decision:'dispute',reason:'Cek ulang' })).status,204)
+        assert.equal((await measure(kg ? 500 : 3,5)).status,204)
+        assert.equal((await decision(customer,4,1)).status,409)
+        assert.equal((await decision(customer,6,1)).status,409)
+        const attempts = await Promise.all([decision(customer,6,2),decision(customer,6,2)])
+        assert.deepEqual(attempts.map(r => r.status).sort(),[204,409])
+        const final = await read()
+        assert.equal(final.status,'payment')
+        assert.deepEqual(final.history.map(h => h.status),['requested','accepted','pickup','review','disputed','review','payment'])
+        assert.deepEqual(final.quotes.map(q => [q.revision,q.decision,q.total,q.reason]),
+          [[1,'disputed',first.total,'Cek ulang'],[2,'approved',kg ? '17000' : '55000',null]])
+        assert.deepEqual((await sync(partnerCookie)).task.quotes,final.quotes)
+      }
+    })
   })
 
   await t.test('O1 reject overlapping tariff windows', async () => {

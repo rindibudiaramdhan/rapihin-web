@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { dispatch } from '../api/auth'
+import Pricing from './Pricing.vue'
 
 const props = defineProps({ version: Number })
 const emit = defineEmits(['assigned'])
@@ -80,6 +81,7 @@ onUnmounted(() => {
       <p>{{ task.address.recipient }} · {{ task.address.phone }}</p>
       <p>{{ task.address.street }}, {{ task.area }}</p>
       <p v-if="task.address.note">{{ task.address.note }}</p>
+      <Pricing :key="task.code + task.version" :item="task" partner :busy="busy" @refresh="sync()" />
     </article>
     <p v-else-if="!offers.length && !error && !busy">Belum ada tawaran yang sesuai.</p>
     <article v-for="offer in offers" :key="offer.id">

@@ -5,6 +5,7 @@ import type { AuthEnv, requireRoles } from './routes'
 import { withDatabase } from '../db/local'
 import { transaction } from './service'
 import { input, record, uuid } from './profile-utils'
+import { price, quoteHistory } from './quotes'
 
 const slots = ['08:00','13:00','16:00']
 const fields = ['address','tariff','perfume','amount','day','slot']
@@ -35,13 +36,8 @@ async function estimate(db: Client, owner: string, data: RequestData) {
     JOIN app.perfume_options p ON p.id=$4 AND p.active
     WHERE d.id=$1 AND d.customer_id=$2 AND d.archived_at IS NULL AND t.id=$3 AND ${active}`,
     [data.address,owner,data.tariff,data.perfume])
-  if (!row || (row.unit === 'kg' && (data.amount < 500 || data.amount > 30000 || data.amount % 100))) return null
-  const divisor = row.unit === 'kg' ? 1000n : 1n
-  const subtotal = (BigInt(row.rate) * BigInt(Math.max(data.amount,row.minimum)) + divisor / 2n) / divisor
-  const total = subtotal + BigInt(row.delivery)
-  if (total > 9223372036854775807n) return null
-  return { row, quote: { subtotal: String(subtotal), delivery: row.delivery,
-    total: String(total), fingerprint: digest([owner,data,row]) } }
+  const cost = row && price(row,data.amount)
+  return cost ? { row, quote: { ...cost, fingerprint: digest([owner,data,row]) } } : null
 }
 
 async function history(db: Client, actor: string, id: string, previous?: 'requested' | 'accepted') {
@@ -111,7 +107,8 @@ export function orderRoutes(guard: typeof requireRoles) {
     const { rows } = await withDatabase(c.env, db => db.query(`
       SELECT o.public_code AS code,o.status,o.version,o.address_snapshot AS address,o.perfume_name AS perfume,
         o.slot_start AS start,o.slot_end AS "end",i.name,i.amount,i.unit,i.estimate,
-        (SELECT json_agg(json_build_object('status',h.to_status,'at',h.created_at) ORDER BY h.version)
+        ${quoteHistory},
+        (SELECT json_agg(json_build_object('version',h.version,'status',h.to_status,'at',h.created_at) ORDER BY h.version)
           FROM app.order_status_histories h WHERE h.order_id=o.id) AS history
       FROM app.orders o JOIN app.order_items i ON i.order_id=o.id
       WHERE o.customer_id=$1 ORDER BY o.created_at DESC`, [c.get('account').id]))

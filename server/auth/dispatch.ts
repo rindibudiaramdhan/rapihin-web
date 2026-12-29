@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Client } from 'pg'
 import type { AuthEnv, requireRoles } from './routes'
 import { transaction } from './service'
+import { quoteHistory } from './quotes'
 import { input, record, result, uuid } from './profile-utils'
 
 const eligible = `o.status='requested' AND o.version=1 AND o.customer_id<>$1
@@ -24,10 +25,11 @@ async function lockPartner(db: Client, partner: string) {
 
 async function inbox(db: Client, partner: string) {
   if (!await lockPartner(db,partner)) return { offers: [], task: null }
-  const { rows: [task] } = await db.query(`SELECT ${summary},o.address_snapshot AS address
+  const { rows: [task] } = await db.query(`SELECT ${summary},o.address_snapshot AS address,
+    o.status,o.version,${quoteHistory}
     FROM app.order_assignments x JOIN app.orders o ON o.id=x.order_id
     JOIN app.order_items i ON i.order_id=o.id
-    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status='accepted'`,[partner])
+    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN ('accepted','pickup','review','disputed','payment')`,[partner])
   if (task) return { offers: [], task }
 
   await db.query(`UPDATE app.order_offers SET state='expired'
