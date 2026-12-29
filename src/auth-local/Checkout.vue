@@ -32,7 +32,8 @@ const date = value => new Date(value).toLocaleString('id-ID', {
   timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
 })
 const status = { requested: 'Menunggu mitra', accepted: 'Diterima mitra', cancelled: 'Dibatalkan',
-  pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran', paid: 'Lunas (simulasi)' }
+  pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran', paid: 'Lunas (simulasi)',
+  ironing: 'Sedang disetrika', ready: 'Siap diantar', returning: 'Dalam pengantaran', delivered: 'Selesai' }
 const slotLabel = value => value + '–' + String(Number(value.slice(0,2)) + 3) + ':00 WIB'
 
 watch(addresses, rows => { address.value = rows[0]?.id ?? '' }, { immediate: true })
@@ -74,7 +75,7 @@ function refreshOrders() {
 onMounted(() => {
   run(load)
   timer = setInterval(() => {
-    if (!document.hidden && !open.value && !error.value && list.value.some(i => i.status !== 'cancelled')) refreshOrders()
+    if (!document.hidden && !open.value && !error.value && list.value.some(i => !['cancelled','delivered'].includes(i.status))) refreshOrders()
   }, 15000)
 })
 onUnmounted(() => clearInterval(timer))
@@ -158,6 +159,11 @@ function cancelOrder() {
       <p>{{ item.code }}</p>
       <p>{{ date(item.start) }} WIB · {{ item.address.area }}</p>
       <p>Estimasi {{ rupiah(item.estimate) }}</p>
+      <div v-if="item.handover">
+        <p>Diterima oleh {{ item.handover.recipient }}</p>
+        <p>{{ date(item.handover.at) }} WIB</p>
+        <p v-if="item.handover.note">{{ item.handover.note }}</p>
+      </div>
       <details>
         <summary>Rincian dan riwayat</summary>
         <p>{{ item.unit === 'kg' ? item.amount / 1000 : item.amount }} {{ item.unit }} · {{ item.perfume }}</p>
@@ -165,7 +171,7 @@ function cancelOrder() {
         <p v-for="event in item.history" :key="event.version">{{ date(event.at) }} WIB · {{ status[event.status] }}</p>
       </details>
       <Pricing v-if="item.quotes.length" :key="item.version" :item="item" :busy="busy" @refresh="refreshOrders" />
-      <Payment v-if="['payment','paid'].includes(item.status)" :item="item" :busy="busy" @refresh="refreshOrders" />
+      <Payment v-if="item.status === 'payment' || item.payments.length" :item="item" :busy="busy" @refresh="refreshOrders" />
       <template v-if="['requested','accepted'].includes(item.status)">
         <template v-if="cancel === item.code">
           <p>Batalkan pesanan ini?</p>

@@ -1,5 +1,5 @@
 ﻿<script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import CustomerSupport from './customer/CustomerSupport.vue'
 import { BadgeCheck, X, Truck, Banknote, Headset, ShieldCheck } from '@lucide/vue'
 import BrandMark from './BrandMark.vue'
@@ -13,12 +13,15 @@ const props = defineProps({ role: { type: String, required: true } })
 const account = roles[props.role]
 const customer = props.role === 'customer'
 const mitra = props.role === 'mitra'
+const localPortal = Boolean(useSlots().default)
 const intro = mitra ? {
   headline: 'Kelola Pesanan Setrika Lebih Mudah & Teratur',
   intro: 'Platform jasa setrika yang menghubungkan pelanggan dengan mitra setrika lokal terpercaya, memberikan solusi praktis untuk kebutuhan rumah tangga sekaligus membuka peluang penghasilan bagi masyarakat.',
   benefits: [
     [Truck, 'Pesanan Terjadwal', 'Mitra datang dan lakukan pesanan setrika pakaian pelanggan tepat waktu.'],
-    [Banknote, 'Pembayaran Transparan & Otomatis', 'Pendapatan tercatat otomatis dan cair langsung ke rekening Anda.'],
+    localPortal
+      ? [Banknote, 'Pendapatan simulasi', 'Pendapatan tercatat setelah serah terima dan belum dapat dicairkan.']
+      : [Banknote, 'Pembayaran Transparan & Otomatis', 'Pendapatan tercatat otomatis dan cair langsung ke rekening Anda.'],
     [Headset, 'Dukungan Mitra 24/7', 'Tim bantuan khusus siap mendampingi kendala operasional via WhatsApp.'],
   ],
 } : account

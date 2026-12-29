@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sepuluh tabel M03, tiga tabel M04 serta katalog empat peran. Sisa M02–M04 dan M05–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sebelas tabel M03, tiga tabel M04, satu tabel M05 serta katalog empat peran. Sisa M02–M05 dan M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -105,7 +105,9 @@ POST `/api/auth/dispatch/respond` menerima `id` tawaran dan `decision` (`accept`
 - `/measure` menerima `amount` dalam gram atau potong sesuai unit item. Server memakai tarif, minimum dan ongkir yang disalin saat checkout, membulatkan jasa ke rupiah terdekat lalu menambahkan ongkir. Pengukuran dari `pickup` atau `disputed` selalu membuat revisi baru dan membawa status ke `review`.
 - `/decide` hanya untuk customer pemilik saat `review`. Kirim `revision` harga dan `decision`. Nilai `dispute` mengharuskan `reason` 1–300 karakter dan memindahkan status ke `disputed`. Nilai `approve` menyetujui revisi terbuka dan memindahkan status ke `payment`. Hasil pengukuran, harga, alasan dan waktu tersedia di `quotes` kedua pihak. Tiap perubahan status menulis riwayat dan audit dalam transaksi yang sama.
 
-Bukti foto, serah terima dan pelepasan tugas setelah layanan selesai belum tersedia. Pembayaran simulasi memakai total dari revisi yang disetujui.
+**Penyelesaian lokal.** [API penugasan](../server/auth/dispatch.ts) menerima POST `/api/auth/dispatch/progress` dengan `code`, `version` dan `next`. Hanya mitra aktif yang sedang ditugaskan dapat melanjutkan urutan `paid → ironing → ready → returning → delivered`. Server mengunci baris penugasan dan pesanan, memeriksa pembayaran yang diterapkan terhadap harga disetujui, dan menolak versi lama atau loncatan tahap dengan 409.
+
+Langkah `delivered` meminta `recipient` (1–100 karakter) dan menerima `note` opsional (maksimal 180). Mitra mencatat penerima. Belum ada verifikasi independen lewat OTP atau foto. Satu transaksi mencatat serah terima, menutup penugasan, menulis pendapatan tertahan, status, riwayat serta audit. Customer melihat `handover` pada daftar pesanannya. Sinkronisasi mitra memberi lima ringkasan tugas selesai terbaru tanpa alamat dan kontak.
 
 | Tabel | Kolom dan aturan |
 |---|---|
@@ -146,6 +148,8 @@ Ikuti [status customer](../src/orders.js) dan [tugas mitra](../src/partner/workf
 Ganti [timer pembayaran browser](../src/customer/payment.js) dengan `expires_at` server. Perpanjangan membuat percobaan baru. Jika dua percobaan sama-sama dibayar, catat keduanya dan arahkan kelebihan ke rekonsiliasi. Gunakan `applied_at` sebagai penanda penerapan yang tetap ada setelah refund. Jangan menurunkan status lunas karena notifikasi kedaluwarsa yang terlambat.
 
 ### M05 · Pendapatan dan pencairan
+
+**Dasar lokal.** [Migrasi 0007](../db/migrations/0007_fulfillment.sql) menambahkan `handovers` dan `earnings`. Setiap pesanan selesai memiliki satu catatan pendapatan yang terikat pada mitra penerima tugas. Komisi dibulatkan ke rupiah terdekat dari nilai jasa disetujui tanpa ongkir dikalikan `commission_bps` saat checkout, dibagi 10.000. Tarif lokal masih 0 basis poin. Contoh 12% di bawah hanya ilustrasi. Seluruh pendapatan berstatus `held` dengan `eligible_at` kosong. Perlu migrasi lanjutan untuk membuka penahanan, mengelola dompet dan mencairkan dana.
 
 | Tabel | Kolom dan aturan |
 |---|---|

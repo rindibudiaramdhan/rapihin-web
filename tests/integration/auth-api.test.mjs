@@ -168,7 +168,44 @@ test('local authentication on rapihin_test', async t => {
         assert.deepEqual(final.quotes.map(q => [q.revision,q.decision,q.total,q.reason]),
           [[1,'disputed',first.total,'Cek ulang'],[2,'approved',kg ? '17000' : '55000',null]])
         assert.deepEqual((await sync(partnerCookie)).task.quotes,final.quotes)
+        const move = (next,version,actor=partnerCookie,details={}) =>
+          call('dispatch/progress',{ code,version,next,...details },actor)
+        assert.equal((await move('ironing',final.version)).status,409)
+        // Simulate a nonzero rate frozen on this test item only. Never change shared tariffs.
+        if (kg) await db.query(`UPDATE app.order_items SET commission_bps=1200
+          WHERE order_id=(SELECT id FROM app.orders WHERE public_code=$1)`,[code])
         await checkPayments({ code,customer,otherCustomer,partnerCookie,read,call,bindings,db,sync,kg })
+        const v = (await read()).version
+        assert.equal((await move('ironing',v,customer)).status,403)
+        assert.equal((await move('ironing',v,c)).status,409)
+        assert.equal((await move('ready',v)).status,409)
+        assert.equal((await move('ironing',v)).status,204)
+        assert.equal((await move('ready',v)).status,409)
+        assert.equal((await move('ready',v+1)).status,204)
+        assert.equal((await move('returning',v+2)).status,204)
+        assert.equal((await move('delivered',v+3,partnerCookie,{ recipient:'  ' })).status,400)
+        const finish = () => move('delivered',v+3,partnerCookie,{ recipient:'Laras',note:'Di lobi' })
+        const delivery = await Promise.all([finish(),finish()])
+        assert.deepEqual(delivery.map(r => r.status).sort(),[204,409])
+        const done = await read()
+        assert.equal(done.handover.recipient,'Laras')
+        assert.equal(done.handover.note,'Di lobi')
+        assert.equal(done.status,'delivered')
+        assert.deepEqual(done.history.slice(-4).map(h => h.status),['ironing','ready','returning','delivered'])
+        assert.equal(done.payments.filter(p => p.receipt).length,1)
+        const after = await sync(partnerCookie)
+        assert.equal(after.task,null)
+        assert.equal(after.completed[0].code,code)
+        assert.equal(after.completed[0].status,'held')
+        assert.equal(after.completed[0].net,kg ? '6160' : '45000')
+        assert.ok(!(await sync(c)).completed.some(i => i.code===code))
+        const { rows } = await db.query(`SELECT e.service_amount,e.commission,e.net_amount,e.eligible_at,x.end_reason
+          FROM app.orders o JOIN app.handovers h ON h.order_id=o.id JOIN app.earnings e ON e.order_id=o.id
+          JOIN app.order_assignments x ON x.order_id=o.id AND x.ended_at IS NOT NULL WHERE o.public_code=$1`,[code])
+        assert.deepEqual(rows,[{ service_amount:kg ? '7000':'45000',commission:kg ? '840':'0',
+          net_amount:kg ? '6160':'45000',eligible_at:null,end_reason:'delivered' }])
+        assert.equal((await (await profile(partnerCookie,'coverage')).json()).eligibleAreas.length,1)
+        console.log('F2 F3 ordered progress, single handover, held net and capacity ok',unit)
       }
     })
   })

@@ -41,7 +41,8 @@ export const orders = appSchema.table('orders', {
 }, t => [
   unique('orders_request').on(t.customer,t.key),
   index('customer_orders').on(t.customer,t.createdAt),
-  check('order_valid', sql`${t.start}<${t.end} AND ${t.version}>0 AND ${t.status} IN ('requested','accepted','pickup','review','disputed','payment','paid','cancelled')`),
+  check('order_valid', sql`${t.start}<${t.end} AND ${t.version}>0 AND ${t.status} IN
+    ('requested','accepted','pickup','review','disputed','payment','paid','ironing','ready','returning','delivered','cancelled')`),
 ])
 
 const order = () => uuid('order_id').notNull().references(() => orders.id)

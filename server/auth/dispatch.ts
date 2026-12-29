@@ -3,7 +3,7 @@ import type { Client } from 'pg'
 import type { AuthEnv, requireRoles } from './routes'
 import { transaction } from './service'
 import { quoteHistory } from './quotes'
-import { input, record, result, uuid } from './profile-utils'
+import { input, record, result, text, uuid } from './profile-utils'
 
 const eligible = `o.status='requested' AND o.version=1 AND o.customer_id<>$1
   AND o.slot_start>clock_timestamp()
@@ -29,7 +29,8 @@ async function inbox(db: Client, partner: string) {
     o.status,o.version,${quoteHistory}
     FROM app.order_assignments x JOIN app.orders o ON o.id=x.order_id
     JOIN app.order_items i ON i.order_id=o.id
-    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN ('accepted','pickup','review','disputed','payment','paid')`,[partner])
+    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN
+      ('accepted','pickup','review','disputed','payment','paid','ironing','ready','returning')`,[partner])
   if (task) return { offers: [], task }
 
   await db.query(`UPDATE app.order_offers SET state='expired'
@@ -73,12 +74,64 @@ async function respond(db: Client, partner: string, id: string, accept: boolean)
   return true
 }
 
+const previous = { ironing:'paid', ready:'ironing', returning:'ready', delivered:'returning' } as const
+
+async function progress(db: Client, partner: string, code: string, version: number,
+  next: keyof typeof previous, recipient: string, note: string) {
+  if (!await lockPartner(db,partner)) return false
+  const { rows:[order] } = await db.query(`SELECT o.id,x.id AS assignment,q.subtotal,i.commission_bps
+    FROM app.orders o JOIN app.order_assignments x ON x.order_id=o.id AND x.ended_at IS NULL
+    JOIN app.order_items i ON i.order_id=o.id
+    JOIN app.payments p ON p.order_id=o.id AND p.status='paid' AND p.applied_at IS NOT NULL
+    JOIN app.order_quotes q ON q.id=p.quote_id AND q.decision='approved' AND q.total=p.amount
+    WHERE x.partner_id=$1 AND o.public_code=$2 AND o.version=$3 AND o.status=$4
+    FOR UPDATE OF o,x`,[partner,code,version,previous[next]])
+  if (!order) return false
+  if (next === 'delivered') {
+    await db.query(`INSERT INTO app.handovers(order_id,partner_id,recipient,note)
+      VALUES ($1,$2,$3,$4)`,[order.id,partner,recipient,note])
+    // The approved service subtotal excludes delivery. Use the rate frozen at checkout.
+    const service = BigInt(order.subtotal)
+    const commission = (service * BigInt(order.commission_bps) + 5000n) / 10000n
+    await db.query(`INSERT INTO app.earnings(order_id,partner_id,service_amount,commission_bps,commission,net_amount)
+      VALUES ($1,$2,$3,$4,$5,$6)`,[order.id,partner,service.toString(),order.commission_bps,
+        commission.toString(),(service-commission).toString()])
+    await db.query(`UPDATE app.order_assignments SET ended_at=now(),end_reason='delivered'
+      WHERE id=$1`,[order.assignment])
+  }
+  await db.query('UPDATE app.orders SET status=$2,version=version+1 WHERE id=$1',[order.id,next])
+  await db.query(`INSERT INTO app.order_status_histories(order_id,version,actor_id,from_status,to_status,reason)
+    VALUES ($1,$2,$3,$4,$5,$6)`,[order.id,version+1,partner,previous[next],next,'order_'+next])
+  await record(db,partner,'order_'+next,order.id,'order')
+  return true
+}
+
 export function dispatchRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
   routes.use('*',guard('mitra'))
   routes.post('/sync', async c => {
     const partner = c.get('account').id
-    return c.json(await transaction(c.env,db => inbox(db,partner)))
+    return c.json(await transaction(c.env,async db => {
+      const current = await inbox(db,partner)
+      const { rows: completed } = await db.query(`SELECT o.public_code AS code,i.name,h.delivered_at AS delivered,
+        e.net_amount AS net,e.status FROM app.handovers h JOIN app.orders o ON o.id=h.order_id
+        JOIN app.order_items i ON i.order_id=o.id JOIN app.earnings e ON e.order_id=o.id
+        WHERE h.partner_id=$1 ORDER BY h.delivered_at DESC LIMIT 5`,[partner])
+      return { ...current,completed }
+    }))
+  })
+  routes.post('/progress',async c => {
+    const { code,version,next,recipient,note } = await input(c,['code','version','next','recipient','note'])
+    if (typeof code !== 'string' || !/^RPH-[A-F0-9]{16}$/.test(code) ||
+        typeof version !== 'number' || !Number.isInteger(version) || version<1 || version>2147483647 ||
+        typeof next !== 'string' || !Object.hasOwn(previous,next) ||
+        (next === 'delivered' ? !text(recipient,100) ||
+          (note !== undefined && (typeof note !== 'string' || note.length>180 || note.includes('\0')))
+          : recipient !== undefined || note !== undefined)) {
+      return c.json({ error:'invalid_input' },400)
+    }
+    return result(c,await transaction(c.env,db => progress(db,c.get('account').id,code,version,
+      next as keyof typeof previous,text(recipient,100),text(note,180))))
   })
   routes.post('/respond', async c => {
     const { id, decision } = await input(c,['id','decision'])

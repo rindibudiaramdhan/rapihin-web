@@ -7,6 +7,15 @@ const props = defineProps({ version: Number })
 const emit = defineEmits(['assigned'])
 const offers = ref([])
 const task = ref(null)
+const completed = ref([])
+const recipient = ref('')
+const note = ref('')
+const stages = {
+  paid: { label:'Pembayaran diterima', action:'Mulai menyetrika', next:'ironing' },
+  ironing: { label:'Sedang disetrika', action:'Selesai menyetrika', next:'ready' },
+  ready: { label:'Siap diantar', action:'Mulai pengantaran', next:'returning' },
+}
+const money = value => 'Rp' + BigInt(value).toLocaleString('id-ID')
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
@@ -21,15 +30,24 @@ const amount = item => (item.unit === 'kg' ? item.amount / 1000 : item.amount) +
 const seconds = offer => Math.max(0, Math.ceil((Date.parse(offer.expires) - now.value) / 1000))
 let timer, tick, pending = false
 
-async function sync(offer, decision) {
+async function sync(offer, decision, progress) {
   if (busy.value) {
-    if (!offer) pending = true
+    if (!offer && !progress) pending = true
     return
   }
   busy.value = true
   error.value = ''
-  if (offer) message.value = ''
+  if (offer || progress) message.value = ''
   try {
+    if (progress) {
+      try {
+        await dispatch('progress',progress)
+        if (progress.next === 'delivered') message.value = 'Serah terima tercatat. Tugas selesai.'
+      } catch (e) {
+        if (e.status !== 409) throw e
+        message.value = 'Status tugas berubah. Periksa tahap terbaru.'
+      }
+    }
     if (offer) {
       try {
         await dispatch('respond', { id: offer.id, decision })
@@ -41,11 +59,14 @@ async function sync(offer, decision) {
     }
     const data = await dispatch('sync')
     offers.value = data.offers
+    completed.value = data.completed
+    if (task.value?.code !== data.task?.code) recipient.value = note.value = ''
     task.value = data.task
     emit('assigned', Boolean(data.task))
     now.value = Date.now()
   } catch {
     offers.value = []
+    completed.value = []
     task.value = null
     error.value = 'Status tugas belum dapat dipastikan. Periksa koneksi dan perbarui daftar.'
   } finally {
@@ -55,6 +76,12 @@ async function sync(offer, decision) {
       sync()
     }
   }
+}
+
+function advance(next) {
+  const { code, version } = task.value
+  const details = next === 'delivered' ? { recipient:recipient.value, note:note.value } : {}
+  sync(null,null,{ code,version,next,...details })
 }
 
 watch(() => props.version, () => sync())
@@ -82,6 +109,17 @@ onUnmounted(() => {
       <p>{{ task.address.street }}, {{ task.area }}</p>
       <p v-if="task.address.note">{{ task.address.note }}</p>
       <Pricing :key="task.code + task.version" :item="task" partner :busy="busy" @refresh="sync()" />
+      <template v-if="stages[task.status]">
+        <strong>{{ stages[task.status].label }}</strong>
+        <button class="accept" :disabled="busy" @click="advance(stages[task.status].next)">{{ stages[task.status].action }}</button>
+      </template>
+      <form v-if="task.status === 'returning'" @submit.prevent="advance('delivered')">
+        <strong>Dalam pengantaran</strong>
+        <p>Isi setelah pakaian diserahkan kepada penerima.</p>
+        <label>Nama penerima<input v-model.trim="recipient" required maxlength="100" /></label>
+        <label>Catatan serah terima (opsional)<textarea v-model.trim="note" maxlength="180" /></label>
+        <button class="accept" :disabled="busy || !recipient">Konfirmasi serah terima</button>
+      </form>
     </article>
     <p v-else-if="!offers.length && !error && !busy">Belum ada tawaran yang sesuai.</p>
     <article v-for="offer in offers" :key="offer.id">
@@ -95,11 +133,22 @@ onUnmounted(() => {
       </div>
     </article>
     <button :disabled="busy" @click="sync()">Perbarui tugas</button>
+    <template v-if="completed.length">
+      <h2>Tugas selesai terbaru</h2>
+      <article v-for="item in completed" :key="item.code">
+        <strong>{{ item.name }} · {{ item.code }}</strong>
+        <p>{{ new Date(item.delivered).toLocaleString('id-ID',{ timeZone:'Asia/Jakarta' }) }} WIB</p>
+        <p>Pendapatan tertahan {{ money(item.net) }}</p>
+      </article>
+    </template>
   </section>
 </template>
 
 <style scoped>
 .dispatch, article { display:grid; gap:8px; min-width:0; }
+form, label { display:grid; gap:8px; min-width:0; }
+input, textarea { border:1px solid var(--line); padding:10px; background:white; border-radius:10px;
+  width:100%; min-width:0; font:inherit; color:inherit; }
 .dispatch { padding-top:16px; border-top:1px solid var(--line); }
 h2 { font-size:1.15rem; }
 article { background:var(--field); padding:14px; border-radius:12px; }
