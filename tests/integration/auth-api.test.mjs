@@ -45,6 +45,58 @@ test('local authentication on rapihin_test', async t => {
     return header.split(';')[0]
   }
 
+  const profile = (cookie, path, body) => call('profiles/' + path, body, cookie)
+  const register = async role => verify(await issue(email(), role))
+  await t.test('P2 private customer profile and role gates', async () => {
+    const a = await register('customer')
+    const b = await register('customer')
+    assert.equal((await profile('', 'customer')).status, 401)
+    assert.equal((await profile(a, 'hr')).status, 403)
+    assert.equal((await profile(a, 'mitra')).status, 403)
+    const data = { preferredName: 'Rara' }
+    assert.equal((await profile(a, 'customer', { ...data, id: randomUUID() })).status, 400)
+    assert.equal((await profile(a, 'customer', data)).status, 204)
+    assert.deepEqual(await (await profile(a, 'customer')).json(), data)
+    assert.equal(await (await profile(b, 'customer')).json(), null)
+  })
+
+  await t.test('P3 revision, concurrent review, training, rejection and audit', async () => {
+    const staff = await register('customer')
+    const reviewer = (await (await call('me', undefined, staff)).json()).id
+    await db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='hr'", [reviewer])
+    const m = await register('mitra')
+    const other = await register('mitra')
+    const id = (await (await call('me', undefined, m)).json()).id
+    const data = { experience: '2 tahun', vehicle: 'Motor', revision: 0 }
+    const submit = (cookie, body) => profile(cookie, 'mitra', body)
+    const read = async cookie => (await profile(cookie, 'mitra')).json()
+    const review = { id, revision: 1, reason: 'Lengkapi', decision: 'revisi' }
+    assert.equal((await submit(m, { ...data, status: 'aktif' })).status, 400)
+    assert.equal((await submit(m, data)).status, 204)
+    assert.equal(await read(other), null)
+    assert.equal((await profile(m, 'hr', review)).status, 403)
+    assert.equal((await profile(m, 'training', { material: randomUUID() })).status, 409)
+    assert.equal((await profile(staff, 'hr', { ...review, decision: 'aktif' })).status, 400)
+    assert.equal((await profile(staff, 'hr', review)).status, 204)
+    assert.equal((await read(m)).reason, 'Lengkapi')
+    assert.equal((await submit(m, { ...data, revision: 1 })).status, 204)
+    assert.equal((await profile(staff, 'hr', review)).status, 409)
+    const approve = () => profile(staff, 'hr', { ...review, revision: 2, decision: 'training', reason: 'OK' })
+    assert.deepEqual((await Promise.all([approve(), approve()])).map(r => r.status).sort(), [204,409])
+    const pending = await read(m)
+    assert.equal(pending.status, 'training')
+    assert.equal((await profile(m, 'training', { material: randomUUID() })).status, 409)
+    assert.equal((await profile(m, 'training', { material: pending.material.id })).status, 204)
+    assert.equal((await read(m)).status, 'aktif')
+    assert.equal((await submit(other, data)).status, 204)
+    const otherId = (await (await call('me', undefined, other)).json()).id
+    assert.equal((await profile(staff, 'hr', { ...review, id: otherId, decision: 'ditolak' })).status, 204)
+    assert.equal((await submit(other, { ...data, revision: 1 })).status, 409)
+    assert.equal((await read(other)).status, 'ditolak')
+    assert.equal((await db.query('SELECT 1 FROM app.hr_verifications WHERE partner_id=$1', [id])).rowCount, 2)
+    assert.equal((await db.query("SELECT 1 FROM app.audit_logs WHERE object_id=$1 AND action='partner_activate'", [id])).rowCount, 1)
+  })
+
   await t.test('registration, session, logout, login and revoked access', async () => {
     const identifier = email()
     const registration = await issue(identifier.toUpperCase())

@@ -2,9 +2,10 @@ import { Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { LocalBindings } from '../db/local'
+import { profileRoutes } from './profiles'
 import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
 
-type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
+export type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
 const cookie = 'rapihin_session'
 const cookieOptions = { path: '/api', httpOnly: true, sameSite: 'Strict' } as const
 const isRole = (input: unknown): input is Role => roles.some(role => role === input)
@@ -75,6 +76,7 @@ auth.post('/verify-otp', async c => {
   return c.json({ authenticated: true })
 })
 
+auth.route('/profiles', profileRoutes(requireRoles))
 auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))
 auth.post('/logout', async c => {
   const token = getCookie(c, cookie)

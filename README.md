@@ -17,9 +17,9 @@ Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampi
 
 Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Frontend demo masih berjalan mandiri. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
 
-## Migrasi identitas M01
+## Migrasi identitas dan profil lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan enam tabel dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan sebelas tabel M01–M02 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,13 +29,19 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi M01, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi M01 dan M02, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
 3. Muat ulang halaman akun untuk memeriksa sesi, lalu keluar dan masuk kembali. HR dan admin hanya bisa masuk dengan izin yang sudah diberikan di database.
 
-Mode ini hanya menampilkan identitas dan peran setelah login. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
+Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
+
+### Profil dan aktivasi lokal
+
+Customer dapat menyimpan nama panggilan. Di `/mitra`, kirim pengalaman menyetrika dan kendaraan. Di sesi browser terpisah, petugas berizin membuka `/hr` untuk meminta revisi, menolak, atau menyetujui pengajuan ke tahap pelatihan. Setiap keputusan memerlukan catatan. Pilih **Muat ulang status** di akun mitra untuk melihat keputusan. Setelah membaca dan mengonfirmasi materi contoh, periksa status **Mitra aktif**.
+
+Belum ada akun HR bawaan. Jalankan `npm run test:auth-ui` dengan kedua server interaktif dihentikan untuk mencoba seluruh alur otomatis dengan petugas sementara di `rapihin_test`. Lihat [batas implementasi M02](docs/rencana-database.md).
 
 ### API autentikasi lokal
 

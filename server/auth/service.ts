@@ -12,7 +12,7 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 const destination = (key: string, contact: Contact) =>
   createHmac('sha256', key).update('contact:' + contact.value).digest('hex')
 
-async function transaction<T>(env: LocalBindings, work: (db: Client) => Promise<T>) {
+export async function transaction<T>(env: LocalBindings, work: (db: Client) => Promise<T>) {
   return withDatabase(env, async db => {
     await db.query('BEGIN')
     try {

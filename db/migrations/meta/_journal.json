@@ -8,6 +8,13 @@
       "when": 1798503778744,
       "tag": "0000_m01_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798511461803,
+      "tag": "0001_m02_profiles",
+      "breakpoints": true
     }
   ]
 }

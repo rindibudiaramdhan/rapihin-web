@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, CheckCircle2, Copy, LogOut, ShieldCheck } from '@lucide/vue'
 import LoginPage from '../LoginPage.vue'
+import Profile from './Profile.vue'
 import { roles } from '../roles'
 import { issue, logout, session, verify } from '../api/auth'
 
@@ -132,7 +133,8 @@ async function copy() {
       <template v-else-if="phase === 'account'">
         <h1 id="login-title">Halo, {{ user.displayName }}!</h1>
         <p class="signed"><CheckCircle2 :size="18" /> Anda masuk sebagai {{ label }}.</p>
-        <p class="description">Sesi Anda aktif di server lokal. Profil dan layanan pesanan belum terhubung ke akun ini.</p>
+        <Profile v-if="role !== 'admin'" :key="user.id" :role="role" />
+        <p v-else class="description">Sesi admin aktif di server lokal.</p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="button primary" :disabled="busy" @click="signOut"><LogOut :size="18" /> Keluar</button>
       </template>

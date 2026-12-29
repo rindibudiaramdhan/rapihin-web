@@ -1,6 +1,6 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi M01 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
+**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Migrasi M01 dan bagian profil M02 sudah diterapkan secara lokal. Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
@@ -124,7 +124,7 @@ npm run db:check
 npm run test:api
 ```
 
-Sesudah migrasi M01, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
+Sesudah migrasi M01 dan 0001 M02, jalankan `npm run dev:auth` untuk [login melalui Vue dan API](../README.md#login-dengan-postgresql-lokal). Perintah ini memakai kedua port di bawah. Gunakan terminal kedua untuk mengambil OTP simulasi. Seluruh data tetap lokal.
 
 Untuk memeriksa API bersama frontend demo, hentikan `dev:auth` lalu buka dua terminal.
 
@@ -146,7 +146,7 @@ npm run db:migrate
 
 `test:identity` menjalankan `db:migrate:test` terlebih dahulu di `rapihin_test` (5433). `db:migrate` hanya menyasar `rapihin_dev` (5432). [Runner lokal](../scripts/migrate-local.mjs) mengunci alamat ke loopback, memeriksa nama database, peran migrator dan pemilik skema sebelum menjalankan migrasi. Kunci advisory mencegah dua runner bermigrasi bersamaan. Pengulangan melewati migrasi yang sudah dicatat Drizzle.
 
-M01 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
+M01 dan 0001 M02 menggunakan `current_setting('rapihin.app_role')` untuk memberikan izin pada role aplikasi yang dipilih runner. Jangan menjalankan berkas SQL mentah atau `drizzle-kit push`. Runner cloud belum tersedia. Jika gagal, periksa instance Docker, nama database, pemilik skema dan jurnal sebelum mengulang. Jangan menghapus volume atau mengubah migrasi yang telah diterapkan. Untuk menguji alur pengguna gunakan `npm run test:auth`. Lihat [API autentikasi lokal](../README.md#api-autentikasi-lokal).
 
 ## 6. Rilis dan pemeriksaan
 

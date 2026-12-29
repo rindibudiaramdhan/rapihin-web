@@ -9,7 +9,7 @@ import { authFixture } from './auth-fixture.mjs'
 
 const ids = []
 const fixture = await authFixture(ids)
-const dir = process.env.QA_DIR || 'docs/testing/auth-ui/bukti/lokal'
+const dir = process.env.QA_DIR || 'docs/testing/m02/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5173'
 let browser, demo, server
@@ -25,12 +25,12 @@ try {
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
     ? route.continue() : route.abort())
   const button = name => page.getByRole('button', { name, exact: true })
-  const snap = async name => {
-    await page.evaluate(() => document.fonts.ready)
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
-    await page.screenshot({
+  const snap = async (name, target = page) => {
+    await target.evaluate(() => document.fonts.ready)
+    assert.equal(await target.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+    await target.screenshot({
       path: dir + '/' + name + '.png', fullPage: true, animations: 'disabled',
-      mask: [page.locator('.terminal code'), page.locator('#otp')], maskColor: '#b6c8cb',
+      mask: [target.locator('.terminal code'), target.locator('#otp')], maskColor: '#b6c8cb',
     })
   }
   const issue = async identifier => {
@@ -86,6 +86,12 @@ try {
   await page.goto(base + '/admin')
   await signedIn('Laras Contoh')
   assert.equal(page.url(), base + '/customer')
+  await page.getByLabel('Nama panggilan').fill('Laras')
+  await button('Simpan profil').click()
+  await page.getByText('Perubahan tersimpan.').waitFor()
+  await page.reload()
+  await page.getByLabel('Nama panggilan').waitFor()
+  assert.equal(await page.getByLabel('Nama panggilan').inputValue(), 'Laras')
   await snap('U2-account')
   await page.route('**/api/auth/logout', route => route.abort())
   await button('Keluar').click()
@@ -126,7 +132,53 @@ try {
   await snap('U3-mitra')
   await verify(await issue('0812' + randomInt(10000000, 99999999)))
   await signedIn('Raka Contoh')
+  await page.getByLabel('Pengalaman menyetrika').fill('Satu tahun')
+  await page.getByLabel('Kendaraan').fill('Motor')
   await snap('U3-account')
+  await button('Ajukan profil').click()
+  await page.getByText('Menunggu verifikasi HR').waitFor()
+
+  // Isolated HR session on a freshly registered synthetic account.
+  const hr = await browser.newPage({ viewport: { width: 1366, height: 900 } })
+  hr.setDefaultTimeout(12000)
+  hr.on('pageerror', error => errors.push(error.name))
+  await hr.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+  const headers = { Origin: base, 'X-Rapihin-Request': '1' }
+  const identifier = randomUUID() + '@example.test'
+  const { challengeId } = await (await hr.request.post(base + '/api/auth/register', {
+    headers, data: { identifier, role: 'customer' },
+  })).json()
+  ids.push(challengeId)
+  assert.equal((await hr.request.post(base + '/api/auth/verify-otp', {
+    headers, data: { identifier, challengeId, code: localCode(fixture.bindings.LOCAL_OTP_KEY, challengeId), displayName: 'Tari Contoh' },
+  })).status(), 200)
+  const hrId = (await (await hr.request.get(base + '/api/auth/me')).json()).id
+  await fixture.db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='hr'", [hrId])
+  const decide = async (version, decision, reason) => {
+    await hr.goto(base + '/hr')
+    await hr.getByText('Raka Contoh · Versi ' + version).waitFor()
+    await hr.getByLabel('Keputusan').selectOption(decision)
+    await hr.getByLabel('Catatan untuk mitra').fill(reason)
+    await snap('HR-' + decision, hr)
+    await hr.getByRole('button', { name: 'Simpan keputusan' }).click()
+    await hr.getByText('Keputusan tersimpan.').waitFor()
+    await button('Muat ulang status').click()
+  }
+  await decide(1, 'revisi', 'Lengkapi jenis kendaraan')
+  await page.getByLabel('Kendaraan').fill('Motor matik')
+  await snap('revisi')
+  await button('Kirim revisi').click()
+  await page.getByText('Menunggu verifikasi HR').waitFor()
+  await decide(2, 'training', 'Profil lengkap')
+  await button('Saya sudah memahami materi').waitFor()
+  await snap('training')
+  await button('Saya sudah memahami materi').click()
+  await page.getByText('Mitra aktif', { exact: true }).waitFor()
+  await page.reload()
+  await page.getByText('Mitra aktif', { exact: true }).waitFor()
+  await snap('aktif')
+  console.log('P4 customer, HR revision, training, active after reload ok')
   console.log('U3 relogin, staff restrictions, mitra phone ok')
 
   await page.route('**/api/auth/me', route => route.abort())

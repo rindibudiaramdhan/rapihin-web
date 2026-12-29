@@ -4,7 +4,7 @@
 
 ## Titik awal
 
-**Kemajuan lokal.** Dua instance PostgreSQL, migrasi M01 dan [API autentikasi lokal](../README.md#api-autentikasi-lokal) sudah diuji. [Login Vue lokal](../README.md#login-dengan-postgresql-lokal) sudah diuji dengan sesi server. Dashboard bisnis masih memakai akun demo. Belum ada penyedia OTP nyata atau migrasi cloud.
+**Kemajuan lokal.** Dua instance PostgreSQL, migrasi M01 dan [API autentikasi lokal](../README.md#api-autentikasi-lokal) sudah diuji. [Login Vue lokal](../README.md#login-dengan-postgresql-lokal) sudah diuji dengan sesi server. [Profil dan aktivasi lokal](../README.md#profil-dan-aktivasi-lokal) sudah diuji sampai konfirmasi materi contoh. Dashboard bisnis masih memakai akun demo. Belum ada penyedia OTP nyata atau migrasi cloud.
 
 | Area | Bukti terakhir | Konsekuensi |
 |---|---|---|
@@ -54,4 +54,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-Berikutnya kerjakan M02 untuk profil dan aktivasi mitra. Uji isolasi profil lintas akun dan otorisasi keputusan HR. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.
+Lanjutkan M02 dengan alamat customer, wilayah layanan dan ketersediaan mitra. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.

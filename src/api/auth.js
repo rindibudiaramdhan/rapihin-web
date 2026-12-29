@@ -14,6 +14,7 @@ async function request(path, body) {
   return response.status === 204 ? null : response.json()
 }
 
+export const profile = (role, data) => request('profiles/' + role, data)
 export const session = () => request('me')
 export const logout = () => request('logout', {})
 export const issue = (register, identifier, role) =>
