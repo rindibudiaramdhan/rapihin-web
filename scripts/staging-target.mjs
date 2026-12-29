@@ -7,7 +7,7 @@ const pinned = read('staging-target.json')
 export function validateWorker(config, bindingId = null) {
   const allowed = {
     name: 'rapihin-web-staging', main: 'staging.ts', compatibility_date: '2026-12-01',
-    compatibility_flags: ['nodejs_compat'], workers_dev: false, preview_urls: false,
+    compatibility_flags: ['nodejs_compat'], workers_dev: true, preview_urls: false,
     vars: { APP_ENV: 'staging' },
     assets: { directory: '../dist-staging', not_found_handling: 'single-page-application',
       run_worker_first: ['/api', '/api/*'] },
@@ -33,7 +33,9 @@ export function verifyTarget(observed, operation, expected = pinned) {
         .some(key => observed[key] !== expected[key]) || observed.role !== role ||
       (deploy && (!/^[a-f0-9]{32}$/.test(expected.hyperdrive) ||
         observed.hyperdrive !== expected.hyperdrive || observed.cacheDisabled !== true ||
-        observed.accessVerified !== true))) {
+        !expected.hostname || observed.hostname !== expected.hostname ||
+        !expected.accessDomain || observed.accessDomain !== expected.accessDomain ||
+        observed.previewsEnabled !== false || observed.accessVerified !== true))) {
     throw new Error('Staging target rejected')
   }
 }

@@ -31,7 +31,9 @@ Workflow belum dijalankan di GitHub Actions. Verifikasi hasil CI di cabang kerja
 
 **30 Desember 2026 · M07.2.1 selesai, M07.2.2 selesai untuk peran tanpa login.** Neon staging `proud-shape-36088417` berada di Singapura, PostgreSQL 18.7. Skema `app` masih kosong. Migrator memiliki skema, aplikasi hanya mendapat CONNECT dan USAGE secara eksplisit. Tinjau TEMP bawaan PUBLIC sebelum mengaktifkan login. Belum ada migrasi bisnis.
 
-**M07.2.3 terhambat.** Cloudflare melaporkan `access.api.error.not_enabled`. MCP menolak pengiriman permintaan langganan Free. Pemilik akun harus menyelesaikan [aktivasi Zero Trust](https://developers.cloudflare.com/cloudflare-one/setup/). Batasi akses awal ke satu alamat yang disetujui. Worker produksi `rapihin-web` tetap pada versi `a182f0c1` dengan 100% trafik. Worker staging dan Hyperdrive belum ada.
+**M07.2.3 · proteksi anonim terverifikasi 30 Desember 2026.** [Staging](https://rapihin-web-staging.budiaramdhanrindi.workers.dev) memakai aplikasi Access `rapihin-staging` dan satu kebijakan `rapihin-staging-operators` untuk satu email, sesi 8 jam. Penyedia login adalah Cloudflare. Akses anonim ke `/`, `/api/health` dan `/api/ready` dialihkan ke login. Preview nonaktif. Produksi `rapihin-web` tetap pada versi `a182f0c1` dengan 100% trafik.
+
+Worker sementara hanya mengembalikan HTTP 503 dengan `{"status":"unavailable"}` dan `Cache-Control: no-store` setelah Access. Tidak ada aset atau binding. Paket Vue dan Hono M07.1 masih lokal. Verifikasi login operator dan penolakan akun lain sebelum mengganti Worker sementara. Hyperdrive belum terpasang.
 
 [Pemeriksaan target](../scripts/staging-target.mjs) telah diuji dengan metadata staging dan kasus negatif. ID Hyperdrive di [daftar tujuan](../server/staging-target.json) masih kosong sehingga validasi deploy ditolak. Belum ada proses deploy atau migrasi cloud yang memanggil pemeriksaan ini. Ikuti [urutan aktivasi](instalasi-cloudflare-neon.md#aktivasi-staging-m072).
 

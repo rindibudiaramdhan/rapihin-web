@@ -1,6 +1,8 @@
 {
   "account": "adf61519dfa2a79072cd16c4c49449f8",
   "worker": "rapihin-web-staging",
+  "hostname": "rapihin-web-staging.budiaramdhanrindi.workers.dev",
+  "accessDomain": "summer-breeze-1797.cloudflareaccess.com",
   "organization": "org-patient-queen-77813967",
   "project": "proud-shape-36088417",
   "branch": "br-aged-poetry-bs8xxfib",

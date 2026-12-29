@@ -11,6 +11,7 @@ validate(settings)
 
 test('only the isolated staging target is allowed', () => {
   for (const change of [{ name: 'rapihin-web' }, { vars: { APP_ENV: 'production' } },
+    { preview_urls: true }, { routes: ['example.test/*'] },
     { vars: { APP_ENV: 'staging', NEON_PROJECT_ID: 'dry-lake-10512710' } },
     { hyperdrive: [{ binding: 'HYPERDRIVE', id: '' }] }, { main: 'index.ts' }]) {
     assert.throws(() => validate({ ...settings, ...change }), /Unexpected staging/)
