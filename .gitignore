@@ -8,4 +8,4 @@ test-results/
 .neon
 .dev.vars*
 .wrangler/
-docs/
+docs/testing/
