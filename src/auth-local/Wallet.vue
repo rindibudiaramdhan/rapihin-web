@@ -11,22 +11,29 @@ const active = computed(() => data.value?.transfers.find(t => ['pending','unknow
 const money = n => 'Rp' + BigInt(n).toLocaleString('id-ID')
 const status = { pending:'Diproses',unknown:'Perlu konfirmasi',failed:'Gagal',paid:'Berhasil' }
 const kind = { earned:'Jasa selesai',release:'Dana tersedia',reserve:'Pengajuan',failed:'Dana kembali',paid:'Dana terkirim' }
-let request
+let request, revision = 0
 
-async function update(path, body) {
+async function update(path, body, background = false) {
   if (busy.value) return
-  busy.value = true
+  // A dispatch refresh must not disable a button between pointer down and click.
+  const current = ++revision
+  if (!background) busy.value = true
   error.value = ''
   try {
     if (path) await wallet(path,body)
-    data.value = await wallet('summary')
+    const summary = await wallet('summary')
+    if (current !== revision) return
+    data.value = summary
     request = null
   } catch {
+    if (current !== revision) return
     data.value = null
     error.value = 'Periksa saldo dan status terakhir sebelum mencoba lagi.'
   } finally {
-    busy.value = false
-    if (path) emit('refresh')
+    if (!background) {
+      busy.value = false
+      emit('refresh')
+    }
   }
 }
 function withdraw() {
@@ -36,7 +43,7 @@ function withdraw() {
 function settle(outcome) {
   update('simulate',{ id:active.value.id,outcome })
 }
-watch(() => props.revision,() => update(),{ immediate:true })
+watch(() => props.revision,() => update(undefined,undefined,true),{ immediate:true })
 </script>
 
 <template>
@@ -49,6 +56,7 @@ watch(() => props.revision,() => update(),{ immediate:true })
         <span>Tersedia <strong>{{ money(data.available) }}</strong></span>
         <span>Tertahan <strong>{{ money(data.held) }}</strong></span>
       </div>
+      <p v-if="data.disputed !== '0'">Ditahan selama komplain terbuka · {{ money(data.disputed) }}</p>
       <p v-if="!data.consistent" role="alert">Saldo dan rincian berbeda. Pencairan dihentikan.</p>
       <template v-else>
         <button v-if="data.unreleased !== '0'" :disabled="busy" @click="update('release',{})">

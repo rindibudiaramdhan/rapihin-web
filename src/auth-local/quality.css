@@ -1,0 +1,11 @@
+.feedback, form, label { display:grid; min-width:0; gap:8px; overflow-wrap:anywhere; }
+.feedback { margin-top:12px; background:var(--field); border-radius:12px; padding:12px; }
+form { border-top:1px solid var(--line); padding-top:12px; }
+textarea, select, button { font:inherit; color:inherit; background:white; border-radius:10px;
+  border:1px solid var(--line); width:100%; min-width:0; min-height:44px; padding:8px; }
+textarea { min-height:82px; resize:vertical; }
+summary, button { cursor:pointer; font-weight:600; color:var(--role-strong); }
+summary { padding:10px 0; }
+button { background:var(--role-strong); color:white; }
+button:disabled { opacity:.55; }
+[role=alert] { color:#a32828; }

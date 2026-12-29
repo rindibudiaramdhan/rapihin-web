@@ -137,12 +137,12 @@ onUnmounted(() => {
     </article>
     <button :disabled="busy" @click="sync()">Perbarui tugas</button>
     <template v-if="completed.length">
-      <Wallet :revision="completed.map(i => i.code + i.status).join()" @refresh="sync()" />
+      <Wallet :revision="completed.map(i => i.code + i.status + i.disputed).join()" @refresh="sync()" />
       <h2>Tugas selesai terbaru</h2>
       <article v-for="item in completed" :key="item.code">
         <strong>{{ item.name }} · {{ item.code }}</strong>
         <p>{{ new Date(item.delivered).toLocaleString('id-ID',{ timeZone:'Asia/Jakarta' }) }} WIB</p>
-        <p>Pendapatan {{ earnings[item.status] }} {{ money(item.net) }}</p>
+        <p>Pendapatan {{ item.disputed && ['held','available'].includes(item.status) ? 'ditahan untuk komplain' : earnings[item.status] }} {{ money(item.net) }}</p>
       </article>
     </template>
   </section>

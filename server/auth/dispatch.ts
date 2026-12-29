@@ -114,7 +114,9 @@ export function dispatchRoutes(guard: typeof requireRoles) {
     return c.json(await transaction(c.env,async db => {
       const current = await inbox(db,partner)
       const { rows: completed } = await db.query(`SELECT o.public_code AS code,i.name,h.delivered_at AS delivered,
-        e.net_amount AS net,e.status FROM app.handovers h JOIN app.orders o ON o.id=h.order_id
+        e.net_amount AS net,e.status,
+        EXISTS(SELECT 1 FROM app.complaints q WHERE q.order_id=o.id AND q.status='open') AS disputed
+        FROM app.handovers h JOIN app.orders o ON o.id=h.order_id
         JOIN app.order_items i ON i.order_id=o.id JOIN app.earnings e ON e.order_id=o.id
         WHERE h.partner_id=$1 ORDER BY h.delivered_at DESC LIMIT 5`,[partner])
       return { ...current,completed }

@@ -64,6 +64,13 @@
       "when": 1798527250903,
       "tag": "0008_m05_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798531789211,
+      "tag": "0009_m06_quality",
+      "breakpoints": true
     }
   ]
 }

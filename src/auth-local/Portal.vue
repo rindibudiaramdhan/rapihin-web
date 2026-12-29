@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, CheckCircle2, Copy, LogOut, ShieldCheck } from '@lucide/vue'
 import LoginPage from '../LoginPage.vue'
 import Profile from './Profile.vue'
+import Complaints from './Complaints.vue'
 import { roles } from '../roles'
 import { issue, logout, session, verify } from '../api/auth'
 
@@ -134,7 +135,7 @@ async function copy() {
         <h1 id="login-title">Halo, {{ user.displayName }}!</h1>
         <p class="signed"><CheckCircle2 :size="18" /> Anda masuk sebagai {{ label }}.</p>
         <Profile v-if="role !== 'admin'" :key="user.id" :role="role" />
-        <p v-else class="description">Sesi admin aktif di server lokal.</p>
+        <Complaints v-else :key="user.id" />
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="button primary" :disabled="busy" @click="signOut"><LogOut :size="18" /> Keluar</button>
       </template>

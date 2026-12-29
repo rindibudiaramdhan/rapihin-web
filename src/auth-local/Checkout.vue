@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { order } from '../api/auth'
 import Pricing from './Pricing.vue'
 import Payment from './Payment.vue'
+import Quality from './Quality.vue'
 import { isoDay } from '../orders'
 
 const props = defineProps({ addresses: Array })
@@ -163,6 +164,7 @@ function cancelOrder() {
         <p>Diterima oleh {{ item.handover.recipient }}</p>
         <p>{{ date(item.handover.at) }} WIB</p>
         <p v-if="item.handover.note">{{ item.handover.note }}</p>
+        <Quality :item="item" :disabled="busy" @refresh="refreshOrders" />
       </div>
       <details>
         <summary>Rincian dan riwayat</summary>

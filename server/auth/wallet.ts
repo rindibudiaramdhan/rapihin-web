@@ -5,19 +5,24 @@ import { transaction } from './service'
 import { lockPartner } from './dispatch'
 import { input, record, uuid } from './profile-utils'
 
+const clear = `NOT EXISTS (SELECT 1 FROM app.complaints q WHERE q.order_id=e.order_id AND q.status='open')`
+
 // Amounts stay exact in SQL and travel as decimal strings.
 async function balance(db: Client, partner: string) {
   const { rows:[row] } = await db.query(`WITH ledger AS (
     SELECT coalesce(sum(available_delta),0) available,coalesce(sum(held_delta),0) held
     FROM app.wallet_transactions WHERE wallet_id=$1
   ), totals AS (
-    SELECT coalesce(sum(net_amount) FILTER (WHERE status='held'),0) unreleased,
+    SELECT coalesce(sum(net_amount) FILTER (WHERE status='held'),0) waiting,
+      coalesce(sum(net_amount) FILTER (WHERE status='held' AND ${clear}),0) unreleased,
+      coalesce(sum(net_amount) FILTER (WHERE status='available' AND NOT (${clear})),0) blocked,
       coalesce(sum(net_amount) FILTER (WHERE status='reserved'),0) reserved,
       coalesce(sum(net_amount) FILTER (WHERE status='available'),0) eligible
-    FROM app.earnings WHERE partner_id=$1
+    FROM app.earnings e WHERE partner_id=$1
   )
-  SELECT available,held,unreleased,reserved,
-    available=eligible AND held=unreleased+reserved AND NOT EXISTS (
+  SELECT available-blocked AS available,held+blocked AS held,unreleased,reserved,
+    waiting-unreleased+blocked AS disputed,
+    available=eligible AND held=waiting+reserved AND NOT EXISTS (
       SELECT w.id FROM app.withdrawals w LEFT JOIN app.withdrawal_items i ON i.withdrawal_id=w.id
       LEFT JOIN app.earnings e ON e.id=i.earning_id WHERE w.wallet_id=$1 GROUP BY w.id
       HAVING sum(e.net_amount) IS DISTINCT FROM w.amount OR bool_or(e.partner_id<>w.wallet_id
@@ -46,8 +51,8 @@ async function mutate(c: Context<AuthEnv>, change: Change) {
 
 async function release(db: Client, partner: string) {
   const result = await db.query(`WITH moved AS (
-    UPDATE app.earnings SET status='available',eligible_at=now()
-    WHERE partner_id=$1 AND status='held' AND net_amount>0 RETURNING id,net_amount
+    UPDATE app.earnings e SET status='available',eligible_at=now()
+    WHERE partner_id=$1 AND status='held' AND net_amount>0 AND ${clear} RETURNING id,net_amount
   ) INSERT INTO app.wallet_transactions(wallet_id,earning_id,kind,available_delta,held_delta)
     SELECT $1,id,'release',net_amount,-net_amount FROM moved`,[partner])
   if (!result.rowCount) return false
@@ -64,7 +69,8 @@ async function withdraw(db: Client, partner: string, key: string, amount: string
     VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`,[partner,amount,key])
   if (!transfer) return false
   await db.query(`WITH moved AS (
-    UPDATE app.earnings SET status='reserved' WHERE partner_id=$1 AND status='available' RETURNING id
+    UPDATE app.earnings e SET status='reserved' WHERE partner_id=$1 AND status='available'
+      AND ${clear} RETURNING id
   ) INSERT INTO app.withdrawal_items(withdrawal_id,earning_id) SELECT $2,id FROM moved`,[partner,transfer.id])
   await db.query(`INSERT INTO app.wallet_transactions(wallet_id,withdrawal_id,kind,available_delta,held_delta)
     VALUES ($1,$2,'reserve',-$3::bigint,$3::bigint)`,[partner,transfer.id,amount])

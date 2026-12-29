@@ -126,6 +126,9 @@ test('local authentication on rapihin_test', async t => {
 
     await dispatchTest.test('W2 assigned pickup, actual grams and pieces, W3 revision and single approval', async () => {
       const otherCustomer = await register('customer')
+      const admin = await register('customer')
+      const adminId = (await (await call('me',undefined,admin)).json()).id
+      await db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='admin'",[adminId])
       const quote = (actor,path,body) => call('quotes/' + path,body,actor)
       for (const unit of ['kg','pcs']) {
         const kg = unit === 'kg'
@@ -185,6 +188,10 @@ test('local authentication on rapihin_test', async t => {
         assert.equal((await move('returning',v+2)).status,204)
         assert.equal((await move('delivered',v+3,partnerCookie,{ recipient:'  ' })).status,400)
         const finish = () => move('delivered',v+3,partnerCookie,{ recipient:'Laras',note:'Di lobi' })
+        const rate = (score,actor=customer) => call('quality/rate',{ code,score },actor)
+        const report = (actor=customer) => call('quality/report',{ code,category:'quality',detail:'Masih kusut' },actor)
+        assert.equal((await rate(4)).status,409)
+        assert.equal((await report()).status,409)
         const delivery = await Promise.all([finish(),finish()])
         assert.deepEqual(delivery.map(r => r.status).sort(),[204,409])
         const done = await read()
@@ -206,7 +213,31 @@ test('local authentication on rapihin_test', async t => {
           net_amount:kg ? '6160':'45000',eligible_at:null,end_reason:'delivered' }])
         assert.equal((await (await profile(partnerCookie,'coverage')).json()).eligibleAreas.length,1)
         console.log('F2 F3 ordered progress, single handover, held net and capacity ok',unit)
-        await checkWallet(call,partnerCookie,c,otherCustomer,after.completed[0].net)
+        assert.equal((await rate(6)).status,400)
+        assert.equal((await rate(4,otherCustomer)).status,409)
+        assert.equal((await report(otherCustomer)).status,409)
+        const once = async fn => assert.deepEqual((await Promise.all([fn(),fn()])).map(r=>r.status).sort(),[204,409])
+        await once(() => rate(4))
+        assert.equal((await read()).score,4)
+        const dispute = async () => {
+          await once(() => report())
+          assert.equal((await read()).complaint.status,'open')
+          assert.equal((await call('quality/queue',undefined,customer)).status,403)
+          assert.ok((await (await call('quality/queue',undefined,admin)).json()).some(q=>q.code===code))
+          const wallet = async () => (await call('wallet/summary',undefined,partnerCookie)).json()
+          const amount = after.completed[0].net
+          const s = await wallet()
+          assert.deepEqual([s.available,s.held,s.disputed,s.unreleased],['0',amount,amount,'0'])
+          assert.equal((await call('wallet/release',{},partnerCookie)).status,409)
+          assert.equal((await call('wallet/withdraw',{ key:randomUUID(),amount },partnerCookie)).status,409)
+          const close = actor => call('quality/resolve',{ code,resolution:'Diperbaiki' },actor)
+          assert.equal((await close(customer)).status,403)
+          await once(() => close(admin))
+          assert.equal((await read()).complaint.resolution,'Diperbaiki')
+          assert.equal((await wallet()).disputed,'0')
+          console.log('Q2 Q3 rating, complaint, hold and admin resolution ok',kg?'held':'available')
+        }
+        await checkWallet(call,partnerCookie,c,otherCustomer,after.completed[0].net,dispute,kg)
       }
     })
   })
@@ -513,7 +544,7 @@ async function checkPayments({ code,customer,otherCustomer,partnerCookie,read,ca
   console.log('B2 and B3 approved amount, expiry, duplicate webhook and reconciliation ok',method)
 }
 
-async function checkWallet(call,owner,other,customer,amount) {
+async function checkWallet(call,owner,other,customer,amount,dispute,kg) {
   const api = (path,data,actor=owner) => call('wallet/'+path,data,actor)
   const summary = async (available,held,reserved='0') => {
     const s = await (await api('summary')).json()
@@ -530,7 +561,9 @@ async function checkWallet(call,owner,other,customer,amount) {
   assert.equal((await summary('0',amount)).history.length,1)
   const withdraw = (key=randomUUID()) => api('withdraw',{ key,amount })
   assert.equal((await withdraw()).status,409)
+  if (kg) await dispute()
   await race(() => api('release',{}))
+  if (!kg) await dispute()
   await summary(amount,'0')
   assert.equal((await api('withdraw',{ key:randomUUID(),amount:'1' })).status,409)
   const keys = [randomUUID(),randomUUID()]

@@ -9,7 +9,7 @@ import { authFixture } from './auth-fixture.mjs'
 
 const ids = []
 const fixture = await authFixture(ids)
-const dir = process.env.QA_DIR || 'docs/testing/m05/bukti/' + Date.now()
+const dir = process.env.QA_DIR || 'docs/testing/m06/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5173'
 let browser, demo, server
@@ -370,6 +370,47 @@ try {
   await customer.getByText(/WIB · Selesai$/).waitFor()
   await snap('delivered',customer)
   console.log('F4 ironing, ready, return, handover, receipt and capacity ok')
+  await customer.getByLabel('Nilai layanan').selectOption('4')
+  await customer.getByText('Kirim penilaian').click()
+  await customer.getByText('Penilaian Anda · 4/5').waitFor()
+  await customer.getByText('Ajukan komplain').click()
+  await customer.getByLabel('Detail masalah').fill('Lengan kemeja masih kusut.')
+  await customer.getByText('Kirim komplain').click()
+  await customer.getByText('Menunggu penanganan admin').waitFor()
+  await snap('open',customer)
+  await button('Perbarui dompet').click()
+  await page.getByText('Ditahan selama komplain terbuka · Rp7.000').waitFor()
+  assert.equal(await button('Lepas dana Rp7.000').count(),0)
+  await snap('hold')
+  const admin = await browser.newPage({ viewport:{ width:1366,height:900 } })
+  admin.setDefaultTimeout(12000)
+  admin.on('pageerror', error => errors.push(error.name))
+  await admin.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+  const staffEmail = randomUUID()+'@example.test'
+  const login = await admin.request.post(base+'/api/auth/register',{ headers,data:{ identifier:staffEmail,role:'customer' } })
+  assert.equal(login.status(),202)
+  const ticket = (await login.json()).challengeId
+  ids.push(ticket)
+  assert.equal((await admin.request.post(base+'/api/auth/verify-otp',{ headers,data:{
+    identifier:staffEmail,challengeId:ticket,displayName:'Dina Contoh',
+    code:localCode(fixture.bindings.LOCAL_OTP_KEY,ticket) } })).status(),200)
+  const staffId = (await (await admin.request.get(base+'/api/auth/me')).json()).id
+  await fixture.db.query("INSERT INTO app.user_roles SELECT $1,id FROM app.roles WHERE code='admin'",[staffId])
+  await admin.goto(base+'/admin')
+  await admin.getByText('Lengan kemeja masih kusut.').waitFor()
+  await admin.getByLabel('Catatan penyelesaian').fill('Kemeja sudah disetrika ulang.')
+  await snap('admin',admin)
+  await admin.getByText('Selesaikan komplain').click()
+  await admin.getByText('Tidak ada komplain terbuka.').waitFor()
+  await admin.close()
+  await customer.reload()
+  await customer.getByText('Penyelesaian · Kemeja sudah disetrika ulang.').waitFor()
+  await customer.getByText('Penilaian Anda · 4/5').waitFor()
+  await snap('resolved',customer)
+  await button('Perbarui dompet').click()
+  await button('Lepas dana Rp7.000').waitFor()
+  console.log('Q4 rating, hold, admin resolution and persistence ok')
   const cash = button('Cairkan Rp7.000 ke SIM-LOCAL')
   await button('Lepas dana Rp7.000').click()
   await cash.waitFor()
@@ -384,7 +425,12 @@ try {
   await page.getByText('Gagal · Rp7.000 ke SIM-LOCAL').waitFor()
   await snap('failed')
   await cash.click()
-  await button('Transfer berhasil').click()
+  const [paidResponse] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/api/auth/wallet/simulate')),
+    button('Transfer berhasil').click(),
+  ])
+  assert.equal(paidResponse.status(),200)
+  await page.getByText('Berhasil · Rp7.000 ke SIM-LOCAL').waitFor()
   await page.getByText('Pendapatan sudah dicairkan Rp7.000').waitFor()
   await page.setViewportSize({ width:390,height:844 })
   await page.reload()

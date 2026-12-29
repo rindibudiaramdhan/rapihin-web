@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 34 tabel M01–M05 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 36 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0008, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0009, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -86,6 +86,14 @@ Di `/customer`, perbarui pesanan untuk melihat status **Selesai**, penerima, wak
 Setelah serah terima pertama, buka **Dompet simulasi** di akun mitra aktif. Pilih **Lepas dana** untuk memindahkan seluruh pendapatan tertahan yang belum diajukan ke saldo tersedia. Pilih **Cairkan** untuk mengajukan seluruh saldo ke tujuan fiktif `SIM-LOCAL`. Tidak ada uang yang dikirim.
 
 Pilih **Hasil belum pasti** untuk menahan dana sampai ada konfirmasi. **Transfer gagal** mengembalikan saldo agar bisa diajukan ulang. **Transfer berhasil** menyelesaikan pencairan. Periksa **Mutasi terbaru** dan **Perbarui dompet** jika koneksi terputus. Lihat [aturan M05](docs/rencana-database.md#m05--pendapatan-dan-pencairan).
+
+### Rating dan komplain lokal
+
+Di `/customer`, buka pesanan selesai untuk memberi nilai 1–5 dan memilih **Ajukan komplain**. Keduanya opsional dan masing-masing hanya bisa dikirim sekali. Gunakan data fiktif. Pilih **Perbarui pesanan** untuk membaca jawaban admin.
+
+Di `/admin`, staf dengan peran admin yang tidak terlibat dalam pesanan bisa memperbarui daftar, mengisi catatan untuk pelanggan dan memilih **Selesaikan komplain**. Pendaftaran admin publik tetap ditutup.
+
+Di akun mitra, pilih **Perbarui dompet**. Selama komplain terbuka, dana pesanan yang belum diajukan ikut tertahan. Penyelesaian admin menghapus blokir komplain. Pendapatan yang belum pernah dilepas tetap memerlukan **Lepas dana**. Transfer yang sudah diajukan perlu ditinjau manual. Lihat [aturan M06](docs/rencana-database.md#m06--kualitas-dan-dukungan).
 
 ### API autentikasi lokal
 
