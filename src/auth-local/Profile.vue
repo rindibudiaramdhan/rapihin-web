@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { profile } from '../api/auth'
+import Areas from './Areas.vue'
 
 const props = defineProps({ role: { type: String, required: true } })
 const data = ref()
@@ -86,6 +87,7 @@ onMounted(() => run())
     </template>
     <button v-if="error || role === 'hr' || data?.status === 'verifikasi'" class="reload" :disabled="busy"
       @click="run()">Muat ulang status</button>
+    <Areas v-if="data !== undefined && (role === 'customer' || data?.status === 'aktif')" :role="role" />
   </section>
 </template>
 

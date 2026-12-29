@@ -1,31 +1,13 @@
-import { Hono, type Context } from 'hono'
-import type { Client } from 'pg'
+import { Hono } from 'hono'
+import { input, record, result, text, uuid } from './profile-utils'
+import { areaRoutes } from './areas'
 import type { AuthEnv, requireRoles } from './routes'
 import { withDatabase } from '../db/local'
 import { transaction } from './service'
 
-type Ctx = Context<AuthEnv>
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
-const text = (v: unknown, max: number) =>
-  typeof v === 'string' && v.length <= max && !v.includes('\0') ? v.trim() : ''
-
-async function input(c: Ctx, keys: string[]) {
-  const body = await c.req.json<Record<string, unknown>>().catch(() => null)
-  if (!body || typeof body !== 'object' || Object.keys(body).some(k => !keys.includes(k))) return {}
-  return body
-}
-
-async function record(db: Client, actor: string, action: string, target = actor) {
-  await db.query(`INSERT INTO app.audit_logs(actor_id,action,object_type,object_id,request_id,outcome)
-    VALUES ($1,$2,'profile',$3,gen_random_uuid(),'success')`, [actor, action, target])
-}
-
-function result(c: Ctx, saved: boolean) {
-  return saved ? c.body(null, 204) : c.json({ error: 'stale_state' }, 409)
-}
-
 export function profileRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
+  routes.route('/', areaRoutes(guard))
   routes.get('/customer', guard('customer'), async c => {
     const { rows } = await withDatabase(c.env, db => db.query(
       'SELECT preferred_name AS "preferredName" FROM app.customer_profiles WHERE user_id=$1',

@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi identitas dan profil lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan sebelas tabel M01–M02 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 15 tabel M01–M02 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -42,6 +42,12 @@ Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo
 Customer dapat menyimpan nama panggilan. Di `/mitra`, kirim pengalaman menyetrika dan kendaraan. Di sesi browser terpisah, petugas berizin membuka `/hr` untuk meminta revisi, menolak, atau menyetujui pengajuan ke tahap pelatihan. Setiap keputusan memerlukan catatan. Pilih **Muat ulang status** di akun mitra untuk melihat keputusan. Setelah membaca dan mengonfirmasi materi contoh, periksa status **Mitra aktif**.
 
 Belum ada akun HR bawaan. Jalankan `npm run test:auth-ui` dengan kedua server interaktif dihentikan untuk mencoba seluruh alur otomatis dengan petugas sementara di `rapihin_test`. Lihat [batas implementasi M02](docs/rencana-database.md).
+
+### Alamat dan ketersediaan lokal
+
+Di `/customer`, tambahkan alamat dengan nomor HP Indonesia fiktif. Alamat pertama otomatis menjadi utama. Pilih alamat utama lain sebelum menghapus alamat lama. Penghapusan mengarsipkan alamat.
+
+Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), centang **Siap menerima pesanan** dan simpan. Hilangkan centang dan simpan untuk menjeda tanpa menghapus cakupan. Kesiapan ini belum memicu penugasan pesanan.
 
 ### API autentikasi lokal
 

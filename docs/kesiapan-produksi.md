@@ -54,4 +54,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-Lanjutkan M02 dengan alamat customer, wilayah layanan dan ketersediaan mitra. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.
+[Alamat dan ketersediaan](../README.md#alamat-dan-ketersediaan-lokal) sudah diuji lokal. Sebelum M03, sepakati wilayah nyata, tarif dan batas pesanan bersamaan. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.

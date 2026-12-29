@@ -15,6 +15,13 @@
       "when": 1798511461803,
       "tag": "0001_m02_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798512596171,
+      "tag": "0002_m02_areas",
+      "breakpoints": true
     }
   ]
 }

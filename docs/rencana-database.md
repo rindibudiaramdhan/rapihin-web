@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, lima tabel awal M02 serta katalog empat peran. Sisa M02 dan M03–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02 serta katalog empat peran. Sisa M02 dan M03–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -71,7 +71,11 @@ M01–M06 adalah kelompok pekerjaan. Setiap kelompok boleh terdiri dari beberapa
 
 **Tersedia lokal.** [Migrasi 0001](../db/migrations/0001_m02_profiles.sql) menerapkan `customer_profiles` (nama panggilan), `partner_profiles`, `hr_verifications`, `training_materials` dan `training_progress`. [API profil](../server/auth/profiles.ts) memakai sesi M01. GET dan POST di `/api/auth/profiles/customer` serta `/mitra` mengakses profil sendiri. Di bawah prefiks yang sama, `/hr` menyediakan antrean dan keputusan per revisi. POST `/training` mencatat konfirmasi materi wajib dan mengaktifkan mitra jika seluruh materi wajib sudah selesai. Perubahan dan audit berada dalam satu transaksi. Pengajuan awal mengirim revisi 0. Konflik versi atau status menghasilkan HTTP 409.
 
-**Batas lokal.** Satu materi contoh dengan konfirmasi baca. Belum ada ujian, penangguhan operasional, alamat, cakupan layanan, ketersediaan atau berkas privat. Profil mitra menyimpan isian terkini dan riwayat keputusan HR per revisi. Rincian target lengkap ada di bawah.
+[Migrasi 0002](../db/migrations/0002_m02_areas.sql) menambah empat tabel area dan alamat. [API area](../server/auth/areas.ts) memakai prefiks `/api/auth/profiles`. GET `/areas` mengembalikan wilayah aktif. GET dan POST `/addresses` dibatasi ke customer pemilik sesi. Aksi `save`, `main` dan `archive` memakai kunci transaksi per customer dan indeks unik parsial. Alamat mengacu ke `users.id` agar tidak perlu menyimpan nama panggilan lebih dulu.
+
+GET `/coverage` mengembalikan cakupan, ketersediaan dan `eligibleAreas` milik mitra. POST mengganti seluruh cakupan dan ketersediaan secara atomik untuk profil aktif. Kelayakan awal mensyaratkan akun dan profil aktif, peran mitra, status tersedia dan area yang masih aktif. Saat penugasan nanti, periksa ulang syarat ini serta konflik jadwal dan pesanan berjalan dalam transaksi server.
+
+**Batas lokal.** Satu materi contoh dengan konfirmasi baca. Belum ada ujian, antarmuka penangguhan, pengelolaan wilayah oleh admin atau berkas privat. Profil mitra menyimpan isian terkini dan riwayat keputusan HR per revisi. Rincian target lengkap ada di bawah.
 
 | Tabel | Kolom dan aturan |
 |---|---|

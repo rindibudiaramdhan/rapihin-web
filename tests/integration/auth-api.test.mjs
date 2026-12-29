@@ -47,6 +47,70 @@ test('local authentication on rapihin_test', async t => {
 
   const profile = (cookie, path, body) => call('profiles/' + path, body, cookie)
   const register = async role => verify(await issue(email(), role))
+  await t.test('A2 concurrent addresses, privacy, main and archive', async () => {
+    const a = await register('customer')
+    const b = await register('customer')
+    const areas = await (await profile(a, 'areas')).json()
+    const addr = (cookie, data) => profile(cookie, 'addresses', data)
+    const read = async cookie => (await addr(cookie)).json()
+    const data = { action: 'save', area: areas[0].id, label: 'Rumah', recipient: 'Laras',
+      phone: '081200000001', street: 'Jl. Contoh 1' }
+    assert.equal((await addr(a, { ...data, phone: 'salah' })).status, 400)
+    assert.equal((await addr(a, { ...data, area: randomUUID() })).status, 409)
+    const responses = await Promise.all([addr(a,data),addr(a,{ ...data, label: 'Kantor' })])
+    assert.deepEqual(responses.map(r => r.status), [204,204])
+    const list = await read(a)
+    assert.deepEqual(list.map(r => r.main), [true,false])
+    assert.deepEqual(await read(b), [])
+    const id = list[1].id
+    const temporary = (await db.query(
+      "INSERT INTO app.service_areas(code,name) VALUES ($1,'Area tes') RETURNING id", [randomUUID()])).rows[0].id
+    try {
+      assert.equal((await addr(a, { ...data, id, area: temporary })).status, 204)
+      await db.query('UPDATE app.service_areas SET active=false WHERE id=$1', [temporary])
+      assert.equal((await addr(a, { action: 'main', id })).status, 409)
+      assert.equal((await addr(a, { ...data, id, area: temporary })).status, 409)
+    } finally {
+      await db.query('UPDATE app.addresses SET area_id=$1 WHERE id=$2', [data.area,id])
+      await db.query('DELETE FROM app.service_areas WHERE id=$1', [temporary])
+    }
+    for (const body of [{ ...data,id },{ action: 'main',id },{ action: 'archive',id }]) {
+      assert.equal((await addr(b,body)).status, 409)
+    }
+    assert.equal((await addr(a,{ ...data,id,note: 'Pagar' })).status, 204)
+    assert.equal((await addr(a,{ action: 'main',id })).status, 204)
+    assert.equal((await addr(a,{ action: 'archive',id })).status, 409)
+    assert.equal((await addr(a,{ action: 'archive',id: list[0].id })).status, 204)
+    const remaining = await read(a)
+    assert.deepEqual(remaining.map(r => [r.id,r.main,r.note]), [[id,true,'Pagar']])
+    assert.equal((await profile(a, 'coverage')).status, 403)
+  })
+
+  await t.test('A3 eligibility by active profile, area and availability', async () => {
+    const m = await register('mitra')
+    const id = (await (await call('me', undefined, m)).json()).id
+    const [a,b] = await (await profile(m, 'areas')).json()
+    const save = (areas, available = true) => profile(m, 'coverage', { areas, available })
+    const read = async () => (await (await profile(m, 'coverage')).json()).eligibleAreas
+    assert.equal((await profile(m, 'addresses')).status, 403)
+    assert.equal((await profile(m, 'mitra', { experience: 'Satu tahun', vehicle: 'Motor', revision: 0 })).status, 204)
+    assert.equal((await save([a.id])).status, 409)
+    await db.query("UPDATE app.partner_profiles SET status='aktif' WHERE user_id=$1", [id])
+    assert.deepEqual(await read(), [])
+    assert.equal((await save([])).status, 400)
+    assert.equal((await save([a.id,a.id])).status, 400)
+    assert.equal((await save([a.id,b.id])).status, 204)
+    assert.deepEqual(await read(), [a.id,b.id])
+    assert.equal((await save([b.id],false)).status, 204)
+    assert.deepEqual(await read(), [])
+    assert.equal((await save([b.id])).status, 204)
+    assert.equal((await save([randomUUID()])).status, 409)
+    assert.deepEqual(await read(), [b.id])
+    await db.query("UPDATE app.partner_profiles SET status='ditangguhkan' WHERE user_id=$1", [id])
+    assert.deepEqual(await read(), [])
+    assert.equal((await save([b.id])).status, 409)
+  })
+
   await t.test('P2 private customer profile and role gates', async () => {
     const a = await register('customer')
     const b = await register('customer')
