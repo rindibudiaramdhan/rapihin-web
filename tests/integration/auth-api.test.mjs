@@ -41,7 +41,7 @@ test('local authentication on rapihin_test', async t => {
   t.after(() => api.stop())
   const proxy = await createServer({
     logLevel: 'silent',
-    server: { host: '127.0.0.1', port: 5197, proxy: { '^/api(?:/|\\?|$)': 'http://127.0.0.1:' + api.port } },
+    server: { host: '127.0.0.1', port: 0, proxy: { '^/api(?:/|\\?|$)': 'http://127.0.0.1:' + api.port } },
   })
   t.after(() => proxy.close())
   await proxy.listen()

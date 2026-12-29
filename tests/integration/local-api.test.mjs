@@ -13,9 +13,10 @@ async function check(base, path, status, body) {
 }
 
 test('Vite → Hono → Drizzle → rapihin_dev', async t => {
-  const worker = await startApi({ watch: false })
+  const worker = await startApi({ watch: false, port: 0 })
   t.after(() => worker.stop())
-  const vite = await createServer({ server: { host: '127.0.0.1', port: 5198 }, logLevel: 'silent' })
+  const vite = await createServer({ server: { host: '127.0.0.1', port: 0,
+    proxy: { '^/api(?:/|\\?|$)': 'http://127.0.0.1:' + worker.port } }, logLevel: 'silent' })
   t.after(() => vite.close())
   await vite.listen()
   const base = vite.resolvedUrls.local[0]

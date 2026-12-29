@@ -44,7 +44,11 @@ auth.use('*', async (c, next) => {
   }
   if (c.req.method === 'POST') {
     const origin = c.req.header('Origin') ?? ''
-    if (!/^http:\/\/(localhost|127\.0\.0\.1):(5173|8787)$/.test(origin) ||
+    const testOrigin = c.env.APP_ENV === 'test' && c.env.LOCAL_TEST_ORIGIN
+    const allowed = testOrigin
+      ? origin === testOrigin && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin)
+      : /^http:\/\/(localhost|127\.0\.0\.1):(5173|8787)$/.test(origin)
+    if (!allowed ||
         c.req.header('X-Rapihin-Request') !== '1') return c.json({ error: 'forbidden' }, 403)
     if (c.req.header('Content-Type')?.split(';')[0].trim() !== 'application/json') {
       return c.json({ error: 'json_required' }, 415)

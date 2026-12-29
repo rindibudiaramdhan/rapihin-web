@@ -33,7 +33,7 @@ test('Local database credentials stay out of dist and Vite responses', async t =
       assert.equal(data.includes(marker),false,marker)
     }
   }
-  const vite = await createServer({ logLevel: 'silent', server: { host: '127.0.0.1', port: 5199 } })
+  const vite = await createServer({ logLevel: 'silent', server: { host: '127.0.0.1', port: 0 } })
   t.after(() => vite.close())
   await vite.listen()
   for (const path of paths) {

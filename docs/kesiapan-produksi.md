@@ -13,22 +13,29 @@
 
 ## M07 · Rencana staging setelah M06
 
-**Rekomendasi 29 Desember 2026 · mulai dari M07.1 di lokal.** Target staging pertama adalah satu pelanggan uji dapat masuk, menyimpan profil, memuat ulang dan keluar melalui build Vue, API Hono, Hyperdrive dan Neon staging. Akses akun lain harus ditolak. Biarkan transaksi dan unggahan mati sampai layanan pendukungnya siap.
+**Rekomendasi 30 Desember 2026 · siapkan isolasi M07.2 setelah verifikasi lokal.** Target staging pertama adalah satu pelanggan uji dapat masuk, menyimpan profil, memuat ulang dan keluar melalui build Vue, API Hono, Hyperdrive dan Neon staging. Akses akun lain harus ditolak. Biarkan transaksi dan unggahan mati sampai layanan pendukungnya siap.
 
-Pemeriksaan metadata baca-saja pada akun yang tersedia menunjukkan satu Worker bernama `rapihin-web` dengan aset dan tanpa binding, nol konfigurasi Hyperdrive, serta satu proyek Neon `rapihin-web` (`dry-lake-10512710`, PostgreSQL 18, Singapore). Belum terlihat Worker atau proyek Neon staging terpisah. Status aktivasi R2, pemicu Git dan isi database cloud tidak diperiksa ulang. Tahapan di bawah adalah usulan, belum dijalankan.
+Pemeriksaan metadata baca-saja pada akun yang tersedia menunjukkan satu Worker bernama `rapihin-web` dengan aset dan tanpa binding, nol konfigurasi Hyperdrive, serta satu proyek Neon `rapihin-web` (`dry-lake-10512710`, PostgreSQL 18, Singapore). Belum terlihat Worker atau proyek Neon staging terpisah. Status aktivasi R2, pemicu Git dan isi database cloud tidak diperiksa ulang. Inventaris ini berasal dari 29 Desember 2026. Periksa ulang sebelum M07.2.
 
 ### M07.1 · Pisahkan build dan konfigurasi secara lokal
 
-1. Pertahankan `npm run build` untuk demo saat ini dan `npm run dev:auth` untuk pengembangan lokal. Tambahkan target terpisah `build:staging` dan keluaran `dist-staging/`. [Router Vue](../src/main.js) saat ini memerlukan `DEV` dan mode `auth`. Sekadar mengganti mode Vite saat build tidak akan mengaktifkan portal API. Pisahkan komponen yang dapat dipakai bersama dari tampilan OTP lokal, simulator dan sesi demo.
-2. Tambahkan konfigurasi khusus `server/wrangler.staging.jsonc` dengan nama tetap `rapihin-web-staging`, jalur aset relatif terhadap file konfigurasi dan tanpa target produksi. Pertahankan pengaturan build produksi. Uji [prioritas rute Worker](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) untuk `/api` serta `/api/*`, muat ulang rute Vue dan pastikan API asing mengembalikan 404 JSON.
-3. Pisahkan pemilihan koneksi dari [adapter lokal](../server/db/local.ts). Pertahankan pembatas lokal. Konfigurasi staging harus gagal tertutup ketika binding tidak ada atau lingkungan salah. Pisahkan rute simulator dari [autentikasi](../server/auth/routes.ts) sebelum mengaktifkan API bisnis satu per satu.
-4. Tambahkan CI untuk pemeriksaan tipe, migrasi PostgreSQL sementara dari kosong dan dari revisi lama, unit, API, kedua build, pemindaian aset dan dry-run Wrangler. Gunakan port tes terisolasi, sesuaikan proxy dan origin hanya dalam mode tes. Simpan bukti pengujian sesuai standar lokal.
+**Verifikasi lokal 30 Desember 2026.** [Halaman status Vue](../staging/Status.vue) menggunakan komponen merek bersama dan memeriksa API tanpa login. `npm run build:staging` menghasilkan `dist-staging/`. Build demo `npm run build` dan pengembangan `npm run dev:auth` tetap terpisah.
 
-**Lulus bila** demo tetap berfungsi, build staging menampilkan halaman uji tanpa sesi demo, rahasia dan kontrol simulasi, serta tes negatif menolak target produksi dan binding kosong. Semua ini harus bisa diuji tanpa menulis ke cloud.
+- [Worker staging](../server/staging.ts) hanya melayani health dan readiness. [Konfigurasi Wrangler](../server/wrangler.staging.jsonc) memprioritaskan `/api` dan `/api/*`. Rute API asing mengembalikan 404 JSON. Reload `/status` berhasil. Tanpa database, readiness memberi 503. Lingkungan salah dan binding yang belum disetujui ditolak.
+- [Pemilihan database lokal](../server/db/target.ts) terbatas ke dev dan tes. Worker staging tidak mengimpor router lokal. Pisahkan simulator dari [router autentikasi](../server/auth/routes.ts) sebelum memakai kembali rute bisnis di cloud.
+- [Pemeriksaan CI](../.github/workflows/local-staging.yml) mencakup tipe, migrasi, unit, API, browser, build demo dan staging, pemindaian aset dan dry-run. Dua PostgreSQL sementara dari kosong dan dari `0011` mencapai 15 migrasi dan 41 tabel. Tes browser memakai port terpisah dan origin khusus tes. [Langkah verifikasi lokal](instalasi-cloudflare-neon.md#verifikasi-lokal-sebelum-menghubungkan-hyperdrive) tidak memerlukan kredensial cloud.
+
+Workflow belum dijalankan di GitHub Actions. Verifikasi hasil CI di cabang kerja sebelum deploy. Belum ada koneksi Neon atau deploy staging dari tahap ini.
 
 ### M07.2 · Siapkan lingkungan terisolasi
 
-- Ikuti [pemisahan lingkungan](instalasi-cloudflare-neon.md#1-inventarisasi-dan-pemisahan-lingkungan). Usulan nama proyek Neon `rapihin-staging` dan Worker `rapihin-web-staging`. Pakai proyek tersendiri dengan data sintetis. Hindari menyalin data pengguna. Batasi akses staging ke tim uji dan pastikan tidak ada URL alternatif yang membuka akses publik.
+**30 Desember 2026 · M07.2.1 selesai, M07.2.2 selesai untuk peran tanpa login.** Neon staging `proud-shape-36088417` berada di Singapura, PostgreSQL 18.7. Skema `app` masih kosong. Migrator memiliki skema, aplikasi hanya mendapat CONNECT dan USAGE secara eksplisit. Tinjau TEMP bawaan PUBLIC sebelum mengaktifkan login. Belum ada migrasi bisnis.
+
+**M07.2.3 terhambat.** Cloudflare melaporkan `access.api.error.not_enabled`. MCP menolak pengiriman permintaan langganan Free. Pemilik akun harus menyelesaikan [aktivasi Zero Trust](https://developers.cloudflare.com/cloudflare-one/setup/). Batasi akses awal ke satu alamat yang disetujui. Worker produksi `rapihin-web` tetap pada versi `a182f0c1` dengan 100% trafik. Worker staging dan Hyperdrive belum ada.
+
+[Pemeriksaan target](../scripts/staging-target.mjs) telah diuji dengan metadata staging dan kasus negatif. ID Hyperdrive di [daftar tujuan](../server/staging-target.json) masih kosong sehingga validasi deploy ditolak. Belum ada proses deploy atau migrasi cloud yang memanggil pemeriksaan ini. Ikuti [urutan aktivasi](instalasi-cloudflare-neon.md#aktivasi-staging-m072).
+
+- Ikuti [pemisahan lingkungan](instalasi-cloudflare-neon.md#1-inventarisasi-dan-pemisahan-lingkungan). Gunakan proyek Neon `rapihin-staging` yang sudah dibuat dan siapkan Worker `rapihin-web-staging` dengan data sintetis. Hindari menyalin data pengguna. Batasi akses staging ke tim uji dan pastikan tidak ada URL alternatif yang membuka akses publik.
 - Terapkan pemeriksaan tujuan sebelum migrasi atau deploy. Cocokkan akun, Worker, ID proyek Neon, cabang, host, database dan peran dengan daftar target staging. Tolak `dry-lake-10512710` dan `rapihin-web`. Nama database `neondb` saja tidak membuktikan lingkungan. Gunakan kredensial migrator khusus di pekerjaan migrasi terpisah.
 - Hubungkan [Hyperdrive ke endpoint Neon langsung](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/) dengan peran aplikasi terbatas. [Nonaktifkan cache kueri](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/) untuk pembacaan sesi, izin dan saldo. Simpan rahasia runtime di Worker sesuai lingkungan. Verifikasi tujuan build dan deploy secara eksplisit sebelum mengaktifkan pemicu otomatis.
 

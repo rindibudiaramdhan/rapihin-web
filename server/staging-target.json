@@ -1,0 +1,12 @@
+{
+  "account": "adf61519dfa2a79072cd16c4c49449f8",
+  "worker": "rapihin-web-staging",
+  "organization": "org-patient-queen-77813967",
+  "project": "proud-shape-36088417",
+  "branch": "br-aged-poetry-bs8xxfib",
+  "host": "ep-aged-mud-bsd5fqhn.c-7.ap-southeast-1.aws.neon.tech",
+  "database": "neondb",
+  "application": "rapihin_staging_app",
+  "migrator": "rapihin_staging_migrator",
+  "hyperdrive": null
+}

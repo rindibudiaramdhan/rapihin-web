@@ -1,12 +1,12 @@
 # Instalasi Vue, Cloudflare Workers dan Neon PostgreSQL
 
-**Status lokal 29 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Sebanyak 15 migrasi hingga `0014_chat_messages` sudah diterapkan secara lokal. Ikuti [rencana staging M07](kesiapan-produksi.md#m07--rencana-staging-setelah-m06) sebelum menyiapkan cloud. Hyperdrive belum tersedia.
+**Status lokal 30 Desember 2026.** PostgreSQL tersedia melalui [Docker Compose](../compose.local.yaml). [API Hono teruji](testing/backend-local/README.md) melalui Wrangler lokal dan Vite. Kredensial produksi telah dipisahkan dari pemuatan otomatis. Metadata `.neon` masih menunjuk produksi. Sebanyak 15 migrasi hingga `0014_chat_messages` sudah diterapkan secara lokal. Ikuti [rencana staging M07](kesiapan-produksi.md#m07--rencana-staging-setelah-m06) sebelum menyiapkan cloud. Hyperdrive belum tersedia.
 
 **Status Codex, 28 Desember 2026.** Profil Neon CLI `DEFAULT` terverifikasi. Plugin `neon-postgres` 3.1.7 memuat tujuh skill dan konfigurasi MCP Neon. Pemeriksaan langsung melalui MCP berhasil membaca metadata proyek dan cabang `production` di AWS Singapore, PostgreSQL 18. ID cabang cocok dengan konfigurasi lokal. Tidak perlu mengulang instalasi. Lihat [panduan Neon](https://neon.com/prompts/agent-setup.md) untuk pemasangan pada mesin baru.
 
 Mulai dari [langkah 5](#5-migrasi-dan-pengembangan-lokal) sesudah menyiapkan dependensi dan database lokal. Konfigurasi cloud di bawah masih berupa rencana. Untuk menerbitkan demo, gunakan [panduan frontend](deploy-cloudflare.md).
 
-Pertahankan Vue dan Vite di akar proyek. Mulai dengan seluruh aplikasi di komputer pengembang. Di staging dan produksi, gunakan satu Worker per lingkungan untuk melayani `dist/` dan Hono di `/api/*` pada domain yang sama. Tambahkan R2 ketika fitur unggah siap.
+Pertahankan Vue dan Vite di akar proyek. Mulai dengan seluruh aplikasi di komputer pengembang. Di staging dan produksi, gunakan satu Worker per lingkungan untuk melayani aset (`dist-staging/` untuk staging dan `dist/` untuk demo) dan Hono di `/api/*` pada domain yang sama. Tambahkan R2 ketika fitur unggah siap.
 
 ## 1. Inventarisasi dan pemisahan lingkungan
 
@@ -16,14 +16,14 @@ Catat nama Worker, akun, domain, rute, binding, pengaturan build otomatis dan ve
 |---|---|---|---|
 | Development | Vite 5173 dan Wrangler lokal 8787 | PostgreSQL 18 lokal, `rapihin_dev` | `pg` langsung ke `127.0.0.1:5432` |
 | Tes otomatis | Worker uji di mesin atau runner CI | PostgreSQL 18 sementara, `rapihin_test` per proses terisolasi | Langsung ke instance tes |
-| Staging | `rapihin-web-staging` | Proyek Neon baru `rapihin-staging`, database `neondb` | Hyperdrive staging |
+| Staging | `rapihin-web-staging` | `rapihin-staging` (`proud-shape-36088417`), cabang `staging`, database `neondb` | Hyperdrive staging |
 | Produksi | `rapihin-web` | Proyek Neon yang ada `dry-lake-10512710`, cabang `production`, database `neondb` | Hyperdrive produksi |
 
-Nama `rapihin-staging` masih usulan. Kedua database boleh bernama `neondb` karena masing-masing berada di proyek berbeda dengan endpoint dan kredensial tersendiri. Catat ID proyek dan cabang utama staging setelah dibuat. Periksa ID dan host sebelum migrasi, termasuk bila cabang utama staging bernama `production`. Gunakan data fiktif di luar produksi. Promosikan kode dan berkas SQL melalui Git tanpa menyalin isi database.
+Cabang staging `br-aged-poetry-bs8xxfib` memakai endpoint langsung `ep-aged-mud-bsd5fqhn.c-7.ap-southeast-1.aws.neon.tech`. Selalu verifikasi ID dan host sebelum migrasi karena nama database sama di kedua proyek. Gunakan data fiktif di luar produksi. Promosikan kode dan berkas SQL melalui Git tanpa menyalin isi database.
 
 ### Kapasitas Neon Free
 
-Pada 28 Desember 2026, Neon MCP melaporkan paket `free` dan satu proyek di organisasi aplikasi. Rencana ini memakai dua proyek setelah staging dibuat. Development dan tes otomatis tidak memakai kuota Neon.
+Pada 28 Desember 2026, Neon MCP melaporkan paket `free` dan satu proyek di organisasi aplikasi. Pada 30 Desember 2026, proyek staging dibuat terpisah dari produksi. Development dan tes otomatis tidak memakai kuota Neon.
 
 | Batas | Paket Free |
 |---|---|
@@ -64,8 +64,8 @@ Jalankan `npm ci` dari akar proyek dengan Node.js 22.12+ atau 24 LTS. Dependensi
 
 ### Staging dan produksi di Neon
 
-1. Buat hanya proyek staging `rapihin-staging` di [AWS Singapore](https://neon.com/docs/introduction/regions) (`aws-ap-southeast-1`) dengan PostgreSQL 18. Gunakan database `neondb` pada cabang utama proyek baru. Pertahankan proyek produksi yang sudah ada. Samakan ekstensi yang digunakan aplikasi di ketiga lingkungan.
-2. Buat peran migrasi yang memiliki skema aplikasi dan peran login aplikasi dengan hak minimum. Untuk peran aplikasi gunakan SQL agar tidak otomatis menerima [hak administratif Neon](https://neon.com/docs/manage/roles). Berikan akses koneksi, penggunaan skema, operasi tabel dan sequence sesuai kebutuhan. Sertakan pemberian hak untuk objek baru dalam migrasi. Uji bahwa aplikasi dapat membaca dan menulis data yang diizinkan tetapi tidak dapat mengubah skema atau riwayat migrasi.
+1. Proyek `rapihin-staging` sudah dibuat di [AWS Singapore](https://neon.com/docs/introduction/regions) (`aws-ap-southeast-1`) dengan PostgreSQL 18. Gunakan database `neondb` pada cabang utama proyek baru. Pertahankan proyek produksi yang sudah ada. Samakan ekstensi yang digunakan aplikasi di ketiga lingkungan.
+2. Pada 30 Desember 2026, `rapihin_staging_migrator` sudah memiliki skema `app` dan `rapihin_staging_app` memiliki CONNECT serta USAGE tanpa hak CREATE di `app` maupun `public`. Keduanya NOLOGIN, tanpa sandi, dan mewarisi TEMP melalui PUBLIC. Tinjau kebutuhan TEMP lalu siapkan kredensial terpisah dan aktifkan login hanya saat diperlukan. Untuk peran aplikasi gunakan SQL agar tidak otomatis menerima [hak administratif Neon](https://neon.com/docs/manage/roles). Berikan akses koneksi, penggunaan skema, operasi tabel dan sequence sesuai kebutuhan. Sertakan pemberian hak untuk objek baru dalam migrasi. Uji bahwa aplikasi dapat membaca dan menulis data yang diizinkan tetapi tidak dapat mengubah skema atau riwayat migrasi.
 3. Di **Connect**, pilih cabang, database dan peran. Nonaktifkan **Connection pooling**. Ambil URL TLS langsung untuk setiap peran. Periksa hostname tanpa `-pooler`. Simpan URL aplikasi staging atau produksi di Hyperdrive dan URL migrasi di secret CI lingkungan terkait.
 
 | Variabel atau binding | Tempat penggunaan | Nilai |
@@ -83,25 +83,27 @@ Untuk development gunakan [konfigurasi Wrangler lokal](../server/wrangler.local.
 
 Di dashboard **Hyperdrive**, buat konfigurasi staging memakai URL aplikasi staging dari langkah 3. Aktifkan TLS, nonaktifkan cache kueri dan uji koneksi. Salin ID konfigurasi. Ulangi dengan kredensial produksi saat lingkungan itu siap. Hyperdrive menangani pooling sesuai [panduan Neon di Cloudflare](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/).
 
-Contoh ini dirancang untuk berkas terpisah `server/wrangler.staging.jsonc` setelah M07.1. Pertahankan konfigurasi deploy produksi. Gunakan ID Hyperdrive staging yang sudah diverifikasi saat M07.2.
+### Aktivasi staging M07.2
 
-```json
-{
-  "name": "rapihin-web-staging",
-  "main": "index.ts",
-  "compatibility_date": "2026-12-17",
-  "compatibility_flags": ["nodejs_compat"],
-  "vars": { "APP_ENV": "staging" },
-  "assets": {
-    "directory": "../dist-staging",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*"]
-  },
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<ID_STAGING>" }]
-}
+1. Verifikasi akun dan proyek melalui MCP. Setelah proyek terpisah dibuat, isi `project`, `branch` dan `host` dalam [daftar tujuan](../server/staging-target.json) dari metadata Neon. Gunakan ID cabang dan hostname langsung tanpa protokol, port atau kredensial. Jangan ubah `.neon` yang menunjuk produksi.
+2. Siapkan peran aplikasi dan migrator terpisah sesuai langkah 3. Tambahkan ID Hyperdrive staging setelah memeriksa endpoint, peran, TLS dan cache. Jangan menerapkan migrasi lokal mentah ke Neon.
+3. Pemilik akun membuka [Zero Trust](https://developers.cloudflare.com/cloudflare-one/setup/), memilih nama tim dan paket Free, lalu menyelesaikan langkah pembayaran di dashboard. MCP tidak mengirim permintaan langganan. Batasi hostname staging ke identitas tim yang disetujui. Pertahankan `workers_dev: false` dan `preview_urls: false`. Uji penolakan anonim dan pengguna di luar tim. Pastikan hanya operator yang dapat memanggil readiness.
+4. Hubungkan `checkCloudTarget` dari [skrip validasi](../scripts/staging-target.mjs) ke proses migrasi dan deploy. Gunakan metadata aktual dari layanan terkait. Jangan menyalin nilai target sebagai hasil observasi atau menetapkan `accessVerified` hanya karena konfigurasi ada. Uji proteksi sebelum mengaktifkan koneksi aplikasi. Perintah Wrangler langsung tidak menjalankan pemeriksaan ini.
+5. Bandingkan versi dan persentase trafik produksi sebelum dan sesudah. Simulasikan gangguan pada staging saja. Periksa bahwa operator menerima 503 tanpa rincian koneksi, kemudian 200 setelah pemulihan.
+
+### Verifikasi lokal sebelum menghubungkan Hyperdrive
+
+Gunakan [konfigurasi staging](../server/wrangler.staging.jsonc) secara eksplisit. Dari akar repositori dengan dependensi dan database lokal siap, jalankan perintah berikut. Gunakan Node 22.17, Docker dengan citra PostgreSQL 18 Alpine dan Edge di Windows atau atur `CHROMIUM_PATH` ke lokasi Chrome atau Chromium.
+
+```sh
+npm run build:staging
+npm run test:staging
+npm run test:migrations
 ```
 
-Pilih berkas staging secara eksplisit dengan `--config server/wrangler.staging.jsonc` saat menjalankan Wrangler dari akar repositori. Contoh ini tidak memiliki target produksi. Jalankan dry-run sebelum deploy dan periksa nama Worker serta binding.
+Untuk melihat halaman status, jalankan `npx wrangler dev --local --config server/wrangler.staging.jsonc` lalu buka `/status` di alamat lokal Wrangler. Status API terhubung hanya menguji `/api/health`. Tanpa koneksi database, `/api/ready` harus memberi 503. Login dan API transaksi belum tersedia. `test:staging` memeriksa konfigurasi, aset, browser dan dry-run tanpa deploy. `test:migrations` membuat dua kontainer sementara dengan port acak dan menghentikannya setelah pengujian.
+
+Pada M07.2, setelah target diverifikasi, tambahkan `hyperdrive` dengan binding `HYPERDRIVE` dan ID staging ke konfigurasi tersebut. Perbarui validasi target di [tes staging](../tests/integration/staging.test.mjs) serta [Worker staging](../server/staging.ts) bersamaan. Versi M07.1 sengaja menolak semua binding database. Jangan aktifkan endpoint publik sebelum pembatasan akses tim tersedia.
 
 [Worker](../server/index.ts) baru mendukung pemeriksaan database lokal. Sebelum rilis, tambahkan koneksi staging dan produksi melalui `env.HYPERDRIVE.connectionString`, otorisasi pemeriksaan operator dan penanganan kegagalan. Jangan gunakan URL Neon sebagai cadangan. Ikuti [contoh Drizzle untuk Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/).
 
@@ -151,7 +153,7 @@ Migrasi 0000–0014 menggunakan `current_setting('rapihin.app_role')` untuk memb
 
 Pertahankan Cloudflare Workers Builds untuk produksi dari `main`. Gunakan CI terpisah untuk menguji [migrasi](rencana-database.md) dan kendalikan urutan rilis sesuai [kriteria pilot](kesiapan-produksi.md). Jangan menjalankan deploy kedua dari GitHub Actions untuk revisi dan lingkungan yang sama.
 
-1. Dari checkout bersih jalankan `npm ci`, buat tipe Wrangler, periksa TypeScript, jalankan regresi dan tes database terisolasi, lalu `npm run build` untuk demo dan `npm run build:staging` untuk staging setelah M07.1. Daftarkan tes backend dan database terlebih dahulu sesuai [rencana pengujian](rencana-neon.md#pengembangan-pengujian-dan-rilis).
-2. Setelah konfigurasi tersedia, validasi paket dengan `npx wrangler deploy --dry-run --config server/wrangler.staging.jsonc`. Periksa nama Worker, binding dan target migrasi. Untuk rilis yang memerlukan skema, jalankan migrasi staging yang sudah ditinjau satu kali dengan akses eksklusif antarproses rilis, lalu `npx wrangler deploy --config server/wrangler.staging.jsonc`.
+1. Dari checkout bersih jalankan `npm ci`, buat tipe Wrangler, periksa TypeScript, jalankan regresi dan tes database terisolasi, lalu `npm run build` untuk demo dan `npm run build:staging` untuk staging. Daftarkan tes backend dan database terlebih dahulu sesuai [rencana pengujian](rencana-neon.md#pengembangan-pengujian-dan-rilis).
+2. Validasi paket dengan `npm run test:staging`. Selesaikan [aktivasi staging](#aktivasi-staging-m072) sebelum deploy. Untuk rilis yang memerlukan skema, jalankan migrasi staging yang sudah ditinjau satu kali dengan akses eksklusif antarproses rilis. Deploy melalui proses yang memeriksa tujuan kembali sebelum menulis.
 3. Uji URL login langsung, 404 JSON, koneksi Hyperdrive dan isolasi data antar akun. Simulasikan kegagalan database di staging dan pastikan respons 503 tanpa detail koneksi. Catat hasil sesuai [standar pengujian](testing/README.md).
 4. Setelah staging lulus dan build produksi aplikasi terhubung ke API sudah menggantikan build demo dalam proses rilis yang disetujui, validasi kandidat produksi dengan `npx wrangler deploy --dry-run`. Terapkan migrasi kompatibel melalui job produksi yang dilindungi. Blokir promosi ke `main` sampai migrasi berhasil untuk kandidat yang sama. Workers Builds menjalankan `npm run build` dan `npx wrangler deploy` tanpa flag lingkungan. Verifikasi rute dan koneksi tanpa simulasi gangguan. Jika gagal, ikuti [prosedur pemulihan](rencana-neon.md#pemulihan-dan-perpindahan-penyedia).

@@ -2,22 +2,23 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
 import * as schema from './schema'
+import { localTarget } from './target'
 
 export type LocalBindings = {
   APP_ENV: string
+  LOCAL_TEST_ORIGIN?: string
   LOCAL_DB_PASSWORD: string
   LOCAL_OTP_KEY?: string
   LOCAL_PAYMENT_KEY?: string
 }
 
 export async function withDatabase<T>(env: LocalBindings, action: (client: Client) => Promise<T>) {
-  if (!['local', 'test'].includes(env.APP_ENV) || !/^[a-f0-9]{64}$/.test(env.LOCAL_DB_PASSWORD)) {
+  const target = localTarget(env)
+  if (!target || !/^[a-f0-9]{64}$/.test(env.LOCAL_DB_PASSWORD)) {
     throw new Error('Local database unavailable')
   }
-  const test = env.APP_ENV === 'test'
-  const database = test ? 'rapihin_test' : 'rapihin_dev'
   const client = new Client({
-    host: '127.0.0.1', port: test ? 5433 : 5432, database, user: database + '_app',
+    ...target, user: target.database + '_app',
     password: env.LOCAL_DB_PASSWORD, ssl: false,
     connectionTimeoutMillis: 2500, query_timeout: 2500,
   })

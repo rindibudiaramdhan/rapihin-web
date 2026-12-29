@@ -18,7 +18,7 @@ test('the local runner rejects cloud targets before connecting', () => {
 function scenario(name, body) {
   test(name, async () => {
     const db = new Client({
-      host: '127.0.0.1', port: 5433, database: 'rapihin_test',
+      host: '127.0.0.1', port: Number(process.env.IDENTITY_TEST_PORT || 5433), database: 'rapihin_test',
       user: 'rapihin_test_app', ssl: false, connectionTimeoutMillis: 5000,
       password: readFileSync(new URL('../../.local-db/test/app', import.meta.url), 'utf8'),
     })

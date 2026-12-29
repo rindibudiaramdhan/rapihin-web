@@ -11,7 +11,6 @@ const ids = []
 const fixture = await authFixture(ids)
 const dir = process.env.QA_DIR || 'docs/testing/m06-6/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
-const base = 'http://127.0.0.1:5173'
 let browser, demo, server
 try {
   const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -53,9 +52,9 @@ try {
     assert.ok((await page.context().cookies()).some(c => c.name === 'rapihin_session' && c.httpOnly))
   }
 
-  demo = await createServer({ server: { host: '127.0.0.1', port: 5198, strictPort: true } })
+  demo = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   await demo.listen()
-  await page.goto('http://127.0.0.1:5198/customer/login')
+  await page.goto(new URL('/customer/login', demo.resolvedUrls.local[0]).href)
   await page.locator('.login-form').waitFor()
   assert.equal(await page.locator('.local-auth').count(), 0)
   await snap('U1-demo')
@@ -63,6 +62,7 @@ try {
   demo = null
 
   server = await startAuth({ watch: false, bindings: fixture.bindings })
+  const base = server.origin
   await page.addInitScript(() => sessionStorage.setItem('rapih.in.login-demo', 'admin'))
   await page.goto(base + '/customer')
   await page.locator('#identifier').waitFor()
