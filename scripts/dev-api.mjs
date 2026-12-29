@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { unstable_dev } from 'wrangler'
@@ -6,7 +7,8 @@ import { localOtpKey } from './local-otp.mjs'
 export function localBindings() {
   const password = readFileSync(new URL('../.local-db/dev/app', import.meta.url), 'utf8')
   if (!/^[a-f0-9]{64}$/.test(password)) throw new Error('Invalid local database credential')
-  return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey() }
+  return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey(),
+    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex') }
 }
 
 export function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {

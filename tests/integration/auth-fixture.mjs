@@ -15,6 +15,10 @@ export async function authFixture(ids, key = randomBytes(32).toString('hex')) {
         AND outcome='success' AND object_id=ANY($1::uuid[])`, [ids])
       const users = rows.map(row => row.actor_id)
       await db.query('BEGIN')
+      const payments = 'SELECT p.id FROM app.payments p JOIN app.orders o ON p.order_id=o.id WHERE o.customer_id=ANY($1)'
+      await db.query('DELETE FROM app.receipts WHERE payment_id IN (' + payments + ')', [users])
+      await db.query('DELETE FROM app.payment_events WHERE payment_id IN (' + payments + ')', [users])
+      await db.query('DELETE FROM app.payments WHERE id IN (' + payments + ')', [users])
       await db.query('DELETE FROM app.order_quotes WHERE order_id IN (SELECT id FROM app.orders WHERE customer_id=ANY($1))', [users])
       await db.query('DELETE FROM app.order_weight_records WHERE order_id IN (SELECT id FROM app.orders WHERE customer_id=ANY($1))', [users])
       await db.query('DELETE FROM app.order_assignments WHERE partner_id=ANY($1) OR order_id IN (SELECT id FROM app.orders WHERE customer_id=ANY($1))', [users])
@@ -37,6 +41,7 @@ export async function authFixture(ids, key = randomBytes(32).toString('hex')) {
       await db.query('COMMIT')
     } finally { await db.end() }
   }
-  const bindings = { APP_ENV: 'test', LOCAL_DB_PASSWORD: secret('app'), LOCAL_OTP_KEY: key }
+  const bindings = { APP_ENV: 'test', LOCAL_DB_PASSWORD: secret('app'), LOCAL_OTP_KEY: key,
+    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex') }
   return { db, bindings, cleanup }
 }

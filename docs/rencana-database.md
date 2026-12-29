@@ -7,7 +7,7 @@
 - Pemeriksaan metadata Neon MCP `get_database_tables` untuk `neondb` di cabang `production` mengembalikan `[]`. Tidak ada tabel yang terlihat di database tersebut. Pemeriksaan ini tidak mencakup database lain atau isi baris.
 - [neon.ts](../neon.ts) mengatur layanan dan kebijakan cabang. Per 29 Desember 2026 [skema Drizzle M01](../server/db/schema/identity.ts) dan [migrasi pertama](../db/migrations/0000_m01_identity.sql) sudah diterapkan di PostgreSQL lokal. [PRD bagian 5 dan 6](../platform_setrika_prd_arsitektur.md) memuat model awal.
 - [Login](../src/auth.js), [pendaftaran mitra](../src/applicants.js), [pesanan](../src/useOrders.js), [percobaan bayar](../src/customer/paymentAttempt.js), [pencairan](../src/partner/usePayouts.js) dan [chat](../src/customer/useDemoChat.js) masih memakai memori atau penyimpanan browser. Mulai database dengan data referensi yang disetujui. Jangan impor akun, identitas, status bayar, riwayat atau saldo demo. Jika ada data operasional di luar repo, inventarisasi dan rekonsiliasi lebih dahulu.
-- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sepuluh tabel M03 serta katalog empat peran. Sisa M02–M03 dan M04–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+- `rapihin_dev` dan `rapihin_test` memiliki enam tabel M01, sembilan tabel M02, sepuluh tabel M03, tiga tabel M04 serta katalog empat peran. Sisa M02–M04 dan M05–M06 masih berupa rencana. Neon staging dan produksi belum menerima migrasi ini. Ikuti [panduan lokal](instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Relasi inti
 
@@ -105,7 +105,7 @@ POST `/api/auth/dispatch/respond` menerima `id` tawaran dan `decision` (`accept`
 - `/measure` menerima `amount` dalam gram atau potong sesuai unit item. Server memakai tarif, minimum dan ongkir yang disalin saat checkout, membulatkan jasa ke rupiah terdekat lalu menambahkan ongkir. Pengukuran dari `pickup` atau `disputed` selalu membuat revisi baru dan membawa status ke `review`.
 - `/decide` hanya untuk customer pemilik saat `review`. Kirim `revision` harga dan `decision`. Nilai `dispute` mengharuskan `reason` 1–300 karakter dan memindahkan status ke `disputed`. Nilai `approve` menyetujui revisi terbuka dan memindahkan status ke `payment`. Hasil pengukuran, harga, alasan dan waktu tersedia di `quotes` kedua pihak. Tiap perubahan status menulis riwayat dan audit dalam transaksi yang sama.
 
-Pembayaran, bukti foto, serah terima dan pelepasan tugas setelah layanan selesai belum tersedia. M04 harus memakai total dari revisi yang disetujui.
+Bukti foto, serah terima dan pelepasan tugas setelah layanan selesai belum tersedia. Pembayaran simulasi memakai total dari revisi yang disetujui.
 
 | Tabel | Kolom dan aturan |
 |---|---|
@@ -129,6 +129,12 @@ Ikuti [status customer](../src/orders.js) dan [tugas mitra](../src/partner/workf
 **Contoh uji dari demo.** Untuk layanan reguler 0,5 kg dengan minimum tagihan 1 kg, tarif Rp7.000/kg dan ongkir Rp10.000, estimasi Rp17.000. Hasil aktual 1,2 kg menghasilkan Rp18.400. Layanan `pcs` hanya menerima jumlah potong bulat positif. Batas input kg demo 500–30.000 gram kelipatan 100 gram. Uji kembali minimum, pembulatan dan batas dengan pemilik bisnis sebelum menjadikannya aturan produksi.
 
 ### M04 · Pembayaran dan pengembalian dana
+
+**Tersedia lokal.** [Migrasi 0006](../db/migrations/0006_m04_payments.sql) menambah `payments`, `payment_events` serta `receipts`. [API simulasi](../server/auth/payments.ts) hanya tersedia dalam mode local dan test. Tabel di bawah juga mencakup rancangan lanjutan. Refund, outbox, rekonsiliasi operasional, kredensial dan webhook penyedia nyata belum diterapkan.
+
+- POST `/api/auth/payments/issue` menerima `code` dan `method` (`QRIS` atau `VA`). Server memeriksa pemilik, mengunci pesanan dan menyalin total IDR dari revisi disetujui. Satu tagihan aktif per pesanan. Pengulangan metode sama mengembalikan referensi yang sama. Ganti metode setelah gagal atau lewat tenggat 15 menit. Daftar pesanan menampilkan status kedaluwarsa dari jam server. Baris lama diperbarui saat penerbitan berikutnya.
+- POST `/api/auth/payments/simulate` menerima `reference` dan `kind` (`paid` atau `failed`) milik customer. Simulator membentuk dan menandatangani notifikasi lokal di server. Hanya mode test membuka POST `/api/auth/payments/webhook` untuk menguji handler yang sama dengan tanda tangan atas isi permintaan. Protokol ini khusus simulasi.
+- Notifikasi yang lolos verifikasi dicatat satu kali per ID kejadian. Referensi asing dan rincian yang tidak cocok dicatat untuk ditinjau. Pembayaran berhasil pada tagihan yang sudah gagal atau kedaluwarsa masuk `reconcile`. Hanya pelunasan yang diterapkan mengubah pesanan menjadi `paid` dan membuat satu kuitansi dalam transaksi yang sama. Tidak ada pencairan otomatis. GET `/api/auth/orders/list` memuat riwayat percobaan dan kuitansi milik customer.
 
 | Tabel | Kolom dan aturan |
 |---|---|

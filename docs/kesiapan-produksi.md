@@ -1,6 +1,6 @@
 # Tahapan menuju rilis produksi rapih.in
 
-**Penilaian 29 Desember 2026 · belum siap menerima transaksi nyata.** API lokal berhasil mengakses PostgreSQL. [Checkout](../README.md#checkout-lokal) dan [penugasan](../README.md#penugasan-lokal) sudah diuji lokal. [Penjemputan dan harga aktual](../README.md#penjemputan-dan-harga-aktual) telah diuji sampai status menunggu pembayaran. Pembayaran, integrasi cloud dan alur produksi belum diuji secara terpadu.
+**Penilaian 29 Desember 2026 · belum siap menerima transaksi nyata.** API lokal berhasil mengakses PostgreSQL. [Checkout](../README.md#checkout-lokal) dan [penugasan](../README.md#penugasan-lokal) sudah diuji lokal. [Penjemputan dan harga aktual](../README.md#penjemputan-dan-harga-aktual) telah diuji sampai status menunggu pembayaran. [Pembayaran simulasi](../README.md#pembayaran-simulasi-lokal) sudah diuji hingga kuitansi. Pembayaran nyata, integrasi cloud dan alur produksi belum diuji secara terpadu.
 
 ## Titik awal
 
@@ -54,4 +54,4 @@ Hentikan perluasan bila terjadi kebocoran data, pembayaran ganda, selisih saldo 
 
 ## Paket kerja pertama
 
-[Alamat dan ketersediaan](../README.md#alamat-dan-ketersediaan-lokal) sudah diuji lokal. Lanjutkan dengan M04 untuk pembayaran lokal berdasarkan revisi yang disetujui. Tetapkan batas waktu mulai jemput, bukti serah terima, jumlah revisi dan proses eskalasi sengketa sebelum pilot. Tentukan penanganan pesanan yang tidak mendapat mitra sebelum slot dimulai. Sepakati wilayah nyata, tarif, batas waktu tawaran dan batas pesanan bersamaan. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.
+[Alamat dan ketersediaan](../README.md#alamat-dan-ketersediaan-lokal) sudah diuji lokal. Lanjutkan alur setelah lunas dengan penyetrikaan, pengantaran, serah terima dan pelepasan kapasitas mitra. Sebelum pembayaran nyata, lengkapi M04 dengan rekonsiliasi, refund, outbox dan integrasi penyedia. Tetapkan batas waktu mulai jemput, bukti serah terima, jumlah revisi dan proses eskalasi sengketa sebelum pilot. Tentukan penanganan pesanan yang tidak mendapat mitra sebelum slot dimulai. Sepakati wilayah nyata, tarif, batas waktu tawaran dan batas pesanan bersamaan. Tetapkan syarat dokumen dan kelulusan pelatihan sebelum aktivasi nyata. Sebelum staging, pilih penyedia OTP, kebijakan sesi staf, pemulihan akun, pembatasan per sumber, retensi audit dan pengelolaan rahasia. Uji isolasi CI serta konfigurasi cookie HTTPS. Jangan menjalankan migrasi produksi selama tahap ini.

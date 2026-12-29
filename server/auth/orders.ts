@@ -6,6 +6,7 @@ import { withDatabase } from '../db/local'
 import { transaction } from './service'
 import { input, record, uuid } from './profile-utils'
 import { price, quoteHistory } from './quotes'
+import { paymentHistory } from './payments'
 
 const slots = ['08:00','13:00','16:00']
 const fields = ['address','tariff','perfume','amount','day','slot']
@@ -107,7 +108,7 @@ export function orderRoutes(guard: typeof requireRoles) {
     const { rows } = await withDatabase(c.env, db => db.query(`
       SELECT o.public_code AS code,o.status,o.version,o.address_snapshot AS address,o.perfume_name AS perfume,
         o.slot_start AS start,o.slot_end AS "end",i.name,i.amount,i.unit,i.estimate,
-        ${quoteHistory},
+        ${quoteHistory},${paymentHistory},
         (SELECT json_agg(json_build_object('version',h.version,'status',h.to_status,'at',h.created_at) ORDER BY h.version)
           FROM app.order_status_histories h WHERE h.order_id=o.id) AS history
       FROM app.orders o JOIN app.order_items i ON i.order_id=o.id

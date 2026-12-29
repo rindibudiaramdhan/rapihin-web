@@ -29,7 +29,7 @@ async function inbox(db: Client, partner: string) {
     o.status,o.version,${quoteHistory}
     FROM app.order_assignments x JOIN app.orders o ON o.id=x.order_id
     JOIN app.order_items i ON i.order_id=o.id
-    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN ('accepted','pickup','review','disputed','payment')`,[partner])
+    WHERE x.partner_id=$1 AND x.ended_at IS NULL AND o.status IN ('accepted','pickup','review','disputed','payment','paid')`,[partner])
   if (task) return { offers: [], task }
 
   await db.query(`UPDATE app.order_offers SET state='expired'

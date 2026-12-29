@@ -9,7 +9,7 @@ import { authFixture } from './auth-fixture.mjs'
 
 const ids = []
 const fixture = await authFixture(ids)
-const dir = process.env.QA_DIR || 'docs/testing/m03-weight/bukti/' + Date.now()
+const dir = process.env.QA_DIR || 'docs/testing/m04/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5173'
 let browser, demo, server
@@ -314,6 +314,27 @@ try {
   await page.getByText('Harga disetujui. Pembayaran belum diterima.').waitFor()
   await snap('approved')
   console.log('W4 pickup, dispute, revised price, persisted payment pending ok')
+  await buy('Buat tagihan QRIS').click()
+  await buy('Simulasikan gagal').waitFor()
+  await snap('qris',customer)
+  await buy('Simulasikan gagal').click()
+  await customer.getByText('Tagihan sebelumnya gagal.').waitFor()
+  await snap('gagal',customer)
+  await buy('Buat tagihan Virtual Account').click()
+  await buy('Simulasikan berhasil').waitFor()
+  await snap('va',customer)
+  await buy('Simulasikan berhasil').click()
+  await customer.getByText('Kuitansi simulasi').waitFor()
+  await customer.reload()
+  await customer.getByText('Virtual Account · Lunas Rp17.000').waitFor()
+  await customer.getByText('Riwayat pembayaran').click()
+  await customer.getByText(/QRIS · Rp17.000 · Gagal/).waitFor()
+  assert.equal(await customer.locator('.receipt').count(),1)
+  await snap('kuitansi',customer)
+  await button('Perbarui tugas').click()
+  await page.getByText('Pembayaran simulasi diterima.').waitFor()
+  await snap('mitra-lunas')
+  console.log('B4 QRIS failed, VA paid, receipt after reload, partner paid ok')
   console.log('P4 customer, HR revision, training, active after reload ok')
   console.log('U3 relogin, staff restrictions, mitra phone ok')
 

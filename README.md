@@ -19,7 +19,7 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 25 tabel M01–M03 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 28 tabel M01–M04 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ## Backend lokal
 
@@ -29,7 +29,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0005 M03, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0006 M04, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
 2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
@@ -53,7 +53,7 @@ Di `/mitra`, setelah aktivasi pilih Cilandak atau Pasar Minggu (area contoh), ce
 
 Jalankan `npm run dev:auth`. Setelah masuk sebagai customer dan menambahkan alamat, pilih **Pesan setrika** di `/customer`. Pilih layanan, jumlah, parfum dan waktu jemput. Pilih **Hitung estimasi** lalu **Konfirmasi pesanan**. Contoh reguler 0,5 kg dikenai minimum 1 kg sehingga estimasinya Rp17.000 termasuk antar jemput.
 
-Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra dan setelah diterima sebelum penjemputan. Foto dan pembayaran belum terhubung.
+Jika respons terputus, ulangi konfirmasi di formulir yang sama. Jika sudah memuat ulang halaman, periksa **Pesanan saya** sebelum membuka formulir baru. **Rincian dan riwayat** menampilkan perubahan status. Pembatalan tersedia saat menunggu mitra dan setelah diterima sebelum penjemputan. Foto dan layanan pembayaran nyata belum terhubung.
 
 ### Penugasan lokal
 
@@ -65,7 +65,15 @@ Tampilan aktif memeriksa pembaruan setiap 15 detik. Gunakan **Perbarui pesanan**
 
 Di `/mitra` pilih **Mulai penjemputan** setelah menerima tugas. Pembatalan customer ditutup sejak tahap ini. Simulasi lokal mengizinkan mulai sebelum jam jemput agar alur bisa diuji. Setelah menerima pakaian, masukkan berat aktual (0,5 hingga 30 kg dengan langkah 0,1 kg) atau jumlah potong bulat positif. Pilih **Kirim hasil pengukuran**.
 
-Di `/customer` periksa rincian jasa dan ongkir. Untuk koreksi pilih **Minta tinjauan ulang** dan isi alasan. Mitra melihat alasan itu dan mengirim hasil baru. Customer dapat membuka riwayat harga lalu menyetujui total terbaru. Status **Menunggu pembayaran** adalah akhir alur lokal saat ini. Tugas masih menempati kapasitas mitra sampai alur berikutnya tersedia.
+Di `/customer` periksa rincian jasa dan ongkir. Untuk koreksi pilih **Minta tinjauan ulang** dan isi alasan. Mitra melihat alasan itu dan mengirim hasil baru. Customer dapat membuka riwayat harga lalu menyetujui total terbaru. Setelah disetujui, status berubah menjadi **Menunggu pembayaran**. Tugas masih menempati kapasitas mitra sampai alur berikutnya tersedia.
+
+### Pembayaran simulasi lokal
+
+Gunakan `npm run dev:auth`. Setelah menyetujui harga di `/customer`, pilih **Buat tagihan QRIS** atau **Buat tagihan Virtual Account**. Server membuat referensi fiktif yang berlaku 15 menit. Simulasi tidak menghasilkan kode yang dapat dibayar, menghubungi bank, atau memindahkan uang.
+
+- Pilih **Simulasikan gagal** untuk mencoba lagi dengan metode lain. Setelah tenggat lewat, perbarui pesanan untuk membuat tagihan baru.
+- Pilih **Simulasikan berhasil** untuk melihat kuitansi dan riwayat pembayaran. Perbarui tugas di `/mitra` untuk memeriksa status lunas simulasi.
+- Jika koneksi terputus, perbarui pesanan sebelum mencoba lagi. Tahap ini berhenti pada status lunas simulasi. Penyetrikaan dan penyelesaian tugas masih menunggu implementasi di mode lokal.
 
 ### API autentikasi lokal
 

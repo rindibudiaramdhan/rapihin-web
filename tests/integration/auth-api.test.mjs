@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { authFixture } from './auth-fixture.mjs'
 import { createServer } from 'vite'
 import { startApi } from '../../scripts/dev-api.mjs'
@@ -149,6 +149,7 @@ test('local authentication on rapihin_test', async t => {
         assert.equal((await measure(1200,3,{ total:1 })).status,400)
         assert.equal((await measure(kg ? 1200 : 2)).status,204)
         const first = (await read()).quotes[0]
+        assert.equal((await call('payments/issue',{ code,method:'QRIS' },customer)).status,409)
         assert.equal(first.total,kg ? '18400' : '40000')
         assert.equal((await measure(1200)).status,409)
         const decision = (actor,version,revision,extra={}) =>
@@ -167,6 +168,7 @@ test('local authentication on rapihin_test', async t => {
         assert.deepEqual(final.quotes.map(q => [q.revision,q.decision,q.total,q.reason]),
           [[1,'disputed',first.total,'Cek ulang'],[2,'approved',kg ? '17000' : '55000',null]])
         assert.deepEqual((await sync(partnerCookie)).task.quotes,final.quotes)
+        await checkPayments({ code,customer,otherCustomer,partnerCookie,read,call,bindings,db,sync,kg })
       }
     })
   })
@@ -415,3 +417,60 @@ test('local authentication on rapihin_test', async t => {
     } finally { await other.stop() }
   })
 })
+
+async function checkPayments({ code,customer,otherCustomer,partnerCookie,read,call,bindings,db,sync,kg }) {
+  const issue = (method,actor=customer) => call('payments/issue',{ code,method },actor)
+  const simulate = (reference,kind,actor=customer) => call('payments/simulate',{ reference,kind },actor)
+  const amount = kg ? '17000' : '55000'
+  assert.equal((await issue('VA',otherCustomer)).status,409)
+  assert.equal((await issue('VA',partnerCookie)).status,403)
+  assert.equal((await call('payments/issue',{ code,method:'VA',amount:'1' },customer)).status,400)
+  const [a,b] = await Promise.all([issue('QRIS'),issue('QRIS')])
+  assert.equal(a.status,200)
+  const { reference:first } = await a.json()
+  assert.equal((await b.json()).reference,first)
+  assert.equal((await issue('VA')).status,409)
+  assert.equal((await simulate(first,'paid',otherCustomer)).status,409)
+  assert.equal((await simulate(first,'failed')).status,200)
+  assert.equal((await read()).payments[0].status,'failed')
+  const { reference:old } = await (await issue('VA')).json()
+  await db.query(`UPDATE app.payments SET created_at=now()-interval '16 minutes',
+    expires_at=now()-interval '1 minute' WHERE external_id=$1`,[old])
+  assert.equal((await simulate(old,'paid')).status,409)
+  assert.equal((await read()).payments.find(p => p.reference === old).status,'expired')
+  const method = kg ? 'QRIS' : 'VA'
+  const { reference } = await (await issue(method)).json()
+  const notice = { event:randomUUID(),reference,amount,currency:'IDR',kind:'paid' }
+  const post = (event,signature) => call('payments/webhook',event,'',{
+    'X-Local-Signature':signature ?? createHmac('sha256',bindings.LOCAL_PAYMENT_KEY)
+      .update(JSON.stringify(event)).digest('hex'),
+  })
+  const send = async changes => (await (await post({ ...notice,event:randomUUID(),...changes })).json()).outcome
+  assert.equal((await post(notice,'a'.repeat(64))).status,401)
+  assert.equal(await send({ amount:'1' }),'mismatch')
+  assert.equal(await send({ currency:'USD' }),'mismatch')
+  const unknown = randomUUID()
+  try {
+    assert.equal(await send({ reference:unknown }),'unmatched')
+  } finally {
+    await db.query('DELETE FROM app.payment_events WHERE external_id=$1 AND payment_id IS NULL',[unknown])
+  }
+  assert.equal((await read()).status,'payment')
+  const concurrent = await Promise.all([post(notice),post(notice)])
+  const outcomes = await Promise.all(concurrent.map(async r => (await r.json()).outcome))
+  assert.deepEqual(outcomes.sort(),['applied','duplicate'])
+  assert.equal(await send({ kind:'expired' }),'ignored')
+  assert.equal(await send({ reference:old }),'reconcile')
+  const final = await read()
+  assert.equal(final.status,'paid')
+  assert.deepEqual(final.payments.map(p => [p.reference,p.status]),
+    [[reference,'paid'],[first,'failed'],[old,'reconcile']])
+  assert.equal(final.payments.filter(p => p.receipt).length,1)
+  assert.equal(final.payments[0].receipt.details.total,amount)
+  assert.equal(final.payments[0].receipt.details.revision,2)
+  assert.equal(final.payments[0].receipt.details.method,method)
+  assert.equal(final.history.filter(h => h.status==='paid').length,1)
+  assert.equal((await issue('QRIS')).status,409)
+  assert.equal((await sync(partnerCookie)).task.status,'paid')
+  console.log('B2 and B3 approved amount, expiry, duplicate webhook and reconciliation ok',method)
+}

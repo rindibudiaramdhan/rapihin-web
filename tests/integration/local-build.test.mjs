@@ -26,6 +26,10 @@ test('Local database credentials stay out of dist and Vite responses', async t =
   for (const path of assets) {
     const data = readFileSync(path)
     assert.equal(values.some(value => value && data.includes(value)), false)
+    // The standalone demo also has generic simulation buttons. Match the local portal specifically.
+    for (const marker of ['LOCAL_PAYMENT_KEY','Simulasi lokal · Tanpa uang nyata','/api/auth/payments/simulate','Referensi simulasi ']) {
+      assert.equal(data.includes(marker),false,marker)
+    }
   }
   const vite = await createServer({ logLevel: 'silent', server: { host: '127.0.0.1', port: 5199 } })
   t.after(() => vite.close())

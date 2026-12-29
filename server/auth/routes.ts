@@ -6,6 +6,7 @@ import { profileRoutes } from './profiles'
 import { orderRoutes } from './orders'
 import { dispatchRoutes } from './dispatch'
 import { quoteRoutes } from './quotes'
+import { paymentRoutes } from './payments'
 import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
 
 export type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
@@ -83,6 +84,7 @@ auth.route('/profiles', profileRoutes(requireRoles))
 auth.route('/orders', orderRoutes(requireRoles))
 auth.route('/dispatch', dispatchRoutes(requireRoles))
 auth.route('/quotes', quoteRoutes(requireRoles))
+auth.route('/payments', paymentRoutes(requireRoles))
 auth.get('/me', requireRoles(...roles), c => c.json(c.get('account')))
 auth.post('/logout', async c => {
   const token = getCookie(c, cookie)

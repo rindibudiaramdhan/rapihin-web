@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { order } from '../api/auth'
 import Pricing from './Pricing.vue'
+import Payment from './Payment.vue'
 import { isoDay } from '../orders'
 
 const props = defineProps({ addresses: Array })
@@ -31,7 +32,7 @@ const date = value => new Date(value).toLocaleString('id-ID', {
   timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
 })
 const status = { requested: 'Menunggu mitra', accepted: 'Diterima mitra', cancelled: 'Dibatalkan',
-  pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran' }
+  pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran', paid: 'Lunas (simulasi)' }
 const slotLabel = value => value + '–' + String(Number(value.slice(0,2)) + 3) + ':00 WIB'
 
 watch(addresses, rows => { address.value = rows[0]?.id ?? '' }, { immediate: true })
@@ -164,6 +165,7 @@ function cancelOrder() {
         <p v-for="event in item.history" :key="event.version">{{ date(event.at) }} WIB · {{ status[event.status] }}</p>
       </details>
       <Pricing v-if="item.quotes.length" :key="item.version" :item="item" :busy="busy" @refresh="refreshOrders" />
+      <Payment v-if="['payment','paid'].includes(item.status)" :item="item" :busy="busy" @refresh="refreshOrders" />
       <template v-if="['requested','accepted'].includes(item.status)">
         <template v-if="cancel === item.code">
           <p>Batalkan pesanan ini?</p>

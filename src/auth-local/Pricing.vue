@@ -58,6 +58,7 @@ function decide(decision) {
       </details>
     </template>
     <p v-if="item.status === 'payment'">Harga disetujui. Pembayaran belum diterima.</p>
+    <p v-else-if="item.status === 'paid'">Pembayaran simulasi diterima.</p>
     <template v-else-if="partner">
       <button v-if="item.status === 'accepted'" :disabled="disabled" @click="send('pickup')">Mulai penjemputan</button>
       <form v-if="['pickup','disputed'].includes(item.status)"

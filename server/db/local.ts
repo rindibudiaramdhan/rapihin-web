@@ -7,6 +7,7 @@ export type LocalBindings = {
   APP_ENV: string
   LOCAL_DB_PASSWORD: string
   LOCAL_OTP_KEY?: string
+  LOCAL_PAYMENT_KEY?: string
 }
 
 export async function withDatabase<T>(env: LocalBindings, action: (client: Client) => Promise<T>) {
