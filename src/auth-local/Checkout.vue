@@ -31,7 +31,6 @@ function startOrder() {
   open.value = true
   note.value = ''
 }
-defineExpose({ startOrder })
 const busy = ref(false)
 const error = ref('')
 const note = ref('')
@@ -43,6 +42,8 @@ const status = { requested: 'Menunggu mitra', accepted: 'Diterima mitra', cancel
   pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran', paid: 'Lunas (simulasi)',
   ironing: 'Sedang disetrika', ready: 'Siap diantar', returning: 'Dalam pengantaran', delivered: 'Selesai' }
 const slotLabel = value => value + '–' + String(Number(value.slice(0,2)) + 3) + ':00 WIB'
+const rate = computed(() => services.value.find(s => s.unit === 'kg')?.rate)
+defineExpose({ startOrder, list, rate, status, error, busy })
 
 watch(addresses, rows => { address.value = rows[0]?.id ?? '' }, { immediate: true })
 watch(services, rows => { tariff.value = rows[0]?.id ?? '' }, { immediate: true })
@@ -162,7 +163,7 @@ function cancelOrder() {
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="note" role="status">{{ note }}</p>
     <button v-if="list.length" :disabled="busy" @click="refreshOrders">Perbarui pesanan</button>
-    <article v-for="item in list" :key="item.code">
+    <article v-for="item in list" :id="'order-' + item.code" :key="item.code" tabindex="-1">
       <strong>{{ item.name }} · {{ status[item.status] }}</strong>
       <p>{{ item.code }}</p>
       <p>{{ date(item.start) }} WIB · {{ item.address.area }}</p>

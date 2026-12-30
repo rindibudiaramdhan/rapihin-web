@@ -1,11 +1,12 @@
 <script setup>
 import {
-  ArrowRight, Check, Clock3, MapPin, Shirt, Star, Truck, X,
+  ArrowRight, Check, Clock3, MapPin, Star, X,
 } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signOut } from '../auth'
 import CustomerHeader from './CustomerHeader.vue'
+import CustomerServices from './CustomerServices.vue'
 import CustomerHero from './CustomerHero.vue'
 import CustomerActiveOrder from './CustomerActiveOrder.vue'
 import OrderPrice from '../OrderPrice.vue'
@@ -157,18 +158,7 @@ async function logout() {
       <p v-if="message" class="customer-notice" role="status"><Check :size="18" aria-hidden="true" /> {{ message }}</p>
       <p v-if="storageWarning" class="customer-notice warning" role="status">{{ storageWarning }}</p>
 
-      <section class="home-section">
-        <h2>Layanan Setrika &amp; Perawatan Pakaian</h2>
-        <p>Pilih perawatan terbaik sesuai jenis pakaian Anda dengan standar kualitas tinggi.</p>
-        <div class="care-grid">
-          <article><span><img src="../design/customer-iron.svg" width="24" alt="" /></span><h3>Setrika</h3>
-            <strong>{{ money(services[0].rate) }} / kg</strong><p>Pakaian harian dilipat rapi &amp; wangi tahan lama dengan plastik pelindung.</p></article>
-          <article><span><Shirt /></span><h3>Perawatan Bahan Sensitif</h3><strong>Perawatan Khusus</strong>
-            <p>Khusus untuk sutra, batik tulis, wol, dan pakaian berpayet.</p></article>
-          <article><span><Truck /></span><h3>Mitra Profesional</h3><strong>Tepat dan Rapi</strong>
-            <p>Mitra menjemput tepat waktu langsung ke rumah Anda.</p></article>
-        </div>
-      </section>
+      <CustomerServices :price="money(services[0].rate) + ' / kg'" />
       <section id="pesanan-aktif" class="home-section">
         <div class="orders-heading">
           <div><h2>Riwayat Pesanan Anda</h2><p>Semua pesanan layanan Anda terekap di sini</p></div>

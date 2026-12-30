@@ -32,7 +32,8 @@ const progress = computed(() => {
         <span>{{ order.unit==='pcs' ? 'Jumlah' : order.actual == null ? 'Estimasi berat' : 'Berat' }}: {{ order.actual ?? order.quantity ?? order.weight }} {{order.unit || "kg"}}</span>
       </div>
       <p><Clock3 :size="16" aria-hidden="true" />
-        <template v-if="status === 'ironing'">Estimasi selesai hari ini 17:00 WIB</template>
+        <template v-if="order.timing">{{ order.timing }}</template>
+        <template v-else-if="status === 'ironing'">Estimasi selesai hari ini 17:00 WIB</template>
         <template v-else-if="['ready', 'returning'].includes(status)">{{ orderStates[status].message }}</template>
         <template v-else>Estimasi selesai menunggu konfirmasi</template>
       </p>

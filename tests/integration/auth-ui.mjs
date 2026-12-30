@@ -48,7 +48,10 @@ try {
     await button('Verifikasi').click()
   }
   const signedIn = async name => {
-    await page.getByText('Halo, ' + name + '!', { exact: true }).waitFor()
+    await page.getByRole('heading', { name: /^Halo,/ }).first().waitFor()
+    if (new URL(page.url()).pathname === '/customer') {
+      assert.ok((await page.locator('#customer-title').innerText()).startsWith('Halo, ' + name.split(' ')[0] + '!'))
+    } else await page.getByText('Halo, ' + name + '!', { exact: true }).waitFor()
     assert.ok((await page.context().cookies()).some(c => c.name === 'rapihin_session' && c.httpOnly))
   }
 
@@ -86,6 +89,8 @@ try {
   await page.goto(base + '/admin')
   await signedIn('Laras Contoh')
   assert.equal(page.url(), base + '/customer')
+  await page.locator('.customer-profile-trigger').click()
+  await page.locator('.profile-link').click()
   await page.getByLabel('Nama panggilan').fill('Laras')
   await button('Simpan profil').click()
   await page.getByText('Perubahan tersimpan.').waitFor()
@@ -108,7 +113,8 @@ try {
   await page.reload()
   await page.getByText('Pagar putih').waitFor()
   await snap('alamat')
-  await button('Pesan setrika').click()
+  await button('Kembali ke Beranda').click()
+  await page.locator('.order-cta').click()
   await page.getByLabel('Estimasi berat (kg)').fill('0.5')
   await page.getByLabel('Parfum').selectOption({ label: 'Lavender Segar' })
   await button('Hitung estimasi').click()
@@ -142,10 +148,12 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   console.log('O4 quote, lost response, single order, history and cancellation ok')
   await page.route('**/api/auth/logout', route => route.abort())
+  await page.locator('.customer-profile-trigger').click()
   await button('Keluar').click()
   await page.getByRole('alert').waitFor()
   await snap('U2-logout-failed')
   await page.unroute('**/api/auth/logout')
+  await page.locator('.customer-profile-trigger').click()
   await button('Keluar').click()
   await page.locator('#identifier').waitFor()
   assert.equal((await page.request.get(base + '/api/auth/me')).status(), 401)
@@ -245,7 +253,8 @@ try {
   assert.equal(saved.status(),204)
   await customer.setViewportSize({ width:390, height:844 })
   await customer.goto(base + '/customer')
-  await buy('Pesan setrika').click()
+  await customer.locator('.customer-summary').waitFor()
+  await customer.locator('.order-cta').click()
   await buy('Hitung estimasi').click()
   await buy('Konfirmasi pesanan').click()
   await buy('Batalkan pesanan').waitFor()

@@ -9,7 +9,9 @@ import { activeRole } from '../auth'
 import CustomerSupport from './CustomerSupport.vue'
 
 const { from, doc, demo } = useRoute().query
-const home = computed(() => activeRole.value === 'customer' && demo === 'kosong' ? '/customer?demo=kosong'
+const dashboard = from === 'beranda'
+const home = computed(() => dashboard ? (import.meta.env.MODE === 'auth' ? '/customer' : '/customer/beranda')
+  : activeRole.value === 'customer' && demo === 'kosong' ? '/customer?demo=kosong'
   : activeRole.value ? '/' + activeRole.value
   : from === 'email' ? '/customer/login?method=email' : '/customer/login')
 const filters = ['Semua Dokumen', 'Syarat & Ketentuan', 'Kebijakan Privasi']
@@ -93,7 +95,7 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
   <div class="policy">
     <main>
       <nav aria-label="Jejak halaman">
-        <RouterLink :to="home">{{ activeRole ? 'Beranda' : 'Masuk' }}</RouterLink>
+        <RouterLink :to="home">{{ dashboard || activeRole ? 'Beranda' : 'Masuk' }}</RouterLink>
         <template v-if="from === 'register' && !activeRole">
           <ChevronRight /><RouterLink to="/customer/register">Registrasi</RouterLink>
         </template>
@@ -166,7 +168,7 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
     </main>
     <footer>
       <span>© 2026 Rapih.in. All rights reserved.</span>
-      <RouterLink :to="home">{{ activeRole ? 'Beranda' : 'Kembali ke login' }}</RouterLink>
+      <RouterLink :to="home">{{ dashboard || activeRole ? 'Beranda' : 'Kembali ke login' }}</RouterLink>
       <button @click="jump('support')">Bantuan</button>
       <button @click="selectFilter(1); jump('bagian-1')">Syarat &amp; Ketentuan</button>
     </footer>

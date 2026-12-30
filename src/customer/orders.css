@@ -42,7 +42,7 @@
  .home-section h2 {font-size:21px}
  .customer-home .account-footer nav {flex-wrap:wrap}
 }
-.care-grid img,.summary-steps img {filter:brightness(0) saturate(100%) invert(37%) sepia(88%) saturate(650%) hue-rotate(128deg)}
+.summary-steps img {filter:brightness(0) saturate(100%) invert(37%) sepia(88%) saturate(650%) hue-rotate(128deg)}
 .order-page .account-main {outline:none;font-size:15px;line-height:1.5}
 .order-page .compact {max-width:848px}
 .order-page .account-trail {margin-bottom:16px}
