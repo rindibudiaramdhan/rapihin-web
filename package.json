@@ -17,6 +17,7 @@
     "test:api": "node --test tests/integration/local-api.test.mjs",
     "test:migrations": "node --test tests/integration/migrations.test.mjs",
     "test:cloud-baseline": "node --test tests/integration/cloud-baseline.test.mjs",
+    "demo:staging-local": "node scripts/local-db.mjs && npm run build:staging && node tests/integration/staging-customer.test.mjs --manual",
     "test:staging-customer": "node --test tests/integration/staging-customer.test.mjs",
     "test:staging-access": "node --test tests/integration/staging-access.test.mjs",
     "test:staging-recovery": "node --test tests/integration/staging-recovery.mjs",

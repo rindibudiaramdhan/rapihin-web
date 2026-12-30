@@ -13,7 +13,7 @@
 
 ## M07 · Rencana staging setelah M06
 
-**Rekomendasi 30 Desember 2026 · siapkan isolasi M07.2 setelah verifikasi lokal.** Target staging pertama adalah satu pelanggan uji dapat masuk, menyimpan profil, memuat ulang dan keluar melalui build Vue, API Hono, Hyperdrive dan Neon staging. Akses akun lain harus ditolak. Biarkan transaksi dan unggahan mati sampai layanan pendukungnya siap.
+**30 Desember 2026 · M07.1–M07.3 selesai dalam cakupan di bawah. M07.4 sedang diverifikasi.** Satu pelanggan uji harus dapat masuk, menyimpan profil, memuat ulang dan keluar melalui Vue, Hono, Hyperdrive dan Neon staging. Pertahankan pembatasan operator. Transaksi dan unggahan belum aktif.
 
 Pemeriksaan metadata baca-saja pada akun yang tersedia menunjukkan satu Worker bernama `rapihin-web` dengan aset dan tanpa binding, nol konfigurasi Hyperdrive, serta satu proyek Neon `rapihin-web` (`dry-lake-10512710`, PostgreSQL 18, Singapore). Belum terlihat Worker atau proyek Neon staging terpisah. Status aktivasi R2, pemicu Git dan isi database cloud tidak diperiksa ulang. Inventaris ini berasal dari 29 Desember 2026. Periksa ulang sebelum M07.2.
 
@@ -57,13 +57,15 @@ Tiga jalur anonim tetap dialihkan ke Access. Sesuai persetujuan pemilik, penolak
 
 ### M07.4 · Uji login dan profil nyata di staging
 
+**Deploy staging f96f755e.** [Login pelanggan staging](instalasi-cloudflare-neon.md#login-pelanggan-staging-m074) memakai One-time PIN khusus operator. Pada versi 04ad52b7 operator menemukan 404 di `/status` dan Neon belum mencatat profil atau sesi. Build baru menyertakan berkas HTML untuk kedua halaman. [Alur lokal](instalasi-cloudflare-neon.md#demo-pelanggan-lokal) lulus otomatis dengan PostgreSQL sementara dan JWT sintetis. Enam jalur anonim dialihkan ke Access. Tunda M07.5 sampai operator memverifikasi versi baru dan data staging cocok dengan hasil browser.
+
 Gunakan penyedia OTP mode uji dengan penerima terbatas, sesi HTTPS, proteksi lintas origin, pembatasan permintaan dan pencabutan sesi. Hubungkan satu alur pelanggan dari UI ke database. Verifikasi persistensi dari sesi baru, penolakan lintas akun dan peran, logout, serta log tanpa OTP atau data pribadi. Pastikan tampilan dashboard yang belum terhubung tidak menyatakan transaksi tersimpan.
 
 ### M07.5 · Perluas per fitur setelah alur pertama lulus
 
 Hubungkan aktivasi mitra dan HR, pesanan, lalu pembayaran sandbox. Aktifkan foto hanya setelah R2 privat dan penghapusan teruji. Terapkan retensi pesan dan petugas eskalasi. Untuk pencairan serta refund, tetapkan penanggung biaya dan buktikan rekonsiliasi dengan penyedia. Jalankan kembali [syarat rilis](#urutan-kerja-dan-syarat-lanjut) sebelum membuka pilot. Promosikan revisi kode yang sama, tanpa membawa data dan kredensial staging.
 
-## Titik awal
+## Titik awal sebelum M07 (riwayat)
 
 **Kemajuan lokal.** Dua instance PostgreSQL, 15 migrasi hingga M06 dan [API autentikasi lokal](../README.md#api-autentikasi-lokal) sudah diuji. [Login Vue lokal](../README.md#login-dengan-postgresql-lokal) sudah diuji dengan sesi server. [Profil dan aktivasi lokal](../README.md#profil-dan-aktivasi-lokal) sudah diuji sampai konfirmasi materi contoh. Dashboard bisnis masih memakai akun demo. Belum ada penyedia OTP nyata atau migrasi cloud.
 

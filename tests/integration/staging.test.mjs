@@ -25,6 +25,9 @@ test('only the isolated staging target is allowed', () => {
     assert.throws(() => validate({ ...settings, ...change }), /Unexpected staging/)
   }
   const files = readdirSync('dist-staging', { recursive: true, withFileTypes: true })
+  for (const entry of ['status.html', 'customer/index.html']) {
+    assert.deepEqual(readFileSync('dist-staging/' + entry), readFileSync('dist-staging/index.html'))
+  }
   const markers = ['postgres://', 'postgresql://', 'dry-lake-10512710', 'DATABASE_URL', 'LOCAL_',
     '/api/auth', 'login-demo', 'Gunakan akun demo', 'Simulasi', 'rapihin_session', 'SIM-LOCAL']
   if (existsSync('.env.neon.local')) {
@@ -61,6 +64,15 @@ test('Worker routes, SPA reload and recovery', async t => {
   const worker = await start()
   t.after(() => worker.stop())
   const base = 'http://127.0.0.1:' + worker.port
+  for (const path of ['/status', '/customer/']) {
+    const res = await fetch(base + path, { redirect: 'manual' })
+    assert.equal(res.status, 200, path)
+    assert.match(res.headers.get('content-type'), /^text\/html/)
+    assert.match(await res.text(), /id="app"/)
+  }
+  const missing = await fetch(base + '/customer/api/unknown')
+  assert.equal(missing.status, 404)
+  assert.deepEqual(await missing.json(), { error: 'not_found' })
   for (const path of ['/api', '/api/unknown', '/api/auth/me', '/api/ready', '/api/health']) {
     const res = await fetch(base + path, { headers: { Accept: 'text/html', 'Sec-Fetch-Mode': 'navigate' } })
     const status = path.endsWith('/health') ? 200 : path.endsWith('/ready') ? 503 : 404

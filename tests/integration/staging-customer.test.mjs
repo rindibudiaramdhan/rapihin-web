@@ -61,25 +61,44 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
 
   const dir = process.env.QA_DIR || 'test-results/customer'
   mkdirSync(dir,{recursive:true})
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ||
+  const manual = process.argv.includes('--manual')
+  const services = (await vite.ssrLoadModule('/server/staging.ts')).default
+  const local = 'https://rapihin.localhost'
+  const assertion = manual ? await sign('manual@example.invalid',target.customerAudience,'30m') : jwt
+  const browser = await chromium.launch({ headless: !manual, executablePath: process.env.CHROMIUM_PATH ||
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' })
   t.after(() => browser.close())
   const page = await browser.newPage({ serviceWorkers:'block' })
   page.setDefaultTimeout(5000)
-  await page.route('**/*', async route => {
+  await page.context().route('**/*', async route => {
     const req = route.request()
     const url = new URL(req.url())
-    if (url.origin !== origin) return route.abort()
-    if (url.pathname.startsWith('/customer/api/')) {
-      const response = await app.request(url.href, { method:req.method(), body:req.postData(),
-        headers:{ ...await req.allHeaders(), 'Cf-Access-Jwt-Assertion':jwt } }, env)
+    if (url.origin !== local) return route.abort()
+    if (url.pathname.startsWith('/customer/api/') || url.pathname.startsWith('/api/')) {
+      const handler = url.pathname.startsWith('/api/') ? services : app
+      const headers = await req.allHeaders()
+      if (headers.origin === local) headers.origin = origin
+      const response = await handler.request(origin + url.pathname, { method:req.method(), body:req.postData(),
+        headers:{ ...headers, 'Cf-Access-Jwt-Assertion':assertion } }, env)
       return route.fulfill({ status:response.status, headers:Object.fromEntries(response.headers),
         body:await response.text() })
     }
-    if (url.pathname !== '/customer/' && !url.pathname.startsWith('/assets/')) return route.abort()
-    return route.fulfill({ path:resolve('dist-staging',url.pathname === '/customer/' ? 'index.html' : url.pathname.slice(1)) })
+    const file = url.pathname === '/status' ? 'status.html' :
+      url.pathname === '/customer/' ? 'customer/index.html' :
+      /^\/assets\/[\w.-]+$/.test(url.pathname) ? url.pathname.slice(1) : null
+    if (!file) return route.abort()
+    return route.fulfill({ path:resolve('dist-staging',file) })
   })
-  await page.goto(origin + '/customer/')
+  await page.goto(local + '/status')
+  await page.getByText('Terhubung', { exact:true }).waitFor()
+  await page.getByText('Siap', { exact:true }).waitFor()
+  if (manual) {
+    console.log('Demo lokal aktif selama 30 menit. Tutup tab untuk menghapus database sementara.')
+    await page.waitForEvent('close', { timeout:0 })
+    return
+  }
+  await page.screenshot({path:resolve(dir,'status-local.png'),fullPage:true})
+  await page.getByText('Buka profil pelanggan uji').click()
   const login = page.getByText('Masuk sebagai pelanggan')
   const input = page.getByLabel('Nama panggilan')
   await login.waitFor()
