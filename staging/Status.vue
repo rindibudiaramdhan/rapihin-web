@@ -29,7 +29,7 @@ onMounted(check)
     <header><BrandMark /><small>STAGING</small></header>
     <section>
       <h1>Status layanan</h1>
-      <p>Lingkungan uji ini belum menerima login atau transaksi.</p>
+      <p>Periksa koneksi sebelum menguji profil pelanggan. Transaksi belum tersedia.</p>
       <div class="row">
         <Activity aria-hidden="true" /> API
         <strong aria-live="polite" :class="state">
@@ -45,6 +45,7 @@ onMounted(check)
       <button :disabled="state === 'checking'" @click="check">
         <RefreshCw :size="17" aria-hidden="true" /> Periksa ulang
       </button>
+      <a href="/customer/">Buka profil pelanggan uji →</a>
     </section>
   </main>
 </template>
@@ -64,6 +65,7 @@ p { color: #536678; line-height: 1.65; margin: 10px 0 26px }
 strong { margin-left: auto; font-size: 13px; color: #536678; text-align: right }
 .ok { color: #08736d }
 .error { color: #aa3416 }
+section a { display: block; text-align: center; font-size: 14px; font-weight: 700; margin-top: 20px; color: #076e67 }
 button { margin-top: 14px; justify-content: center; background: #076e67; color: white; border: none; padding: 14px; font: inherit; font-weight: 700; width: 100%; border-radius: 14px; cursor: pointer }
 button svg { color: inherit }
 button:hover { background: #055852 }

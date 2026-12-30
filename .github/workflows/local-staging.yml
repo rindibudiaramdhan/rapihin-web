@@ -34,4 +34,5 @@ jobs:
       - run: npm run test:identity && npm run test:api && npm run test:auth
       - run: npm run build && node --test tests/integration/local-build.test.mjs
       - run: npm run build:staging && npm run test:staging
+      - run: npm run test:staging-customer
       - run: npm run test:auth-ui

@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
 import { checkStagingDatabase } from './db/staging.mjs'
+import { customerRoutes } from './auth/staging-routes'
 import target from './staging-target.json'
 
 type Bindings = { APP_ENV: string, HYPERDRIVE?: { connectionString: string } }
@@ -13,6 +14,7 @@ app.use('*', async (c, next) => {
   }
   await next()
 })
+app.route('/customer/api', customerRoutes())
 app.get('/api/health', c => c.json({ status: 'ok' }))
 app.get('/api/ready', async c => {
   // The only public route is protected by the operator-only Cloudflare Access policy.

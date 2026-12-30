@@ -10,7 +10,7 @@ export function validateWorker(config, bindingId = pinned.hyperdrive) {
     compatibility_flags: ['nodejs_compat'], workers_dev: true, preview_urls: false,
     vars: { APP_ENV: 'staging' },
     assets: { directory: '../dist-staging', not_found_handling: 'single-page-application',
-      run_worker_first: ['/api', '/api/*'] },
+      run_worker_first: ['/api', '/api/*', '/customer/api', '/customer/api/*'] },
   }
   if (bindingId) allowed.hyperdrive = [{ binding: 'HYPERDRIVE', id: bindingId }]
   if (!isDeepStrictEqual(config, allowed)) throw new Error('Unexpected staging configuration')
