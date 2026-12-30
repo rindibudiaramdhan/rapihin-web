@@ -4,6 +4,8 @@
 
 Prototipe layanan setrika dengan login dan dashboard terpisah untuk Customer, Mitra, HR, dan Admin.
 
+[FAQ pengembang tentang registrasi lokal, reset data, dan migrasi ulang](docs/FAQ.md)
+
 ## Menjalankan
 
 Gunakan Node.js 22.12+ yang masih didukung. Dari folder proyek di Linux atau macOS:
