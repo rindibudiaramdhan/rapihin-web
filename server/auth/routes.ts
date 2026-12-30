@@ -96,6 +96,7 @@ auth.post('/verify-otp', async c => {
   const token = await verify(c.env, c.env.LOCAL_OTP_KEY!, contact, body.challengeId, body.code, name || 'Pengguna',
     withAddress ? { street, password } : undefined)
   if (!token) return c.json({ error: 'verification_failed' }, 401)
+  if (typeof token !== 'string') return c.json(token, 409)
   setCookie(c, cookie, token, { ...cookieOptions, maxAge: sessionSeconds, secure: c.req.url.startsWith('https:') })
   return c.json({ authenticated: true })
 })

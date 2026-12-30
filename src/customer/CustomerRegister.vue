@@ -2,14 +2,16 @@
 import { ref, nextTick } from 'vue'
 import { BadgeCheck, CircleCheck, Crosshair, Eye, EyeOff, Gift, LockKeyhole, MapPin, MessageSquareText, ShieldCheck, UserRound } from '@lucide/vue'
 import { useCustomerRegister } from './useCustomerRegister'
+import { normalizePhone } from '../auth'
 import CustomerRegisterResult from './CustomerRegisterResult.vue'
 import './register.css'
 
-const { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation,
-  busy, challenge, whatsapp, sendRegistration } = useCustomerRegister()
+const { state, locating, locationNotice, cancelLocation, detectLocation,
+  busy, challenge, whatsapp, existingAccount, sendRegistration } = useCustomerRegister()
 const code = ref('')
 const otp = ref(null)
 const local = import.meta.env.DEV
+const loginPath = import.meta.env.MODE === 'auth' ? '/customer/login' : '/customer/akun/masuk'
 const visible = ref(false)
 const form = ref(null)
 
@@ -19,6 +21,7 @@ function onInput(id) {
 }
 
 async function retry() {
+  existingAccount.value = false
   visible.value = false
   challenge.value = code.value = state.result = state.message = ''
   await nextTick()
@@ -40,7 +43,8 @@ async function submit() {
   }
   code.value = ''
   await nextTick()
-  otp.value?.focus()
+  if (existingAccount.value) form.value?.querySelector('a')?.focus()
+  else otp.value?.focus()
   window.scrollTo(0, 0)
 }
 
@@ -59,9 +63,15 @@ const benefits = [
 <template>
   <main class="signup">
     <CustomerRegisterResult v-if="state.result" :state="state" @retry="retry" />
+    <form v-else-if="existingAccount" ref="form" class="signup-otp" @submit.prevent>
+      <h1>Nomor sudah terdaftar</h1>
+      <p>Kode Anda benar. Nomor ini sudah terhubung ke akun Customer aktif. Data akun Anda tetap sama.</p>
+      <RouterLink class="signup-login" :to="loginPath" replace>Masuk dengan OTP baru</RouterLink>
+      <button type="button" @click="retry">Gunakan nomor lain</button>
+    </form>
     <form v-else-if="challenge" class="signup-otp" @submit.prevent="submit">
       <h1>Verifikasi nomor WhatsApp</h1>
-      <p>Masukkan kode enam digit untuk {{ state.data.phone }}. Kode berlaku 5 menit.</p>
+      <p>Masukkan kode enam digit untuk +62 {{ normalizePhone(state.data.phone) }}. Kode berlaku 5 menit.</p>
       <p v-if="whatsapp">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
       <p v-else-if="local" class="terminal">Jalankan di terminal proyek
         <code>npm run auth:otp -- {{ challenge }}</code>
@@ -110,9 +120,6 @@ const benefits = [
           </div>
           <small v-if="field.hint" :id="field.id + '-hint'">{{ field.hint }}</small>
           <small v-if="field.id === 'address' && locationNotice" role="status">{{ locationNotice }}</small>
-          <small v-if="field.id === 'address' && addressFromMap">
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© Kontributor OpenStreetMap</a>
-          </small>
           <small v-if="state.errors[field.id]" :id="field.id + '-error'" role="alert">{{ state.errors[field.id] }}</small>
           <small v-if="field.id === 'phone'"><MessageSquareText :size="14" /> Notifikasi status via WhatsApp.</small>
         </div>

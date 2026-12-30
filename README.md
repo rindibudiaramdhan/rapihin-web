@@ -21,6 +21,14 @@ Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `
 
 Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 41 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
+### Reset sebelum menguji registrasi ulang
+
+Untuk memakai kembali nomor yang sama di browser, jalankan `npm run db:reset` dari root proyek saat PostgreSQL lokal aktif. Periksa target `rapihin_dev`, ketik `RESET` lalu tekan Enter. Tekan Enter tanpa mengetik untuk membatalkan. Setelah selesai, muat ulang halaman registrasi dan minta OTP baru.
+
+**Semua akun lokal termasuk Mitra, HR dan Admin, sesi, OTP, alamat, pesanan, pembayaran, chat dan riwayat pada database tersebut dihapus permanen.** Struktur tabel, migrasi, daftar peran, materi pelatihan, wilayah, layanan, tarif, pilihan parfum dan konfigurasi Saga tetap ada. Reset tidak mengembalikan kuota WhatsApp. Jangan jalankan saat pengujian lain memakai database yang sama.
+
+Untuk melihat ringkasan tanpa mengubah data, jalankan `npm run db:reset -- --dry-run`. Perintah terpisah `npm run db:reset:test` hanya untuk `rapihin_test` pada port 5433. Reset tidak dijalankan otomatis saat aplikasi dimulai.
+
 ## Backend lokal
 
 Setelah PostgreSQL aktif, jalankan `npm run dev:api` dan `npm run dev` di terminal terpisah. Buka `/api/health` dan `/api/ready` melalui alamat Vite. Worker memakai role aplikasi lokal. Login dan pesanan masih menggunakan data demo.

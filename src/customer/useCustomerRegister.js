@@ -36,14 +36,12 @@ async function lookupStreet(coords, signal) {
 
 export function useCustomerRegister() {
   const locating = ref(false)
-  const addressFromMap = ref(false)
   const locationNotice = ref('')
   let request
 
   function cancelLocation() {
     request?.abort()
     locating.value = false
-    addressFromMap.value = false
     locationNotice.value = ''
   }
   onUnmounted(cancelLocation)
@@ -78,7 +76,6 @@ export function useCustomerRegister() {
         return
       }
       state.data.address = address
-      addressFromMap.value = true
       state.errors.address = ''
       locationNotice.value = 'Periksa kembali alamat dan lengkapi nomor rumah atau patokan.'
     } catch (error) {
@@ -96,6 +93,7 @@ export function useCustomerRegister() {
 
   const busy = ref(false)
   const challenge = ref('')
+  const existingAccount = ref(false)
   const whatsapp = ref(false)
   let disposed = false
   onUnmounted(() => { disposed = true })
@@ -113,7 +111,7 @@ export function useCustomerRegister() {
   }
 
   async function sendRegistration(code) {
-    if (busy.value || state.result || !validate()) return false
+    if (busy.value || existingAccount.value || state.result || !validate()) return false
     cancelLocation()
     busy.value = true
     state.message = ''
@@ -137,9 +135,14 @@ export function useCustomerRegister() {
       }
     } catch (error) {
       if (disposed) return false
+      if (challenge.value && error.status === 409) {
+        existingAccount.value = true
+        state.data.password = ''
+        return true
+      }
       state.message = ({
         400: 'Periksa kembali data dan kode enam digit Anda.',
-        401: 'Verifikasi gagal. Periksa kode atau masuk jika nomor sudah terdaftar.',
+        401: 'Kode salah, sudah digunakan, atau kedaluwarsa. Periksa kode atau minta kode baru.',
         429: 'Terlalu banyak permintaan. Coba lagi dalam 10 menit.',
         503: 'Permintaan OTP belum berhasil. Tunggu sebentar sebelum mencoba lagi.',
       })[error.status] || 'Layanan belum dapat dihubungi. Periksa koneksi dan coba lagi.'
@@ -150,6 +153,6 @@ export function useCustomerRegister() {
     return true
   }
 
-  return { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation,
-    busy, challenge, whatsapp, sendRegistration }
+  return { state, locating, locationNotice, cancelLocation, detectLocation,
+    busy, challenge, whatsapp, existingAccount, sendRegistration }
 }

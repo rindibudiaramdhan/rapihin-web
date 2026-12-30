@@ -124,6 +124,11 @@ export function verify(env: LocalBindings, key: string, contact: Contact, id: st
       : await login(db, contact, row.role)
     if (!userId) {
       await audit(db, row.purpose, id, null, true)
+      // Only disclose a matching active account after this registration OTP was verified.
+      if (row.purpose === 'register' && row.role === 'customer' && contact.channel === 'phone'
+          && await login(db, contact, row.role)) {
+        return { error: 'customer_exists' } as const
+      }
       return null
     }
     if (address) {

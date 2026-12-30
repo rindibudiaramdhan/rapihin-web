@@ -65,7 +65,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     if (mode === 'reject') return Response.json({ message: 'Invalid Token' }, { status: 401 })
     return Response.json({ message: 'Message sent successfully' })
   })
-  for (const path of ['register', 'login']) {
+  for (const [path, expected] of [['register', 200], ['login', 200], ['register', 409]]) {
     const result = await post(path, { identifier, role: 'customer' })
     assert.equal(result.status, 202)
     const { challengeId } = result.json
@@ -85,9 +85,15 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     const code = payload.text.match(/\b\d{6}\b/)?.[0]
     assert.ok(code)
     const verify = () => post('verify-otp', { identifier, challengeId, code, displayName: 'Nama Uji' })
-    assert.equal((await verify()).status, 200)
+    if (expected === 409) {
+      const wrong = code === '000000' ? '111111' : '000000'
+      assert.equal((await post('verify-otp', { identifier, challengeId, code: wrong })).status, 401)
+    }
+    const verified = await verify()
+    assert.equal(verified.status, expected)
+    if (expected === 409) assert.deepEqual(verified.json, { error: 'customer_exists' })
     assert.equal((await verify()).status, 401)
-    t.diagnostic(path + ' queued once, verification 200, replay 401')
+    t.diagnostic(path + ' queued once, verification ' + expected + ', replay 401')
   }
   const second = '089' + randomInt(100000000, 999999999)
   for (mode of ['reject', 'timeout', 'redirect']) {

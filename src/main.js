@@ -67,6 +67,7 @@ const router = createRouter({
     { path: '/', redirect: '/customer/login' },
     registration, policy,
     { path: '/customer/akun', component: authPortal, meta: { role: 'customer', backend: true } },
+    { path: '/customer/akun/masuk', component: authPortal, meta: { role: 'customer', login: true, backend: true } },
     {
       path: '/mitra/register',
       component: () => import('./partner/register/RegisterPage.vue'),

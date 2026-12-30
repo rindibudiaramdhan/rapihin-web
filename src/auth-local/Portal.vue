@@ -13,6 +13,8 @@ import { issue, logout, session, verify } from '../api/auth'
 const route = useRoute()
 const router = useRouter()
 const role = route.meta.role
+const accountPath = route.meta.backend ? '/customer/akun' : '/' + role
+const loginPath = route.meta.backend ? '/customer/akun/masuk' : '/' + role + '/login'
 const label = roles[role].label
 const registering = Boolean(route.meta.register)
 const home = !registering && !route.meta.login
@@ -39,13 +41,13 @@ async function refresh() {
     const current = await session()
     if (disposed) return
     if (!current) {
-      if (home) return await router.replace('/' + role + '/login')
+      if (home) return await router.replace(loginPath)
       phase.value = 'form'
       return
     }
     const selected = current.roles.includes(role) ? role : current.roles.find(r => Object.hasOwn(roles, r))
     if (!selected) throw new Error('Unknown role')
-    if (!home || selected !== role) return await router.replace('/' + selected)
+    if (!home || selected !== role) return await router.replace(selected === role ? accountPath : '/' + selected)
     user.value = current
     phase.value = 'account'
   } catch {
@@ -85,7 +87,7 @@ async function submit() {
       challenge.value = result.challengeId
     } else {
       await verify(identifier.value, challenge.value, code.value, displayName.value)
-      if (!disposed) await router.replace('/' + role)
+      if (!disposed) await router.replace(accountPath)
     }
   } catch (e) {
     code.value = ''
@@ -107,7 +109,7 @@ async function signOut() {
   busy.value = true
   try {
     await logout()
-    if (!disposed) await router.replace('/' + role + '/login')
+    if (!disposed) await router.replace(loginPath)
   } catch {
     error.value = 'Sesi belum berhasil ditutup. Coba keluar lagi.'
   } finally {
@@ -181,7 +183,7 @@ async function copy() {
         <div v-if="roles[role].publicLogin && !challenge && !busy" class="join">
           {{ registering ? 'Sudah punya akun?' : 'Belum punya akun?' }}
           <RouterLink class="text-action" :to="'/' + role + (registering ? '/login' : '/register')">{{ registering ? 'Masuk' : 'Daftar' }}</RouterLink>
-          <RouterLink v-if="role === 'customer' && !registering" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
+          <RouterLink v-if="role === 'customer' && !registering && !route.meta.backend" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
         </div>
         <nav v-if="!challenge && !busy" aria-label="Portal lain">
           <RouterLink v-for="other in Object.keys(roles).filter(r => r !== role)" :key="other" :to="'/' + other + '/login'">{{ roles[other].label }}</RouterLink>

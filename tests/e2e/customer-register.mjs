@@ -252,6 +252,10 @@ if (stage === 2) {
       await locate()
       await page.getByText(/Periksa kembali alamat/).waitFor()
       assert.equal(await el('#address').inputValue(), 'Jalan Uji No. 42, Kota Uji')
+      assert.equal(await el('.signup a[href*="openstreetmap.org"]').count(), 0)
+      assert.doesNotMatch(await el('.signup').innerText(), /OpenStreetMap/i)
+      await capture('lokasi')
+      await page.setViewportSize({ width: 390, height: 844 })
       await capture('lokasi')
       await el('#address').fill('Jl. Contoh 77')
       assert.equal(await el('#address').inputValue(), 'Jl. Contoh 77')
@@ -290,6 +294,7 @@ if (stage === 2) {
         await el('.signup-consent a[href*="' + doc + '"]').click()
         await el('.policy').waitFor()
         assert.equal((await el('.policy button[aria-pressed=true]').innerText()).trim(), title)
+        if (doc === 'privacy') await el('.policy a[href="https://www.openstreetmap.org/copyright"]').waitFor()
         await capture(doc)
         await el('.policy nav a[href="/customer/register"]').click()
         assert.equal(await el('#name').inputValue(), 'Budi Santoso')
@@ -314,6 +319,22 @@ if (stage === 2) {
     })
   }
 if (stage === 3) {
+    await test(7, async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.route('**/api/auth/verify-otp', route => route.fulfill({ status: 409, json: { error: 'customer_exists' } }))
+      await page.route('**/api/auth/me', route => route.fulfill({ status: 401 }))
+      await fillForm()
+      await send()
+      await el('#otp').fill('123456')
+      await send()
+      await page.getByText('Nomor sudah terdaftar').waitFor()
+      await capture('existing')
+      await page.getByRole('link', { name: 'Masuk dengan OTP baru' }).click()
+      await el('#identifier').waitFor()
+      assert.equal(new URL(page.url()).pathname, '/customer/akun/masuk')
+      await capture('backend-login')
+      return 'Nomor terdaftar menuju login backend'
+    })
     await test(1, async () => {
       await success()
       assert.equal(await el('.result-label').innerText(), 'Akun Terverifikasi')
