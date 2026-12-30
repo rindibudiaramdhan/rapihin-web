@@ -5,7 +5,7 @@ import type { AuthEnv, requireRoles } from './routes'
 import { withDatabase } from '../db/local'
 import { transaction } from './service'
 import { caseHistory } from './quality'
-import { input, record, uuid } from './profile-utils'
+import { input, record, result, uuid } from './profile-utils'
 import { price, quoteHistory } from './quotes'
 import { paymentHistory } from './payments'
 
@@ -50,12 +50,45 @@ async function history(db: Client, actor: string, id: string, previous?: 'reques
   await record(db, actor, 'order_' + status, id, 'order')
 }
 
+export function tariffRoutes(guard: typeof requireRoles) {
+  const routes = new Hono<AuthEnv>()
+  routes.use('*', guard('admin'))
+  const regular = `${active} AND s.code='daily' AND t.unit='kg'`
+
+  routes.get('/', async c => {
+    const rows = await withDatabase(c.env, async db => (await db.query(`
+      SELECT t.id, a.name, t.rate::text AS rate FROM app.tariffs t
+      JOIN app.services s ON s.id=t.service_id JOIN app.service_areas a ON a.id=t.area_id
+      WHERE ${regular} ORDER BY a.name`)).rows)
+    return c.json(rows)
+  })
+
+  routes.post('/', async c => {
+    const { id, previous, rate } = await input(c, ['id', 'previous', 'rate'])
+    if (!isId(id) || typeof previous !== 'string' || !/^[1-9]\d{0,18}$/.test(previous)
+        || typeof rate !== 'number' || !Number.isSafeInteger(rate) || rate <= 0) {
+      return c.json({ error: 'invalid_rate' }, 400)
+    }
+    const saved = await transaction(c.env, async db => {
+      const updated = await db.query(`UPDATE app.tariffs t SET rate=$1
+        FROM app.services s, app.service_areas a
+        WHERE t.id=$2 AND t.rate::text=$3 AND s.id=t.service_id AND a.id=t.area_id
+        AND ${regular}`, [rate, id, previous])
+      if (!updated.rowCount) return false
+      await record(db, c.get('account').id, 'tariff_update', id, 'tariff')
+      return true
+    })
+    return result(c, saved)
+  })
+  return routes
+}
+
 export function orderRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
   routes.use('*', guard('customer'))
   routes.get('/catalog', async c => {
     const data = await withDatabase(c.env, async db => {
-      const services = await db.query(`SELECT t.id,t.area_id AS area,s.name,t.unit,t.rate,t.minimum,t.delivery
+      const services = await db.query(`SELECT t.id,t.area_id AS area,s.code,s.name,t.unit,t.rate,t.minimum,t.delivery
         FROM app.tariffs t JOIN app.services s ON s.id=t.service_id
         JOIN app.service_areas a ON a.id=t.area_id WHERE ${active} ORDER BY s.code`)
       const perfumes = await db.query("SELECT id,name FROM app.perfume_options WHERE active ORDER BY code='none' DESC,name")

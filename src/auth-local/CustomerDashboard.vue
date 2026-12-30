@@ -82,7 +82,7 @@ function createOrder() {
           <CustomerActiveOrder v-else :order="featured" :label="featured?.label"
             @open="show('#pesanan', 'order-' + featured.id)" @create="createOrder" />
         </div>
-        <CustomerServices :price="checkout?.rate ? money(checkout.rate) + ' / kg' : 'Tarif sesuai wilayah'" />
+        <CustomerServices :rate="checkout?.rate" />
         <section id="pesanan-aktif" tabindex="-1" class="home-section">
           <div class="orders-heading">
             <div><h2>Riwayat Pesanan Anda</h2><p>Semua pesanan layanan Anda terekap di sini</p></div>

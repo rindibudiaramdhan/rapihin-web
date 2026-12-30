@@ -16,7 +16,7 @@ import OrderActivity from '../OrderActivity.vue'
 import { customer } from './useCustomerProfile'
 import {validReceipt} from './payment'
 import {
-  appendOrderEvent, orderPath, formatDate, money, orderStates, serviceName, services, isActive, amountOf, unitOf,
+  appendOrderEvent, orderPath, formatDate, money, orderStates, serviceName, isActive, amountOf, unitOf,
 } from '../orders'
 import { useOrders } from '../useOrders'
 import './customer.css'
@@ -158,7 +158,7 @@ async function logout() {
       <p v-if="message" class="customer-notice" role="status"><Check :size="18" aria-hidden="true" /> {{ message }}</p>
       <p v-if="storageWarning" class="customer-notice warning" role="status">{{ storageWarning }}</p>
 
-      <CustomerServices :price="money(services[0].rate) + ' / kg'" />
+      <CustomerServices />
       <section id="pesanan-aktif" class="home-section">
         <div class="orders-heading">
           <div><h2>Riwayat Pesanan Anda</h2><p>Semua pesanan layanan Anda terekap di sini</p></div>

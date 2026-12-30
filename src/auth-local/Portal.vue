@@ -7,6 +7,7 @@ import Profile from './Profile.vue'
 import CustomerDashboard from './CustomerDashboard.vue'
 import Complaints from './Complaints.vue'
 import RatingModeration from './RatingModeration.vue'
+import RegularTariffs from './RegularTariffs.vue'
 import { roles } from '../roles'
 import { issue, logout, session, verify } from '../api/auth'
 
@@ -145,6 +146,7 @@ async function copy() {
         <p class="signed"><CheckCircle2 :size="18" /> Anda masuk sebagai {{ label }}.</p>
         <Profile v-if="role !== 'admin'" :key="user.id" :role="role" />
         <template v-else>
+          <RegularTariffs :key="'tariffs-'+user.id" />
           <Complaints :key="user.id" />
           <RatingModeration :key="'ratings-'+user.id" />
         </template>

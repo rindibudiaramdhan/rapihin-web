@@ -1,5 +1,8 @@
 <script setup>
-defineProps({ price: String })
+import { money, services } from '../orders'
+
+const regular = services.find(service => service.id === 'daily')
+defineProps({ rate: [Number, String] })
 </script>
 
 <template>
@@ -8,7 +11,7 @@ defineProps({ price: String })
     <p>Pilih perawatan terbaik sesuai jenis pakaian Anda dengan standar kualitas tinggi.</p>
     <div class="care-grid">
       <article><span><img src="../design/care-hanger.svg" width="24" alt="" /></span><h3>Setrika</h3>
-        <strong>{{ price }}</strong><p>Pakaian harian dilipat rapi &amp; wangi tahan lama dengan plastik pelindung.</p></article>
+        <strong>{{ money(rate ?? regular.rate) }} / kg</strong><p>Pakaian harian dilipat rapi &amp; wangi tahan lama dengan plastik pelindung.</p></article>
       <article><span><img src="../design/care-delicate.svg" width="24" alt="" /></span><h3>Perawatan Bahan Sensitif</h3><strong>Perawatan Khusus</strong>
         <p>Khusus untuk sutra, batik tulis, wol, dan pakaian berpayet.</p></article>
       <article><span><img src="../design/care-delivery.svg" width="24" alt="" /></span><h3>Mitra Profesional</h3><strong>Tepat dan Rapi</strong>

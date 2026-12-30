@@ -4,7 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { LocalBindings } from '../db/local'
 import { text } from './profile-utils'
 import { profileRoutes } from './profiles'
-import { orderRoutes } from './orders'
+import { orderRoutes, tariffRoutes } from './orders'
 import { dispatchRoutes } from './dispatch'
 import { walletRoutes } from './wallet'
 import { qualityRoutes } from './quality'
@@ -103,6 +103,7 @@ auth.post('/verify-otp', async c => {
 
 auth.route('/profiles', profileRoutes(requireRoles))
 auth.route('/orders', orderRoutes(requireRoles))
+auth.route('/tariffs', tariffRoutes(requireRoles))
 auth.route('/dispatch', dispatchRoutes(requireRoles))
 auth.route('/wallet', walletRoutes(requireRoles))
 auth.route('/quality', qualityRoutes(requireRoles))

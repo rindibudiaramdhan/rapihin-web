@@ -42,7 +42,7 @@ const status = { requested: 'Menunggu mitra', accepted: 'Diterima mitra', cancel
   pickup: 'Dalam penjemputan', review: 'Tinjau harga', disputed: 'Diminta timbang ulang', payment: 'Menunggu pembayaran', paid: 'Lunas (simulasi)',
   ironing: 'Sedang disetrika', ready: 'Siap diantar', returning: 'Dalam pengantaran', delivered: 'Selesai' }
 const slotLabel = value => value + '–' + String(Number(value.slice(0,2)) + 3) + ':00 WIB'
-const rate = computed(() => services.value.find(s => s.unit === 'kg')?.rate)
+const rate = computed(() => services.value.find(s => s.code === 'daily' && s.unit === 'kg')?.rate)
 defineExpose({ startOrder, list, rate, status, error, busy })
 
 watch(addresses, rows => { address.value = rows[0]?.id ?? '' }, { immediate: true })

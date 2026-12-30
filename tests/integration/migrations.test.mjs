@@ -103,7 +103,7 @@ for (const upgrade of [false, true]) {
       }
       await migrate(db, { migrationsFolder: current })
       await migrate(db, { migrationsFolder: current })
-      assert.equal(await count(), 16)
+      assert.equal(await count(), 17)
       const { rows } = await client.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='app'")
       assert.equal(rows[0].n, 41)
       await checkReset(client, t)
@@ -113,6 +113,6 @@ for (const upgrade of [false, true]) {
     const result = execFileSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/integration/identity.test.mjs'],
       { encoding: 'utf8', env })
     assert.match(result, /# pass 6\b/)
-    t.diagnostic('16 migrations, 41 tables, 6 identity tests passed')
+    t.diagnostic('17 migrations, 41 tables, 6 identity tests passed')
   })
 }

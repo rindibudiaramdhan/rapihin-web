@@ -113,6 +113,13 @@
       "when": 1798602034888,
       "tag": "0015_customer_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798624000000,
+      "tag": "0016_regular_tariffs",
+      "breakpoints": true
     }
   ]
 }
