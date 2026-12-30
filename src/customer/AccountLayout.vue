@@ -37,7 +37,7 @@ function logout() {
         <RouterLink :to="home">Beranda</RouterLink>
         <ChevronRight :size="14" />
         <template v-if="route.meta.address">
-          <RouterLink :to="{ path: '/customer/profil', query: home.query }">Profile Pengguna</RouterLink>
+          <RouterLink :to="{ path: '/customer/profil', query: home.query }">Profil Pengguna</RouterLink>
           <ChevronRight :size="14" />
           <span aria-current="page">{{ route.meta.account }}</span>
         </template>

@@ -98,6 +98,39 @@
 .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 8px; border-top: 1px solid #bfc7d266; padding-top: 16px; }
 .form-actions .account-outline { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; min-height: 48px; min-width: 90px; }
 .form-actions .account-primary { min-width: 182px; }
+.edit-address-page .account-trail { font-size: 13px; color: var(--customer-muted); }
+.edit-address-page .account-trail span { font-size: 14px; }
+.edit-address-page .account-main h1 { letter-spacing: -.03em; font-weight: 700; }
+.edit-address-page .label-options button { padding-inline: 16px; }
+.edit-address-page .label-options [aria-pressed=false] { color: var(--customer-muted); }
+.edit-address-page .account-control svg,
+.edit-address-page :is(textarea, input[name=note]) { color: #667085; }
+.edit-address-page .account-control strong { font: 600 16px/20px 'Plus Jakarta Sans Variable', sans-serif; }
+.edit-address-page input[type=tel] { padding-left: 56px; }
+.edit-address-page select { appearance: none; padding-right: 40px; }
+.edit-address-page .city-chevron { left: auto; right: 12px; }
+.edit-address-page textarea { padding-top: 16px; }
+.edit-address-page .primary-choice input {
+  appearance: none;
+  border: 1px solid #bfc7d2;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+}
+.edit-address-page .primary-choice input:checked {
+  background: var(--customer-link);
+  border-color: var(--customer-link);
+  color: white;
+}
+.edit-address-page .primary-choice input:checked::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.edit-address-page .primary-choice input:disabled { opacity: .7; }
 @media (max-width: 690px) {
   .address-form { padding: 16px; }
   .address-pair { grid-template-columns: minmax(0,1fr); }

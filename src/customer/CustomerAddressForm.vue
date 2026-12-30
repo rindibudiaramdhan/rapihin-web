@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Building2, Mailbox, NotebookText, UserRound } from '@lucide/vue'
+import { Building2, ChevronDown, Mailbox, NotebookText, StickyNote, UserRound } from '@lucide/vue'
 import AccountLayout from './AccountLayout.vue'
 import AccountField from './AccountField.vue'
 import { normalizePhone } from '../auth'
@@ -21,6 +21,12 @@ const primary = ref(locked)
 const errors = ref({})
 const message = ref('')
 const saving = ref(false)
+
+function displayPhone(phone) {
+  const digits = normalizePhone(phone)
+  return id && validPhone(phone) ? digits.replace(/^(\d{3})(\d{4})(\d+)$/, '$1-$2-$3') : digits
+}
+if (current) draft.phone = displayPhone(draft.phone)
 
 async function submit(event) {
   if (saving.value) return
@@ -56,7 +62,8 @@ async function submit(event) {
 </script>
 
 <template>
-  <AccountLayout :description="id ? 'Ubah lokasi penjemputan pakaian untuk memudahkan pemesanan Anda.'
+  <AccountLayout :class="{ 'edit-address-page': id }"
+    :description="id ? 'Ubah lokasi penjemputan pakaian baru untuk memudahkan pemesanan Anda.'
     : 'Tambahkan lokasi penjemputan pakaian baru untuk memudahkan pemesanan Anda.'">
     <section v-if="id && !current" class="account-card address-form">
       <p role="alert">Alamat tidak ditemukan.</p>
@@ -80,7 +87,7 @@ async function submit(event) {
         </AccountField>
         <AccountField label="Nomor WhatsApp / Telepon" prefix="+62" :error="errors.phone" required>
           <input v-model="draft.phone" name="phone" type="tel" placeholder="812-3456-7890" :aria-invalid="!!errors.phone"
-            required @blur="draft.phone = normalizePhone(draft.phone)" />
+            required @blur="draft.phone = displayPhone(draft.phone)" />
         </AccountField>
       </div>
       <div class="address-pair">
@@ -89,6 +96,7 @@ async function submit(event) {
             <option disabled value="">Pilih Kota / Kecamatan</option>
             <option>Cilandak</option><option>Tebet</option>
           </select>
+          <ChevronDown v-if="id" class="city-chevron" :size="18" aria-hidden="true" />
         </AccountField>
         <AccountField label="Kode Pos" :icon="Mailbox" :error="errors.postal">
           <input v-model="draft.postal" name="postal" inputmode="numeric" placeholder="Contoh: 12110" :aria-invalid="!!errors.postal" />
@@ -98,7 +106,7 @@ async function submit(event) {
         <textarea v-model="draft.street" name="street" placeholder="Nama jalan, nomor rumah, gedung/apartemen, RT/RW"
           :aria-invalid="!!errors.street" required></textarea>
       </AccountField>
-      <AccountField label="Catatan untuk Kurir (Opsional)" :icon="NotebookText">
+      <AccountField label="Catatan untuk Kurir (Opsional)" :icon="id ? StickyNote : NotebookText">
         <input v-model="draft.note" name="note" placeholder="Rumah pagar putih, bel di sebelah kiri" />
       </AccountField>
       <label class="primary-choice">
