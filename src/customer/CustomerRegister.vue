@@ -6,11 +6,17 @@ import { resetCustomerAccounts } from '../auth'
 import CustomerRegisterResult from './CustomerRegisterResult.vue'
 import './register.css'
 
-const { state, detectLocation, sendRegistration } = useCustomerRegister()
+const { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation, sendRegistration } = useCustomerRegister()
 const visible = ref(false)
 const form = ref(null)
 
+function onInput(id) {
+  state.errors[id] = ''
+  if (id === 'address') cancelLocation()
+}
+
 async function retry(reset = false) {
+  cancelLocation()
   if (reset) {
     resetCustomerAccounts()
     resetRegistration()
@@ -66,19 +72,24 @@ const benefits = [
             <span v-else>+62</span>
             <input :id="field.id" v-model="state.data[field.id]" :placeholder="field.placeholder"
               :type="field.id === 'password' && visible ? 'text' : field.type || 'text'"
-              :aria-invalid="!!state.errors[field.id]" @input="state.errors[field.id] = ''"
+              :aria-invalid="!!state.errors[field.id]" @input="onInput(field.id)"
               :aria-describedby="state.errors[field.id] ? field.id + '-error' : field.hint ? field.id + '-hint' : undefined"
               required autocomplete="off" />
-            <button v-if="field.id === 'address'" type="button" @click="detectLocation"><Crosshair :size="16" /> Deteksi Lokasi</button>
+            <button v-if="field.id === 'address'" type="button" :disabled="locating" @click="detectLocation">
+              <Crosshair :size="16" /> {{ locating ? 'Mencari…' : 'Deteksi Lokasi' }}
+            </button>
             <button v-if="field.id === 'password'" type="button" @click="visible = !visible"
               :aria-label="visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
               <component :is="visible ? EyeOff : Eye" :size="22" />
             </button>
           </div>
           <small v-if="field.hint" :id="field.id + '-hint'">{{ field.hint }}</small>
-          <small v-if="field.id === 'address' && state.locationNotice" role="status">{{ state.locationNotice }}</small>
+          <small v-if="field.id === 'address' && locationNotice" role="status">{{ locationNotice }}</small>
+          <small v-if="field.id === 'address' && addressFromMap">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© Kontributor OpenStreetMap</a>
+          </small>
           <small v-if="state.errors[field.id]" :id="field.id + '-error'" role="alert">{{ state.errors[field.id] }}</small>
-          <small v-if="field.id === 'phone'"><MessageSquareText :size="14" /> Notifikasi status via WhatsApp (simulasi).</small>
+          <small v-if="field.id === 'phone'"><MessageSquareText :size="14" /> Notifikasi status via WhatsApp.</small>
         </div>
         <div class="signup-consent">
           <input id="consent" v-model="state.data.consent" type="checkbox" required aria-labelledby="consent-copy"

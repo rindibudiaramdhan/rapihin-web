@@ -120,6 +120,25 @@ async function setting(label) {
   await page.getByLabel(label).check()
 }
 
+async function locate(accept = true) {
+  page.once('dialog', dialog => accept ? dialog.accept() : dialog.dismiss())
+  await el('#address + button').click()
+}
+
+async function mockLocation() {
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: -6.1754, longitude: 106.8272 })
+  await page.route('https://photon.komoot.io/reverse?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    assert.equal(Number(params.get('lat')), -6.1754)
+    assert.equal(Number(params.get('lon')), 106.8272)
+    return route.fulfill({ json: { features: [
+      { properties: { type: 'city', name: 'Kota Uji' } },
+      { properties: { street: 'Jalan Uji', housenumber: '42', city: 'Kota Uji' } },
+    ] } })
+  })
+}
+
 const accountPending = () => page.evaluate(async () =>
   (await import('/src/auth.js')).customerAccount('81234567890')?.pending)
 async function success() {
@@ -147,6 +166,7 @@ try {
     await test(2, async () => {
       await openForm()
       const layout = await dimensions('.signup-grid > *')
+      assert.equal(await el('.signup-field:has(#phone) small').innerText(), 'Notifikasi status via WhatsApp.')
       const gap = await el('.signup-grid').evaluate(n => getComputedStyle(n).columnGap)
       const fields = await dimensions('.signup-control')
       const submit = await dimensions('.signup button[type=submit]')
@@ -218,21 +238,40 @@ if (stage === 2) {
     })
     await test(4, async () => {
       await openForm()
-      await el('#address + button').click()
-      assert.match(await el('#address').inputValue(), /Cilandak/)
+      await mockLocation()
+      await locate()
+      await page.getByText(/Periksa kembali alamat/).waitFor()
+      assert.equal(await el('#address').inputValue(), 'Jalan Uji No. 42, Kota Uji')
       await capture('lokasi')
       await el('#address').fill('Jl. Contoh 77')
       assert.equal(await el('#address').inputValue(), 'Jl. Contoh 77')
-      return 'Cilandak terisi dan dapat diedit'
+      return 'Koordinat browser sesuai, alamat hasil peta dapat diedit'
     })
     await test(5, async () => {
       await fillForm()
-      await setting('Simulasikan lokasi gagal')
-      await el('#address + button').click()
-      assert.match(await el('[role=status]').innerText(), /tidak ditemukan/)
+      await locate(false)
+      assert.equal(await el('[role=status]').count(), 0)
+      await page.context().grantPermissions([])
+      await locate()
+      await page.getByText(/Izin lokasi ditolak/).waitFor()
       assert.equal(await el('#address').inputValue(), 'Jl. Contoh No. 12')
       await capture('manual')
-      return 'Pesan gagal tampil dan alamat manual tetap'
+      await mockLocation()
+      const endpoint = 'https://photon.komoot.io/reverse?*'
+      await page.route(endpoint, route => route.fulfill({ status: 503 }))
+      await locate()
+      await page.getByText(/Periksa koneksi atau ketik/).waitFor()
+      assert.equal(await el('#address').inputValue(), 'Jl. Contoh No. 12')
+      await capture('offline')
+      await page.route(endpoint, async route => {
+        await el('#address').fill('Jl. Manual 99')
+        await route.fallback()
+      })
+      await locate()
+      await page.waitForFunction(() => document.querySelector('#address').value === 'Jl. Manual 99')
+      assert.equal(await el('#address + button').isEnabled(), true)
+      assert.equal(await el('[role=status]').count(), 0)
+      return 'Batal, izin ditolak, HTTP 503 dan edit saat pencarian menjaga alamat manual'
     })
     await test(6, async () => {
       await fillForm()
@@ -458,7 +497,9 @@ if (stage === 5) {
       await setting('Simulasikan lokasi gagal')
       await el('#address + button').click()
       await page.getByLabel('Simulasikan lokasi gagal').uncheck()
-      await el('#address + button').click()
+      await mockLocation()
+      await locate()
+      await page.getByText(/Periksa kembali alamat/).waitFor()
       await page.getByLabel('Gagalkan pendaftaran sekali').check()
       await page.getByLabel('Simulasikan CS gagal').check()
       await send()
