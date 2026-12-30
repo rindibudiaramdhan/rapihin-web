@@ -37,7 +37,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0016, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0017, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif untuk mode terminal. Jika Saga aktif, gunakan nomor WhatsApp milik penguji yang menyetujui penerimaan pesan.
 2. Minta OTP. Jika layar menampilkan perintah `npm run auth:otp -- <challengeId>`, jalankan di terminal kedua di akar proyek. Jika layar meminta pemeriksaan WhatsApp, gunakan kode dari pesan tersebut.
@@ -48,6 +48,19 @@ Formulir customer menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kat
 Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
 
 ### API login Admin dan tarif Setrika Reguler
+
+Untuk membuat akun lokal, jalankan `npm run db:migrate` lalu `npm run seed:admin`. Seeder membuat username `admin` dan kata sandi acak di `.local-db/admin.local.json`. Simpan file tersebut secara privat. Seeder tidak mengganti kata sandi atau memulihkan hak yang dicabut saat dijalankan ulang. Jika file hilang, jangan menganggap file baru otomatis cocok dengan akun lama.
+
+Di `npm run dev:auth`, buka `/admin/login` dan pilih **Kata sandi**. Login OTP tetap tersedia untuk akun admin dengan kontak terverifikasi. Untuk API, kirim `POST /api/auth/admin/login/password` dengan `{"username":"admin","password":"<kata sandi lokal>"}`. Respons sukses 200 langsung membuat sesi dan cookie HttpOnly. Lima kegagalan dalam sepuluh menit membatasi percobaan pada akun tersebut hingga jendela waktu berakhir.
+
+#### Penerapan API Admin di staging
+
+1. Gunakan baseline staging yang telah diverifikasi dan kredensial khusus staging. Sediakan `STAGING_OWNER_PASSWORD` untuk koneksi migrasi sementara ke target yang ditetapkan di `server/staging-target.json`, `STAGING_ADMIN_USERNAME` (3–64 karakter huruf kecil, angka, titik, garis bawah atau tanda hubung, diawali huruf atau angka) dan `STAGING_ADMIN_PASSWORD` (16–128 karakter, unik). Jangan menaruh ketiganya di frontend atau Git.
+2. Jalankan `npm run seed:admin:staging` di lingkungan migrasi. Seeder memeriksa identitas Neon sebelum menambahkan kolom login dan membuat admin. Bersihkan variabel rahasia setelahnya.
+3. Lindungi `/api/auth/*` dengan aplikasi Cloudflare Access khusus admin dan simpan audience aplikasi sebagai secret Worker `ADMIN_ACCESS_AUD`. Deploy Worker staging sesuai prosedur proyek. Tanpa audience khusus, rute mengembalikan 404.
+4. Untuk sesi Access yang sah, gunakan login kata sandi, `GET /api/auth/me` dan `POST /api/auth/logout` melalui [Postman](postman/README.md). Sesi aplikasi staging berlaku 30 menit dan terikat pada identitas Access. Portal Admin Vue, OTP dan tarif masih berjalan di lingkungan lokal.
+
+#### Endpoint lokal
 
 Buka `/admin/login` dalam mode `dev:auth`. API ini aktif di lingkungan lokal dan tes. Gunakan akun terverifikasi yang sudah memiliki peran admin. Kirim POST dengan `Content-Type: application/json`, `X-Rapihin-Request: 1` dan Origin aplikasi lokal seperti `http://127.0.0.1:5173`.
 

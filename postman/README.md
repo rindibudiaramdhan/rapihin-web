@@ -4,7 +4,9 @@ Impor ketiga file JSON lewat **Import** di Postman. Pilih **rapih.in | Local** a
 
 ## Lokal
 
-Jalankan API dengan `npm run dev:api` setelah database lokal siap dan migrasi 0016 terpasang. Koleksi mengakses Worker di `http://127.0.0.1:8787`. Periksa **Koneksi → Health** dan **Ready**. Gunakan akun terverifikasi yang sudah memiliki peran admin.
+Jalankan API dengan `npm run dev:api` setelah database lokal siap dan migrasi 0017 terpasang. Koleksi mengakses Worker di `http://127.0.0.1:8787`. Periksa **Koneksi → Health** dan **Ready**.
+
+Untuk login dengan kata sandi, jalankan `npm run seed:admin`. Isi `admin_username` dan `admin_password` dari `.local-db/admin.local.json` hanya pada nilai lokal Postman. Jalankan **Alternatif login Admin → Masuk dengan username dan kata sandi**, lalu lanjutkan ke **03**. Skrip mengosongkan variabel kata sandi setelah respons. Hindari menyimpan atau membagikan riwayat permintaan berisi kredensial.
 
 Kirim request dalam folder **Admin** satu per satu. Langkah 05 mengubah harga untuk pesanan baru.
 
@@ -17,4 +19,4 @@ Kirim request dalam folder **Admin** satu per satu. Langkah 05 mengubah harga un
 
 ## Staging
 
-Environment menggunakan hostname dari [konfigurasi staging](../server/staging-target.json). Cloudflare Access memerlukan sesi operator yang sah. Respons pengalihan atau halaman HTML login menunjukkan sesi Access belum tersedia di Postman. Worker staging saat ini menyediakan Health dan Ready tetapi belum memasang rute Admin. Environment ini tidak mengaktifkan rute atau mengubah deployment.
+Environment menggunakan hostname dari [konfigurasi staging](../server/staging-target.json). Setelah [penerapan staging](../README.md#penerapan-api-admin-di-staging), gunakan sesi Cloudflare Access admin yang sah, kredensial khusus staging, login kata sandi, **03** dan **06**. OTP dan tarif hanya tersedia di lokal. Environment tidak mengaktifkan rute atau mengubah deployment.

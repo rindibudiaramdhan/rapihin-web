@@ -5,6 +5,9 @@ import { randomUUID } from 'node:crypto'
 import { startAuth } from '../../scripts/dev-auth.mjs'
 import { authFixture } from './auth-fixture.mjs'
 import { localCode } from '../../server/auth/local-code.mjs'
+import { seedAdmin } from '../../scripts/seed-admin.mjs'
+import { chromium } from 'playwright-core'
+import { mkdirSync } from 'node:fs'
 
 // npm install --prefix test-results/postman-tools --no-save --ignore-scripts newman@6
 const require = createRequire(new URL('../../test-results/postman-tools/package.json', import.meta.url))
@@ -15,21 +18,21 @@ const collection = read('postman/Rapihin-Admin.postman_collection.json')
 const local = read('postman/Rapihin-Local.postman_environment.json')
 const staging = read('postman/Rapihin-Staging.postman_environment.json')
 const items = collection.item.flatMap(folder => folder.item)
-assert.equal(items.length,8)
+assert.equal(items.length,9)
 for (const [env,url] of [[local,'http://127.0.0.1:8787'],[staging,'https://'+read('server/staging-target.json').hostname]]) {
   const values = Object.fromEntries(env.values.map(v => [v.key,v.value]))
   assert.equal(values.base_url,url)
   assert.equal(values.origin,url)
   for (const key of Object.keys(values)) if (!['origin','base_url'].includes(key)) assert.equal(values[key],'')
-  for (const [,key] of JSON.stringify(items).matchAll(/{{(\w+)}}/g)) assert.ok(key in values)
+  for (const [,key] of JSON.stringify(items).matchAll(/{{(\w+)}}/g)) assert.ok(key in values || ['username_json','password_json'].includes(key))
 }
-console.log('8 requests, Local and Staging hosts and variables OK')
+console.log('9 requests, Local and Staging hosts and variables OK')
 const ids = []
 const { db, bindings, cleanup } = await authFixture(ids)
 const area = randomUUID()
 const id = randomUUID()
 const identifier = randomUUID()+'@example.test'
-let server
+let server, browser, seededId
 try {
   server = await startAuth({watch:false,bindings})
   const origin = server.origin
@@ -70,9 +73,60 @@ try {
   await run([7])
   assert.equal(values.tariff_id,'')
   console.log('Newman OK: 7000 -> 7500, logout cleared selection')
+  const username = 'qa-'+randomUUID()
+  const password = randomUUID()
+  await db.query('BEGIN')
+  assert.ok(await seedAdmin(db,{username,password}))
+  assert.equal(await seedAdmin(db,{username,password:randomUUID()}),false)
+  seededId = (await db.query('SELECT id FROM app.users WHERE admin_username=$1',[username])).rows[0].id
+  await db.query('COMMIT')
+  values.admin_username=username
+  values.admin_password=password
+  await run([8,4,7])
+  assert.equal(values.admin_password,'')
+  browser = await chromium.launch({channel:'msedge'})
+  const page = await browser.newPage({viewport:{width:390,height:844}})
+  const dir = 'docs/testing/admin-password/bukti/login/'+Date.now()
+  mkdirSync(dir,{recursive:true})
+  console.log(browser.version(),dir)
+  const snap = name => page.screenshot({path:dir+'/'+name+'.png',fullPage:true,mask:[page.locator('#username,#password')]})
+  await page.goto(origin+'/admin/login')
+  await page.locator('#identifier').waitFor()
+  await snap('otp')
+  await page.getByRole('button',{name:'Kata sandi',exact:true}).click()
+  await snap('password')
+  await page.locator('#username').fill(username)
+  const submit = async value => {
+    await page.locator('#password').fill(value)
+    const response=page.waitForResponse(r=>r.url().endsWith('/admin/login/password'))
+    await page.locator('.login-form .primary').click()
+    return (await response).status()
+  }
+  assert.equal(await submit(randomUUID()),401)
+  await page.locator('[role=alert]').first().waitFor()
+  await snap('salah')
+  assert.equal(await submit(password),200)
+  await page.locator('.tariffs form').first().waitFor()
+  assert.equal(page.url(),origin+'/admin')
+  await snap('admin')
+  await page.getByRole('button',{name:'Keluar',exact:true}).click()
+  await page.locator('#identifier').waitFor()
+  assert.equal((await page.request.get(origin+'/api/auth/me')).status(),401)
+  const attempt = async value => (await post('admin/login/password',{username,password:value})).status
+  for (let i=0;i<5;i++) assert.equal(await attempt(randomUUID()),401)
+  assert.equal(await attempt(password),429)
+  await db.query('UPDATE app.users SET admin_window=NULL WHERE id=$1',[seededId])
+  await db.query('DELETE FROM app.user_roles WHERE user_id=$1',[seededId])
+  assert.equal(await attempt(password),401)
+  console.log('Password UI 401/200, tariffs, logout, five failures then 429, missing role 401')
 } finally {
+  await browser?.close()
   await server?.stop()
   try {
+    if (seededId) {
+      for (const sql of ['DELETE FROM app.audit_logs WHERE actor_id=$1','DELETE FROM app.sessions WHERE user_id=$1',
+        'DELETE FROM app.user_roles WHERE user_id=$1','DELETE FROM app.users WHERE id=$1']) await db.query(sql,[seededId])
+    }
     await db.query('DELETE FROM app.tariffs WHERE id=$1 AND area_id=$2',[id,area])
     await db.query('DELETE FROM app.service_areas WHERE id=$1 AND code=$2',[area,area])
   } finally { await cleanup() }

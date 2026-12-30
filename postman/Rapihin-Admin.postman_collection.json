@@ -3,7 +3,7 @@
     "_postman_id": "e96e5072-436b-4300-8029-535ac2ecd401",
     "name": "rapih.in | Admin · Tarif Setrika",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Pilih Local atau Staging. Kirim permintaan secara berurutan dan isi variabel secara lokal. Staging dilindungi Cloudflare Access dan belum menyediakan API Admin. Gunakan cookie jar Postman. Permintaan 05 mengubah tarif."
+    "description": "Pilih Local atau Staging. Login lewat OTP lokal atau alternatif username dan kata sandi. Staging memerlukan deployment dan Cloudflare Access Admin. Tarif hanya tersedia lokal."
   },
   "item": [
     {
@@ -477,6 +477,89 @@
                   "  ['tariff_id','selected_area','previous_rate'].forEach(k => pm.environment.set(k,''));",
                   "  ['new_rate','otp','challenge_id'].forEach(k => pm.environment.set(k,''));",
                   "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Alternatif login Admin",
+      "item": [
+        {
+          "name": "Masuk dengan username dan kata sandi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Rapihin-Request",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/admin/login/password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "login",
+                "password"
+              ]
+            },
+            "description": "Isi admin_username dan admin_password. Setelah berhasil, lanjutkan ke 03. Staging membutuhkan Access khusus Admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": {{username_json}}, \"password\": {{password_json}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const username = pm.environment.get('admin_username');",
+                  "const password = pm.environment.get('admin_password');",
+                  "if (!username || !password) throw Error('Isi admin_username dan admin_password.');",
+                  "pm.variables.set('username_json', JSON.stringify(username));",
+                  "pm.variables.set('password_json', JSON.stringify(password));",
+                  "['tariff_id','selected_area','previous_rate','new_rate'].forEach(k => pm.environment.set(k,''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('admin_password','');",
+                  "pm.test('Sesi Admin dibuat', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().authenticated).to.equal(true); });"
                 ]
               }
             }
