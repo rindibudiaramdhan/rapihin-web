@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "demo:register-customer": "node tests/integration/register-customer-headed.mjs",
     "dev:api": "node scripts/dev-api.mjs",
     "dev:auth": "node scripts/dev-auth.mjs",
     "seed:admin": "node scripts/seed-admin.mjs local",

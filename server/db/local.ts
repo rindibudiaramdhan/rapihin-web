@@ -7,6 +7,7 @@ import { localTarget } from './target'
 export type LocalBindings = {
   APP_ENV: string
   LOCAL_TEST_ORIGIN?: string
+  LOCAL_TEST_DB_PORT?: string
   LOCAL_DB_PASSWORD: string
   LOCAL_OTP_KEY?: string
   NOTIFICATIONS?: { fetch(request: Request): Promise<Response> }
