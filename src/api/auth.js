@@ -25,6 +25,7 @@ export const tariffs = data => request('admin/tariffs', data)
 export const profile = (role, data) => request('profiles/' + role, data)
 export const session = () => request('me')
 export const logout = () => request('logout', {})
+export const loginAdmin = (username, password) => request('admin/login/password', { username, password })
 export function issue(register, identifier, role) {
   if (!register && role === 'admin') return request('admin/login', { identifier })
   return request(register ? 'register' : 'login', { identifier, role })

@@ -6,6 +6,8 @@
   "scripts": {
     "dev:api": "node scripts/dev-api.mjs",
     "dev:auth": "node scripts/dev-auth.mjs",
+    "seed:admin": "node scripts/seed-admin.mjs local",
+    "seed:admin:staging": "node scripts/seed-admin.mjs staging",
     "test:auth-ui": "npm run db:migrate:test && node tests/integration/auth-ui.mjs",
     "auth:otp": "node scripts/local-otp.mjs",
     "test:auth": "npm run db:migrate:test && node --test tests/integration/auth-api.test.mjs",

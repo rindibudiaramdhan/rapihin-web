@@ -6,7 +6,7 @@ export type StagingEnv = { APP_ENV: string, HYPERDRIVE?: { connectionString: str
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 export const lifetime = 30 * 60
 
-async function transaction<T>(env: StagingEnv, action: (db: Client) => Promise<T>): Promise<T> {
+export async function transaction<T>(env: StagingEnv, action: (db: Client) => Promise<T>): Promise<T> {
   return withStagingDatabase(env, async (db: Client) => {
     await db.query('BEGIN')
     try {

@@ -9,7 +9,7 @@ import Complaints from './Complaints.vue'
 import RatingModeration from './RatingModeration.vue'
 import RegularTariffs from './RegularTariffs.vue'
 import { roles } from '../roles'
-import { issue, logout, session, verify } from '../api/auth'
+import { issue, loginAdmin, logout, session, verify } from '../api/auth'
 
 // App.vue keys routed components by path, so each portal starts with fresh state.
 const route = useRoute()
@@ -22,6 +22,9 @@ const registering = Boolean(route.meta.register)
 const home = !registering && !route.meta.login
 const user = ref(null)
 const identifier = ref('')
+const usePassword = ref(false)
+const username = ref('')
+const password = ref('')
 const displayName = ref('')
 const challenge = ref('')
 const whatsapp = ref(false)
@@ -83,7 +86,10 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    if (!challenge.value) {
+    if (usePassword.value) {
+      await loginAdmin(username.value, password.value)
+      if (!disposed) await router.replace(accountPath)
+    } else if (!challenge.value) {
       const result = await issue(registering, identifier.value, role)
       whatsapp.value = result.delivery === 'whatsapp'
       challenge.value = result.challengeId
@@ -94,13 +100,14 @@ async function submit() {
   } catch (e) {
     code.value = ''
     error.value = ({
-      400: 'Periksa format email atau nomor HP Indonesia.',
-      401: 'Verifikasi gagal. Periksa kode, akun, dan peran Anda atau minta kode baru.',
+      400: usePassword.value ? 'Periksa format username dan kata sandi.' : 'Periksa format email atau nomor HP Indonesia.',
+      401: usePassword.value ? 'Username atau kata sandi salah.' : 'Verifikasi gagal. Periksa kode, akun, dan peran Anda atau minta kode baru.',
       403: 'Akses ditolak. Pastikan Anda membuka portal lokal di port 5173.',
       429: 'Batas permintaan tercapai. Coba lagi dalam 10 menit.',
-      503: 'Permintaan OTP belum berhasil. Tunggu sebentar sebelum mencoba lagi.',
+      503: 'Layanan belum tersedia. Tunggu sebentar sebelum mencoba lagi.',
     })[e.status] || 'Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.'
   } finally {
+    password.value = ''
     busy.value = false
     await nextTick()
     otpField.value?.focus()
@@ -155,9 +162,23 @@ async function copy() {
       </template>
       <template v-else>
         <h1 id="login-title">{{ challenge ? 'Verifikasi kode OTP' : (registering ? 'Daftar sebagai ' : 'Masuk sebagai ') + label }}</h1>
-        <p class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan email atau nomor HP Anda.' }}</p>
+        <div v-if="role === 'admin' && !challenge" class="admin-method" role="group" aria-label="Metode masuk">
+          <button type="button" :disabled="busy" :aria-pressed="!usePassword" @click="usePassword = false; password = ''; reset()">Kode OTP</button>
+          <button type="button" :disabled="busy" :aria-pressed="usePassword" @click="usePassword = true; reset()">Kata sandi</button>
+        </div>
+        <p v-if="!usePassword" class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan email atau nomor HP Anda.' }}</p>
         <form class="login-form" @submit.prevent="submit">
-          <template v-if="!challenge">
+          <template v-if="usePassword">
+            <div class="field">
+              <label for="username">Username</label>
+              <input id="username" v-model.trim="username" autocomplete="username" autocapitalize="none" required maxlength="64" :disabled="busy" />
+            </div>
+            <div class="field">
+              <label for="password">Kata sandi</label>
+              <input id="password" v-model="password" type="password" autocomplete="current-password" required maxlength="128" :disabled="busy" />
+            </div>
+          </template>
+          <template v-else-if="!challenge">
             <div v-if="registering" class="field">
               <label for="display-name">Nama lengkap</label>
               <input id="display-name" v-model.trim="displayName" autocomplete="name" maxlength="100" placeholder="Nama Anda" :disabled="busy" pattern=".*\S.*" required />
@@ -181,7 +202,7 @@ async function copy() {
           </template>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
           <button class="button primary" :disabled="busy">
-            {{ busy ? 'Memproses…' : challenge ? 'Verifikasi' : 'Minta kode OTP' }} <ArrowRight :size="18" />
+            {{ busy ? 'Memproses…' : usePassword ? 'Masuk' : challenge ? 'Verifikasi' : 'Minta kode OTP' }} <ArrowRight :size="18" />
           </button>
           <button v-if="challenge" type="button" class="text-action" :disabled="busy" @click="reset">Ubah data atau minta kode baru</button>
         </form>
@@ -200,6 +221,9 @@ async function copy() {
 
 <style scoped>
 .local-auth { overflow-wrap: anywhere; }
+.admin-method { display: flex; gap: 4px; margin: 20px 0 12px; padding: 4px; background: var(--field); border-radius: 12px; }
+.admin-method button { flex: 1; min-height: 44px; border: none; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 600; }
+.admin-method [aria-pressed=true] { background: white; color: var(--role-strong); box-shadow: 0 1px 5px #001d311a; }
 .local-auth > .button { width: 100%; margin-top: 24px; }
 .portal .login-content .local-auth .button.primary { background: var(--role-strong); color: white; }
 .local-auth .button.primary:hover { background: var(--role-mid); }

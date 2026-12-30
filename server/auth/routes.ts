@@ -11,7 +11,8 @@ import { qualityRoutes } from './quality'
 import { chatRoutes } from './chat'
 import { quoteRoutes } from './quotes'
 import { paymentRoutes } from './payments'
-import { account, issue, logout, roles, sessionSeconds, verify, type Account, type Contact, type Role } from './service'
+import { account, issue, logout, roles, sessionSeconds, transaction, verify, type Account, type Contact, type Role } from './service'
+import { credentials, passwordLogin } from './admin-password'
 
 export type AuthEnv = { Bindings: LocalBindings, Variables: { account: Account } }
 const cookie = 'rapihin_session'
@@ -81,6 +82,15 @@ for (const path of ['register', 'login', 'admin/login'] as const) {
     return c.json(issued, 202)
   })
 }
+
+auth.post('/admin/login/password', async c => {
+  const input = credentials(await c.req.json().catch(() => null))
+  if (!input) return c.json({ error: 'invalid_input' }, 400)
+  const result = await transaction(c.env, db => passwordLogin(db, input, sessionSeconds))
+  if (result.error) return c.json({ error: result.error }, result.error === 'rate_limited' ? 429 : 401)
+  setCookie(c, cookie, result.token, { ...cookieOptions, maxAge: sessionSeconds, secure: c.req.url.startsWith('https:') })
+  return c.json({ authenticated: true })
+})
 
 auth.post('/verify-otp', async c => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)

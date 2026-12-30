@@ -120,6 +120,13 @@
       "when": 1798624000000,
       "tag": "0016_regular_tariffs",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798625000000,
+      "tag": "0017_admin_login",
+      "breakpoints": true
     }
   ]
 }
