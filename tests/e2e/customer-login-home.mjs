@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const dir = 'docs/testing/beranda-login/bukti/login/' + Date.now()
+const dir = 'docs/testing/beranda-login/bukti/sesi/' + Date.now()
 mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch(process.env.CHROMIUM_PATH
   ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' })
@@ -14,6 +14,7 @@ try {
     await server.listen()
     const page = await browser.newPage({ viewport: local ? {width:320,height:720} : {width:1280,height:900} })
     page.setDefaultTimeout(8000)
+    page.setDefaultNavigationTimeout(30000)
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     const login = local ? '/customer/login' : '/customer/akun/masuk'
@@ -54,6 +55,22 @@ try {
       await page.locator('#customer-title').waitFor()
       assert.equal(page.url(), base + home)
       assert.match(await page.locator('h1').innerText(), /Halo, Laras!/)
+      await page.addInitScript(() => {
+        window.guestFormShown = false
+        new MutationObserver(() => {
+          if (document.querySelector('#identifier, #name, #phone, #email')) window.guestFormShown = true
+        }).observe(document, { childList: true, subtree: true })
+      })
+      const guestPaths = local
+        ? [login, '/customer/register', '/customer/register/email']
+        : [login, '/customer/login', '/customer/login?step=register', '/customer/register']
+      for (const path of guestPaths) {
+        await page.goto(base + path)
+        await page.locator('#customer-title').waitFor()
+        assert.equal(page.url(), base + home)
+        assert.equal(await page.evaluate(() => window.guestFormShown), false)
+        console.log(path, '->', home, 'without guest form')
+      }
       await page.reload()
       await page.locator('.checkout').waitFor()
       await page.evaluate(() => document.fonts.ready)
@@ -67,6 +84,20 @@ try {
       await page.goto(base + home)
       await page.locator('#identifier').waitFor()
       assert.equal(page.url(), base + login)
+      await page.goto(base + '/customer/register')
+      await page.locator('#name').waitFor()
+      await snap(local ? 'guest-mobile' : 'guest-desktop')
+      if (!local) {
+        await page.goto(base + '/customer/login')
+        await page.locator('#login-title').waitFor()
+        await page.evaluate(() => sessionStorage.setItem('rapih.in.login-demo', 'customer'))
+        for (const path of ['/customer/login', '/customer/register']) {
+          await page.goto(base + path)
+          await page.locator('#customer-title').waitFor()
+          assert.equal(page.url(), base + '/customer')
+        }
+        await snap('demo')
+      }
       assert.deepEqual(errors, [])
       console.log(home, 'invalid rejected, login, reload, CTA, logout, guest redirect OK')
     } finally {

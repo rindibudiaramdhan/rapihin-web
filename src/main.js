@@ -7,6 +7,7 @@ import AdminHome from './operations/AdminHome.vue'
 import HrHome from './operations/HrHome.vue'
 import PartnerHome from './partner/PartnerHome.vue'
 import { activeRole } from './auth'
+import { session } from './api/auth'
 import { resetRegistration } from './customer/useCustomerRegister'
 import { roles } from './roles'
 import './style.css'
@@ -16,7 +17,7 @@ const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, adm
 const localAuth = import.meta.env.DEV && import.meta.env.MODE === 'auth'
 const authPortal = () => import('./auth-local/Portal.vue')
 const registration = { path: '/customer/register', component: () => import('./customer/CustomerRegister.vue'),
-  meta: { role: 'customer', register: true } }
+  meta: { role: 'customer', register: true, checkSession: true } }
 const policy = { path: '/customer/syarat-kebijakan', name: 'customer-policy',
   component: () => import('./customer/CustomerPolicy.vue'), meta: { role: 'customer', policy: true } }
 
@@ -87,12 +88,20 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(({ path, meta, query }) => {
+router.beforeEach(async ({ path, meta, query }) => {
+  const customerLogin = !localAuth && !meta.backend && meta.role === 'customer' && meta.login
+  if (customerLogin && query.step === 'register') return registration.path
+  // Portal checks its own session. The standalone guest pages also accept API sessions.
+  if (meta.checkSession || customerLogin) {
+    const user = await session().catch(() => null)
+    if (user?.roles?.includes('customer')) {
+      return { path: localAuth ? '/customer' : '/customer/beranda', replace: true }
+    }
+  }
   if (localAuth || meta.backend) return
   if (path === '/customer' && query.aksi === 'help') {
     return { path: '/customer/bantuan', query: { demo: query.demo }, replace: true }
   }
-  if (meta.login && meta.role === 'customer' && query.step === 'register') return '/customer/register'
   if (meta.guide || meta.policy) return
   const current = activeRole.value
   const guestPage = meta.login || meta.register
