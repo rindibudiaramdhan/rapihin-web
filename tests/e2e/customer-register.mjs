@@ -14,7 +14,7 @@ const report = {
   local: execFileSync('git', ['status', '--short', '--', 'src', 'tests'], { encoding: 'utf8' }).trim(),
   results: [],
 }
-const sizes = height => [[320,568],[375,667],[390,844],[412,915],[768,1024],[879,900],[880,900],[881,900],[1024,768],[1280,height],[1440,900]]
+const sizes = height => [[320,568],[375,667],[390,844],[412,915],[550,900],[551,900],[768,1024],[879,900],[880,900],[881,900],[1024,768],[1280,height],[1440,900]]
 let browser, page, row
 const el = selector => page.locator(selector)
 const dimensions = async selector => el(selector).evaluateAll(nodes => nodes.map(n => [n.offsetWidth, n.offsetHeight]))
@@ -35,24 +35,30 @@ async function checkSizes(height, label) {
     await capture(label)
     if (label === 'form') {
       const address = el('#address')
-      assert.equal(await address.getAttribute('placeholder'), 'Jl. Contoh No. 12')
+      await address.focus()
+      if (width === 551) await capture('alamat')
+      assert.equal(await address.getAttribute('placeholder'), 'Jalan, nomor, patokan')
       assert.equal(await address.getAttribute('aria-describedby'), 'address-hint')
       assert.equal(await el('#address-hint').innerText(), 'Nama jalan, nomor rumah, atau patokan')
       const metrics = await address.evaluate(input => {
         const hint = document.getElementById('address-hint')
+        const box = hint.getBoundingClientRect()
+        const button = input.nextElementSibling.getBoundingClientRect()
         const ctx = document.createElement('canvas').getContext('2d')
         ctx.font = getComputedStyle(input, '::placeholder').font
         return {
           text: Math.ceil(ctx.measureText(input.placeholder).width),
           available: input.clientWidth,
-          below: hint.getBoundingClientRect().top >= Math.max(input.getBoundingClientRect().bottom,
-            input.nextElementSibling.getBoundingClientRect().bottom),
+          placed: innerWidth > 550
+            ? box.right <= button.left && box.bottom <= input.getBoundingClientRect().bottom
+            : box.top >= Math.max(input.getBoundingClientRect().bottom, button.bottom),
           visible: hint.offsetHeight > 0 && hint.scrollWidth <= hint.clientWidth && hint.scrollHeight <= hint.clientHeight,
         }
       })
+      await address.blur()
       row.address ??= []
       row.address.push({ width, ...metrics })
-      assert.ok(metrics.text <= metrics.available && metrics.below && metrics.visible, 'Alamat pada ' + width)
+      assert.ok(metrics.text <= metrics.available && metrics.placed && metrics.visible, 'Alamat pada ' + width)
     }
     const overflow = await page.evaluate(() => {
       const doc = document.documentElement
@@ -146,6 +152,7 @@ try {
       const submit = await dimensions('.signup button[type=submit]')
       await capture('desktop')
       assert.deepEqual(layout.map(d => d[0]), [388,556])
+      assert.equal(layout[1][1], 730)
       assert.equal(gap, '32px')
       assert.deepEqual(fields, Array(4).fill([490,56]))
       assert.deepEqual(submit, [[490,54]])
@@ -154,7 +161,7 @@ try {
     await test(3, async () => {
       await openForm()
       await checkSizes(960, 'form')
-      return '11 viewport, selisih lebar 0 px, semua kontrol dalam layar'
+      return '13 viewport, selisih lebar 0 px, semua kontrol dalam layar'
     })
     await test(4, async () => {
       await openForm()
@@ -406,7 +413,7 @@ if (stage === 5) {
       await send()
       await el('.failed').waitFor()
       await checkSizes(991, 'gagal')
-      return '33 tampilan, tidak ada overflow atau kontrol terpotong'
+      return '39 tampilan, tidak ada overflow atau kontrol terpotong'
     })
     await test(2, async () => {
       await fillForm()

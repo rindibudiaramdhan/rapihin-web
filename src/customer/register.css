@@ -10,7 +10,7 @@
   & p, & small, & footer { color: #3f4850; }
   & a { color: #00714d; font-weight: 700; text-decoration: none; }
   & a:hover { text-decoration: underline; }
-  & button, & small, & footer, & footer span, & .signup-badge {
+  & button, & small, & footer, & footer span, & summary, & .signup-badge {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -22,28 +22,30 @@
     border: 1px solid #bfc7d2aa;
     border-radius: 12px;
     background: white;
-    box-shadow: 0 5px 18px #131b2e08;
+    box-shadow: 0 4px 22px #131b2e0d;
   }
   & form { padding: 32px; min-width: 0; }
   & h1 { font-size: 24px; color: inherit; line-height: 32px; letter-spacing: -.03em; }
-  & h1 + p { margin-top: 8px; font-size: 14px; line-height: 20px; }
-  & h2 { margin: 16px 0; font-size: 36px; line-height: 1.2; letter-spacing: -.035em; }
-  & aside > p { margin-bottom: 24px; }
+  & h1 + p { margin-top: 4px; margin-bottom: 20px; font-size: 15px; font-weight: 500; line-height: 22px; }
+  & h2 { margin: 20px 0 12px; font-size: 35px; line-height: 1.2; letter-spacing: -.035em; }
+  & aside > p { margin-bottom: 28px; font-weight: 500; }
   & article { display: flex; padding: 16px; gap: 12px; margin-top: 12px; }
   & article > span { display: grid; place-items: center; width: 44px; height: 44px; flex: none; background: #a7fbd6; border-radius: 8px; color: #006c49; }
-  & article p { font-size: 14px; line-height: 18px; margin-top: 4px; }
-  & small { justify-content: start; margin-top: 6px; font-size: 12px; line-height: 18px; }
-  & button[type=submit] { width: 100%; min-height: 54px; margin-top: 24px; background: #16b8a6; color: white; border-radius: 12px; box-shadow: 0 4px 8px #006c491a; }
-  & footer { flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #e3e7ed; font-size: 12px; }
+  & article strong { font-size: 18px; line-height: 24px; font-weight: 650; display: block; }
+  & article p { font-size: 13px; font-weight: 500; line-height: 18px; margin-top: 4px; }
+  & small { justify-content: start; margin-top: 6px; font-size: 13px; line-height: 18px; }
+  & button[type=submit] { width: 100%; min-height: 54px; margin-top: 23px; background: #16b8a6; color: white; border-radius: 12px; box-shadow: 0 6px 18px #006c4926; }
+  & footer { flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #e3e7ed; font-size: 12px; font-weight: 600; }
   & footer svg, & small svg { color: #00714d; }
   & small[role=alert] { color: #ba1a1a; }
   & .signup-control:has([aria-invalid=true]) { border-color: #ba1a1a; }
-  & details { margin-top: 12px; font-size: 13px; color: #3f4850; }
-  & summary { cursor: pointer; }
+  & details[open] { width: 100%; }
+  & summary { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  & .signup-settings { padding: 8px 12px; font-size: 14px; }
   & details label { display: block; margin-top: 8px; }
 }
 .signup-grid { display: grid; width: min(976px, 100%); grid-template-columns: minmax(0, 388px) minmax(470px, 556px); gap: 32px; align-items: start; }
-.signup-badge { width: fit-content; background: #a7fbd6; color: #006c49; padding: 4px 14px; font-size: 13px; line-height: 20px; font-weight: 700; border-radius: 20px; }
+.signup-badge { width: fit-content; background: #a7fbd6; color: #006c49; padding: 4px 14px; font-size: 12px; line-height: 20px; font-weight: 600; gap: 8px; border-radius: 20px; }
 .signup-field {
   margin-top: 16px;
   & label { display: block; font-size: 14px; font-weight: 650; line-height: 20px; margin-bottom: 4px; }
@@ -59,9 +61,10 @@
   gap: 12px;
   color: #596470;
   & input { width: 0; flex: 1; min-width: 0; height: 100%; border: 0; color: #131b2e; padding: 0; }
-  & span { padding-right: 16px; border-right: 1px solid #bfc7d2; line-height: 54px; }
+  & input::placeholder { color: #687280; font-weight: 500; }
+  & span { margin: 0 4px 0 -16px; padding: 0 16px; border-right: 1px solid #cfd6e0; line-height: 54px; background: #f1f3ff; border-radius: 7px 0 0 7px; color: #131b2e; font-weight: 650; }
   & button { min-height: 34px; padding: 0; }
-  & #address + button { background: #e2fef2; color: #00714d; font-size: 13px; padding: 6px 12px; }
+  & #address + button { background: #e2fef2; color: #00714d; font-size: 12px; font-weight: 600; padding: 6px 12px; }
 }
 .signup-consent {
   display: flex;
@@ -69,7 +72,18 @@
   margin-top: 22px;
   font-size: 14px;
   line-height: 24px;
+  font-weight: 500;
+  color: #3f4850;
+  & a { color: #00786b; font-weight: 600; }
+  & input:not(:checked) { appearance: none; border: 1px solid #bfc7d2; border-radius: 4px; }
   & input { margin: 0; width: 24px; height: 24px; flex: none; accent-color: #00714d; }
+}
+@media (min-width: 551px) {
+  .signup-field:has(#address) { position: relative; }
+  .signup-field:not(:focus-within) #address-hint { display: none; }
+  #address:focus::placeholder { color: transparent; }
+  .signup-field:focus-within #address { padding-bottom: 18px; }
+  .signup #address-hint { position: absolute; left: 51px; top: 51px; margin: 0; font-size: 11px; pointer-events: none; }
 }
 @media (max-width: 880px) {
   .signup-grid { grid-template-columns: 100%; max-width: 556px; }
@@ -80,6 +94,7 @@
   .signup form { padding: 20px 16px; }
   .signup h2 { font-size: 28px; }
   .signup-control { gap: 8px; padding: 0 10px; }
+  .signup-control span { margin-left: -10px; }
   .signup-control:has(#address) { position: relative; margin-bottom: 48px; }
   .signup-control #address + button { position: absolute; right: 0; top: 60px; }
 }
