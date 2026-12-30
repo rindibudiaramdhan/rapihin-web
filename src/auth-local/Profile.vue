@@ -4,6 +4,7 @@ import { profile } from '../api/auth'
 import Areas from './Areas.vue'
 
 const props = defineProps({ role: { type: String, required: true } })
+defineEmits(['addresses'])
 const data = ref()
 const name = ref('')
 const experience = ref('')
@@ -87,7 +88,8 @@ onMounted(() => run())
     </template>
     <button v-if="error || role === 'hr' || data?.status === 'verifikasi'" class="reload" :disabled="busy"
       @click="run()">Muat ulang status</button>
-    <Areas v-if="data !== undefined && (role === 'customer' || data?.status === 'aktif')" :role="role" />
+    <Areas v-if="data !== undefined && (role === 'customer' || data?.status === 'aktif')" :role="role"
+      @addresses="$emit('addresses', $event)" />
   </section>
 </template>
 

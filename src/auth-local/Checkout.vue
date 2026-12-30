@@ -26,6 +26,12 @@ const list = ref([])
 const review = ref(null)
 const cancel = ref('')
 const open = ref(false)
+function startOrder() {
+  if (busy.value || !catalog.value.services.length || open.value) return
+  open.value = true
+  note.value = ''
+}
+defineExpose({ startOrder })
 const busy = ref(false)
 const error = ref('')
 const note = ref('')
@@ -115,7 +121,7 @@ function cancelOrder() {
   <section class="checkout" :aria-busy="busy">
     <h2>Pesanan saya</h2>
     <p v-if="!addresses.length">Tambahkan alamat di wilayah layanan untuk memesan.</p>
-    <button v-else-if="!open" :disabled="busy || !catalog.services.length" @click="open = true; note = ''">Pesan setrika</button>
+    <button v-else-if="!open" :disabled="busy || !catalog.services.length" @click="startOrder">Pesan setrika</button>
     <form v-if="open" @submit.prevent="estimate">
       <fieldset :disabled="busy || !!review">
         <label>Alamat jemput<select v-model="address" required>

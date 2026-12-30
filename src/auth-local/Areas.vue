@@ -1,10 +1,10 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { profile } from '../api/auth'
-import Checkout from './Checkout.vue'
 import Dispatch from './Dispatch.vue'
 
 const props = defineProps({ role: { type: String, required: true } })
+const emit = defineEmits(['addresses'])
 const customer = props.role === 'customer'
 const path = customer ? 'addresses' : 'coverage'
 const areas = ref([])
@@ -39,8 +39,10 @@ async function refresh(body) {
     }
     const [options, data] = await Promise.all([profile('areas'), profile(path)])
     areas.value = options
-    if (customer) addresses.value = data
-    else {
+    if (customer) {
+      addresses.value = data
+      emit('addresses', data)
+    } else {
       selected.value = data.areas
       available.value = data.available
       ready.value = options.filter(a => data.available && data.areas.includes(a.id)).map(a => a.name)
@@ -49,6 +51,7 @@ async function refresh(body) {
   } catch (e) {
     if ([401,403].includes(e.status)) {
       addresses.value = areas.value = ready.value = []
+      if (customer) emit('addresses', null)
       edit.value = null
     }
     error.value = e.status === 400 ? 'Periksa isian dan nomor HP Indonesia.'
@@ -104,7 +107,6 @@ onMounted(() => refresh())
           </div>
         </article>
         <button :disabled="busy || !areas.length" @click="open()">Tambah alamat</button>
-        <Checkout :addresses="addresses" />
       </template>
     </template>
     <form v-else @submit.prevent="refresh({ areas: selected, available })">

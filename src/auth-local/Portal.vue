@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, CheckCircle2, Copy, LogOut, ShieldCheck } from '@lucide/vue'
 import LoginPage from '../LoginPage.vue'
 import Profile from './Profile.vue'
+import CustomerDashboard from './CustomerDashboard.vue'
 import Complaints from './Complaints.vue'
 import RatingModeration from './RatingModeration.vue'
 import { roles } from '../roles'
@@ -13,7 +14,7 @@ import { issue, logout, session, verify } from '../api/auth'
 const route = useRoute()
 const router = useRouter()
 const role = route.meta.role
-const accountPath = route.meta.backend ? '/customer/akun' : '/' + role
+const accountPath = route.meta.backend ? '/customer/beranda' : '/' + role
 const loginPath = route.meta.backend ? '/customer/akun/masuk' : '/' + role + '/login'
 const label = roles[role].label
 const registering = Boolean(route.meta.register)
@@ -128,7 +129,9 @@ async function copy() {
 </script>
 
 <template>
-  <LoginPage :role="role">
+  <CustomerDashboard v-if="phase === 'account' && role === 'customer'" :key="user.id"
+    :name="user.displayName" :busy="busy" :error="error" @logout="signOut" />
+  <LoginPage v-else :role="role">
     <div class="local-auth">
       <span class="mitra-badge"><ShieldCheck :size="16" /> {{ label }} · Lokal</span>
       <h1 v-if="phase === 'loading'" id="login-title">Memeriksa sesi…</h1>
