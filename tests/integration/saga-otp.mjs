@@ -5,9 +5,37 @@ import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
 import { chromium } from 'playwright-core'
 import { authFixture } from './auth-fixture.mjs'
+import { createServer as createHttpServer } from 'node:http'
+import { unstable_dev } from 'wrangler'
 
 const dir = process.env.QA_DIR || 'test-results/saga-otp'
 mkdirSync(dir, { recursive: true })
+
+test('workerd accepts the Saga POST and never follows redirects', async t => {
+  const calls = []
+  const stub = createHttpServer((req, res) => {
+    calls.push([req.method, req.url, req.headers.authorization === 'Bearer test-only'])
+    req.resume()
+    if (req.url === '/redirect') {
+      res.writeHead(307, { Location: '/unexpected' }).end()
+    } else {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ message: 'Message sent successfully' }))
+    }
+  })
+  await new Promise(resolve => stub.listen(0, '127.0.0.1', resolve))
+  t.after(() => stub.close())
+  const worker = await unstable_dev('tests/integration/fixtures/saga-worker.mjs', {
+    config: 'server/wrangler.local.jsonc', local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0,
+    vars: { STUB: 'http://127.0.0.1:' + stub.address().port },
+    envFiles: [], persist: false, logLevel: 'error',
+    experimental: { forceLocal: true, watch: false, disableDevRegistry: true, disableExperimentalWarning: true },
+  })
+  t.after(() => worker.stop())
+  assert.deepEqual(await (await worker.fetch('/accepted')).json(), { queued: true })
+  assert.deepEqual(await (await worker.fetch('/redirect')).json(), { queued: false })
+  assert.deepEqual(calls, [['POST', '/accepted', true], ['POST', '/redirect', true]])
+})
 
 test('Customer OTP through Hono with intercepted Saga transport', async t => {
   const ids = []
@@ -33,6 +61,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push({ url, options })
     if (mode === 'timeout') throw new Error('timeout')
+    if (mode === 'redirect') return Response.redirect('https://example.invalid/', 307)
     if (mode === 'reject') return Response.json({ message: 'Invalid Token' }, { status: 401 })
     return Response.json({ message: 'Message sent successfully' })
   })
@@ -47,7 +76,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     const { url, options } = calls.pop()
     assert.equal(url, 'https://api.saga-gateway.id/whatsapp/send')
     assert.equal(options.method, 'POST')
-    assert.equal(options.redirect, 'error')
+    assert.equal(options.redirect, 'manual')
     assert.ok(options.headers.Authorization === 'Bearer ' + apiKey)
     const payload = JSON.parse(options.body)
     assert.deepEqual(Object.keys(payload).sort(), ['text', 'to', 'type'])
@@ -61,7 +90,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     t.diagnostic(path + ' queued once, verification 200, replay 401')
   }
   const second = '089' + randomInt(100000000, 999999999)
-  for (mode of ['reject', 'timeout']) {
+  for (mode of ['reject', 'timeout', 'redirect']) {
     const result = await post('register', { identifier: second, role: 'customer' })
     assert.deepEqual(result, { status: 503, json: { error: 'otp_unavailable' } })
     assert.equal(calls.length, 1)
@@ -74,9 +103,9 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     WHERE destination_hash=$1`, [(await import('node:crypto')).createHmac('sha256', bindings.LOCAL_OTP_KEY)
       .update('contact:+62' + second.slice(1)).digest('hex')])
   ids.push(...rows.map(row => row.id))
-  assert.equal(rows.length, 2)
+  assert.equal(rows.length, 3)
   assert.ok(rows.every(row => row.closed))
-  t.diagnostic('401 and timeout closed both challenges, no retry or fallback, missing key failed closed')
+  t.diagnostic('401, timeout and redirect closed all challenges, no retry or fallback, missing key failed closed')
   t.mock.restoreAll()
 
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' })

@@ -3,7 +3,8 @@ export async function queueOtp(apiKey: string, phone: string, code: string) {
   try {
     const response = await fetch('https://api.saga-gateway.id/whatsapp/send', {
       method: 'POST',
-      redirect: 'error',
+      // workerd supports manual redirects. Reject 3xx below without forwarding the bearer token.
+      redirect: 'manual',
       signal: AbortSignal.timeout(6000),
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
