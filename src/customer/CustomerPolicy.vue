@@ -149,6 +149,11 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
                     <CircleCheck /><div><strong v-if="title">{{ title }}. </strong>{{ text }}</div>
                   </li>
                 </ul>
+                <p v-if="s.id === 5">
+                  Jika Anda mengizinkan Deteksi Lokasi, koordinat perangkat dikirim ke Photon (Komoot)
+                  untuk mencari alamat terdekat menggunakan data dari
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.
+                </p>
                 <div v-if="s.id === 5" class="privacy note">
                   <Info /><p>Anda dapat memperbarui atau meminta penghapusan data akun melalui pengaturan profil atau layanan pelanggan.</p>
                 </div>
