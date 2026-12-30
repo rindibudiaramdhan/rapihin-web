@@ -19,7 +19,7 @@ const name = 'Laras Contoh'
 const street = 'Jl. Contoh 1, Cilandak'
 const countUsers = async db => (await db.query('SELECT count(*)::int AS n FROM app.users')).rows[0].n
 
-async function prepare(db, id) {
+async function waitForDatabase(id) {
   for (let i = 0; ; i++) {
     try {
       docker('exec', id, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'rapihin_test')
@@ -29,6 +29,13 @@ async function prepare(db, id) {
       await pause(1000)
     }
   }
+  const binding = docker('port', id, '5432/tcp')
+  const port = Number(binding.match(/^127\.0\.0\.1:(\d+)$/m)?.[1])
+  assert.ok(port > 1023 && port <= 65535 && ![5432, 5433].includes(port), 'Port Docker tidak valid: ' + binding)
+  return port
+}
+
+async function prepare(db) {
   await db.connect()
   const tables = async () => (await db.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='app'")).rows[0].n
   assert.equal(await tables(), 0)
@@ -41,7 +48,7 @@ async function prepare(db, id) {
 }
 
 async function register(page, origin, db, otpKey) {
-  page.setDefaultTimeout(15000)
+  page.setDefaultTimeout(60000)
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort())
   const snap = async step => {
@@ -113,24 +120,23 @@ try {
   console.log(process.version, evidence)
   id = docker('run', '--rm', '-d', '-p', '127.0.0.1::5432',
     '-e', 'POSTGRES_DB=rapihin_test', '-e', 'POSTGRES_PASSWORD_FILE=/run/secrets/admin',
-    '-v', dir + ':/run/secrets:ro', '-v', resolve('db/local/init.sql') + ':/docker-entrypoint-initdb.d/init.sql:ro',
-    'postgres:18-alpine')
+    '-v', dir + ':/input:ro', '--tmpfs', '/run/secrets',
+    '-v', resolve('db/local/init.sql') + ':/docker-entrypoint-initdb.d/init.sql:ro',
+    // Linux bind mounts preserve mode 0600. Give postgres its own in-memory copy.
+    'postgres:18-alpine', 'sh', '-ec',
+    'cp /input/* /run/secrets/ && chown postgres /run/secrets/* && exec docker-entrypoint.sh postgres')
   assert.match(id, /^[a-f0-9]{64}$/)
   console.log('Docker', id.slice(0, 12))
-  const port = Number(docker('port', id, '5432/tcp').split(':').at(-1))
-  assert.ok(port > 1023 && port <= 65535 && ![5432, 5433].includes(port))
+  const port = await waitForDatabase(id)
   db = new Client({ host: '127.0.0.1', port, database: 'rapihin_test', user: 'rapihin_test_migrator',
     password: secrets.migrator, ssl: false, connectionTimeoutMillis: 5000 })
-  await prepare(db, id)
+  await prepare(db)
   const bindings = { APP_ENV: 'test', LOCAL_TEST_DB_PORT: String(port), LOCAL_DB_PASSWORD: secrets.app,
     LOCAL_OTP_KEY: key(), LOCAL_PAYMENT_KEY: key() }
   server = await startAuth({ bindings, watch: false })
   assert.equal((await (await fetch(server.origin + '/api/health')).json()).status, 'ok')
   console.log('R1 Vite', server.origin, 'API health ok')
-  const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-  const executablePath = process.env.CHROMIUM_PATH ||
-    (!existsSync(chromium.executablePath()) && existsSync(edge) ? edge : undefined)
-  browser = await chromium.launch({ executablePath, headless: false, slowMo: 350 })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: false, slowMo: 350, timeout: 90000 })
   console.log('Headed', browser.version())
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   await register(page, server.origin, db, bindings.LOCAL_OTP_KEY)

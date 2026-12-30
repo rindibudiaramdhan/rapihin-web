@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ -z ${DISPLAY:-} ]]; then
+  echo "DISPLAY kosong. Jalankan dari WSLg atau desktop Linux dengan X11/XWayland." >&2
+  exit 1
+fi
+linux_node() {
+  node -e 'const [major, minor] = process.versions.node.split(".").map(Number)
+    process.exit(process.platform === "linux" && (major > 22 || major === 22 && minor >= 12) ? 0 : 1)' 2>/dev/null
+}
+if ! linux_node && [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
+  source "${NVM_DIR:-$HOME/.nvm}/nvm.sh" --no-use
+  nvm use 24
+fi
+linux_node || { echo "Gunakan Node.js Linux 22.12+ atau nvm install 24." >&2; exit 1; }
+echo "Menyiapkan demo dengan Node $(node -v) di Linux..."
+docker version --format 'Docker {{.Server.Version}}'
+
+# Keep native modules off Windows mounts and run a fresh snapshot of local sources.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/rapihin-register"
+mkdir -p "$cache"
+if ! cmp -s package-lock.json "$cache/package-lock.json" ||
+   ! cmp -s package.json "$cache/package.json" || [[ ! -f "$cache/.installed" ]]; then
+  cp package.json package-lock.json "$cache/"
+  (cd "$cache" && rm -f .installed && npm ci --no-audit --no-fund && touch .installed)
+fi
+if [[ -z ${CHROMIUM_PATH:-} ]]; then
+  node "$cache/node_modules/playwright-core/cli.js" install chromium --no-shell
+fi
+libs="$cache/libs/usr/lib/$(uname -m)-linux-gnu"
+if [[ -d "$libs" ]]; then
+  export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+work=$(mktemp -d "$cache/run.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p docs/testing/register-customer "$work/docs" "$work/tests/integration"
+ln -s "$PWD/docs/testing" "$work/docs/testing"
+ln -s "$cache/node_modules" "$work/node_modules"
+tar --exclude='.wrangler' --exclude='.dev.vars*' --exclude='.env*' --exclude='test-results' \
+  -cf - db/local db/migrations packages public scripts server src tests/integration \
+  package.json index.html vite.config.js tsconfig.json | tar -xf - -C "$work"
+cd "$work"
+node tests/integration/register-customer-headed.mjs

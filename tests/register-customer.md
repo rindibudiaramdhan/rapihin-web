@@ -1,32 +1,37 @@
-﻿# Demo Playwright registrasi Customer dari nol
+# Demo Playwright registrasi Customer dari nol di WSL2 atau Linux
 
-## Persiapan sekali di Windows
+## Jalankan dari terminal Ubuntu
 
-1. Siapkan salinan repositori lengkap termasuk db/local dan db/migrations. Buka PowerShell di folder yang berisi package.json.
-2. Instal Node.js 22.12+ dengan npm dan Docker Desktop dengan Linux containers. Buka kembali PowerShell setelah instalasi. Nyalakan Docker Desktop dan tunggu sampai engine siap. Jalankan dari sesi desktop interaktif agar jendela browser terlihat.
-3. Periksa versi dan instal dependensi sesuai lockfile. Gunakan koneksi internet pada persiapan pertama. Pada salinan proyek lama, npm ci akan mengganti node_modules.
+Untuk lokasi proyek ini di WSL, gunakan:
 
-```powershell
-node --version
-npm.cmd --version
-docker version
-docker pull postgres:18-alpine
-npm.cmd ci
+```bash
+cd /mnt/c/Users/Rindi/projects/setrika
+bash scripts/register-customer.sh
 ```
 
-Pastikan docker version menampilkan Client dan Server. Runner memakai Chromium Playwright jika terpasang, lalu mencoba Edge di lokasi standar Windows. Jika Edge tidak tersedia, instal Chromium dengan perintah berikut.
+Di Linux biasa, buka folder repositori dan jalankan perintah Bash yang sama. Jika Node dan npm Linux sudah aktif, perintah berikut menjalankan skrip yang sama:
 
-```powershell
-node node_modules/playwright-core/cli.js install chromium
+```bash
+npm run demo:register-customer
 ```
 
-## Jalankan setiap kali ingin melihat demo
+## Persiapan mesin baru
 
-```powershell
-npm.cmd run demo:register-customer
+1. Gunakan WSL2 dengan WSLg atau desktop Linux dengan X11/XWayland. Jalankan di terminal grafis. Periksa `echo "$DISPLAY"`. Jika kosong, aktifkan dukungan GUI lebih dulu.
+2. Siapkan Node.js Linux 22.12+ dan npm. Jika memakai NVM, jalankan `nvm install 24` sekali. Skrip Bash mencoba memilih Node 24 lewat NVM ketika Node bawaan terlalu lama. Pastikan `node -p process.platform` menghasilkan `linux` sebelum memakai perintah npm langsung.
+3. Aktifkan integrasi Docker Desktop untuk distro WSL Anda atau jalankan Docker Engine lokal. Pastikan `docker version` menampilkan Client dan Server tanpa sudo.
+4. Di Ubuntu baru, instal pustaka sistem Chromium sekali dari direktori proyek dengan Node Linux aktif. Perintah ini mungkin meminta kata sandi sudo. Lewati bila semua pustaka sudah tersedia.
+
+```bash
+version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
+npx --yes "playwright-core@$version" install-deps chromium
 ```
 
-Di Linux atau macOS gunakan npm tanpa ekstensi .cmd dan instal Chromium. Tidak perlu menjalankan docker compose, db:reset, seed admin, dev:auth, atau menyiapkan file .env, Neon, WhatsApp dan SMTP.
+5. Jalankan skrip Bash di atas. Sediakan internet untuk pemasangan pertama. Skrip menjalankan npm ci di cache Linux, memasang Chromium Playwright dan Docker akan mengambil postgres:18-alpine jika belum tersedia. Tidak perlu menjalankan npm ci di folder Windows, docker compose, db:reset, seed admin, dev:auth atau menyiapkan .env, Neon, WhatsApp dan SMTP.
+
+## Cara kerja
+
+Skrip memakai `${XDG_CACHE_HOME:-$HOME/.cache}/rapihin-register` untuk dependensi Linux. Saat package.json atau package-lock.json berubah, instalasi diperbarui otomatis. Setiap eksekusi memakai salinan sumber sementara dari folder kerja saat ini, termasuk perubahan lokal. Screenshot disimpan kembali ke repositori di docs/testing/register-customer/bukti/. Dependensi Windows tidak disentuh.
 
 1. [Runner](integration/register-customer-headed.mjs) membuat PostgreSQL 18 sementara di port acak 127.0.0.1. Nama database rapihin_test ada di dalam container baru dengan kredensial acak sendiri. Database dev dan test bersama pada 5432 dan 5433 tidak dipakai.
 2. db/local/init.sql menyiapkan role PostgreSQL dan skema app kosong. Runner memastikan nol tabel aplikasi, menjalankan migrasi Drizzle proyek dan memeriksa role customer tersedia serta pengguna masih nol.
