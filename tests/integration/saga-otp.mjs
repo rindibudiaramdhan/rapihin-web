@@ -68,8 +68,15 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
   const apiKey = randomUUID()
   const worker = (await server.ssrLoadModule('/services/notification/index.ts')).default
   const secrets = { SAGA_API_KEY: apiKey, NOTIFICATION_TOKEN: randomUUID() }
+  let emailCode
+  let accepted = true
+  const deliver = async message => {
+    if (!message.email.endsWith('@example.test')) return false
+    emailCode = message.code
+    return accepted
+  }
   const env = { ...bindings, NOTIFICATION_TOKEN: secrets.NOTIFICATION_TOKEN,
-    NOTIFICATIONS: { fetch: request => worker.fetch(request, secrets) } }
+    NOTIFICATIONS: { fetch: request => worker.fetch(request, secrets, deliver) } }
   const url = 'https://notification.internal/v1/otp'
   assert.equal((await worker.fetch(new Request(url), secrets)).status, 403)
   assert.equal((await worker.fetch(new Request(url, {
@@ -131,9 +138,26 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     assert.equal(calls.length, 1)
     calls.pop()
   }
-  for (const path of ['login', 'register', 'admin/login']) {
-    assert.equal((await post(path, { identifier: 'qa@example.test', role: path === 'admin/login' ? 'admin' : 'customer' })).status, 400)
+  const email = randomUUID() + '@example.test'
+  for (const path of ['register', 'login']) {
+    const ticket = await post(path, { identifier: email, role: 'customer' })
+    assert.equal(ticket.status, 202)
+    assert.equal(ticket.json.delivery, 'email')
+    const { challengeId } = ticket.json
+    ids.push(challengeId)
+    const verify = () => post('verify-otp', { identifier: email, challengeId, code: emailCode, displayName: 'Uji Email' })
+    assert.equal((await verify()).status, 200)
+    assert.equal((await verify()).status, 401)
   }
+  accepted = false
+  assert.equal((await post('login', { identifier: email, role: 'customer' })).status, 503)
+  const rejected = await db.query('SELECT id FROM app.auth_challenges WHERE destination_hash=$1 AND consumed_at IS NOT NULL',
+    [createHmac('sha256', bindings.LOCAL_OTP_KEY).update('contact:' + email).digest('hex')])
+  assert.equal(rejected.rows.length, 3)
+  ids.push(...rejected.rows.map(row => row.id))
+  assert.equal((await post('login', { identifier: email + '\r\nBcc:invalid', role: 'customer' })).status, 400)
+  assert.equal(calls.length, 0)
+  t.diagnostic('email registration and login verified, replay rejected, failed delivery closed without WhatsApp fallback')
   mode = 'queued'
   for (const role of ['mitra', 'hr', 'admin']) {
     const phone = '08' + randomInt(100000000, 999999999)
@@ -155,7 +179,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     assert.equal(result.status, 202)
     await verifyPhone(result.json)
   }
-  t.diagnostic('WhatsApp enabled for all roles, email rejected')
+  t.diagnostic('WhatsApp enabled for all roles')
   secrets.SAGA_API_KEY = ''
   const missing = '08' + randomInt(100000000, 999999999)
   assert.equal((await post('register', { identifier: missing, role: 'customer' })).status, 503)
@@ -190,7 +214,7 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     }
     if (url.pathname === '/api/auth/me') return route.fulfill({ status: 401 })
     if (url.pathname.startsWith('/api/auth/')) return route.fulfill({
-      status: 202, json: { challengeId: randomUUID(), delivery: 'whatsapp', expiresIn: 300 },
+      status: 202, json: { challengeId: randomUUID(), delivery: route.request().postDataJSON().identifier.includes('@') ? 'email' : 'whatsapp', expiresIn: 300 },
     })
     return route.continue()
   })
@@ -211,6 +235,13 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     assert.equal(await page.locator('.terminal').count(), 0)
     await page.screenshot({ path: dir + '/' + path + '.png', fullPage: true, mask: [page.locator('#otp')] })
   }
+  await page.goto(base + 'customer/login')
+  await page.getByRole('link', { name: 'Daftar via email' }).click()
+  await page.fill('#display-name','Nama Uji')
+  await page.fill('#identifier','qa@example.test')
+  await page.getByRole('button', { name: 'Minta kode OTP' }).click()
+  await page.getByText(/Periksa email Anda/).waitFor()
+  await page.screenshot({ path: dir + '/email.png', fullPage: true })
   assert.deepEqual(external, [])
   t.diagnostic('Edge ' + browser.version() + ' register/login, no terminal and no external browser requests')
 })

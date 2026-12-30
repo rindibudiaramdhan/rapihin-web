@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
+import type { NotificationBindings } from './notifications'
 import { withStagingDatabase } from '../db/staging.mjs'
 
-export type StagingEnv = { APP_ENV: string, HYPERDRIVE?: { connectionString: string } }
+export type StagingEnv = NotificationBindings & { APP_ENV: string, HYPERDRIVE?: { connectionString: string } }
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 export const lifetime = 30 * 60
 

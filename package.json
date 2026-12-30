@@ -9,7 +9,7 @@
     "seed:admin": "node scripts/seed-admin.mjs local",
     "seed:admin:staging": "node scripts/seed-admin.mjs staging",
     "test:auth-ui": "npm run db:migrate:test && node tests/integration/auth-ui.mjs",
-    "test:notification": "npm run db:migrate:test && node --test tests/integration/saga-otp.mjs",
+    "test:notification": "npm run db:migrate:test && node --test tests/integration/saga-otp.mjs tests/integration/smtp.test.mjs",
     "test:auth": "npm run db:migrate:test && node --test tests/integration/auth-api.test.mjs",
     "typecheck": "tsc --noEmit",
     "db:check": "drizzle-kit check --config drizzle.config.ts",

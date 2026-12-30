@@ -1,7 +1,8 @@
 {
   "name": "rapihin-notification-local",
-  "main": "index.ts",
+  "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  "env": { "staging": { "name": "rapihin-notification-staging", "workers_dev": false, "preview_urls": false } }
 }

@@ -27,7 +27,8 @@ const username = ref('')
 const password = ref('')
 const displayName = ref('')
 const challenge = ref('')
-const whatsapp = ref(false)
+const emailOnly = registering && role === 'customer'
+const delivery = ref('')
 const code = ref('')
 const otpField = ref(null)
 const busy = ref(false)
@@ -89,7 +90,7 @@ async function submit() {
       if (!disposed) await router.replace(accountPath)
     } else if (!challenge.value) {
       const result = await issue(registering, identifier.value, role)
-      whatsapp.value = result.delivery === 'whatsapp'
+      delivery.value = result.delivery
       challenge.value = result.challengeId
     } else {
       await verify(identifier.value, challenge.value, code.value, displayName.value)
@@ -98,7 +99,7 @@ async function submit() {
   } catch (e) {
     code.value = ''
     error.value = ({
-      400: usePassword.value ? 'Periksa format username dan kata sandi.' : 'Periksa format nomor WhatsApp Indonesia.',
+      400: usePassword.value ? 'Periksa format username dan kata sandi.' : 'Periksa format email atau nomor WhatsApp Indonesia.',
       401: usePassword.value ? 'Username atau kata sandi salah.' : 'Verifikasi gagal. Periksa kode, akun, dan peran Anda atau minta kode baru.',
       403: 'Akses ditolak. Pastikan Anda membuka portal lokal di port 5173.',
       429: 'Batas permintaan tercapai. Coba lagi dalam 10 menit.',
@@ -156,7 +157,7 @@ async function signOut() {
           <button type="button" :disabled="busy" :aria-pressed="!usePassword" @click="usePassword = false; password = ''; reset()">Kode OTP</button>
           <button type="button" :disabled="busy" :aria-pressed="usePassword" @click="usePassword = true; reset()">Kata sandi</button>
         </div>
-        <p v-if="!usePassword" class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan nomor WhatsApp Anda.' }}</p>
+        <p v-if="!usePassword" class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : emailOnly ? 'Gunakan alamat email Anda.' : 'Gunakan email atau nomor WhatsApp Anda.' }}</p>
         <form class="login-form" @submit.prevent="submit">
           <template v-if="usePassword">
             <div class="field">
@@ -174,12 +175,13 @@ async function signOut() {
               <input id="display-name" v-model.trim="displayName" autocomplete="name" maxlength="100" placeholder="Nama Anda" :disabled="busy" pattern=".*\S.*" required />
             </div>
             <div class="field">
-              <label for="identifier">Nomor WhatsApp</label>
-              <input id="identifier" v-model.trim="identifier" type="tel" autocomplete="tel" maxlength="24" placeholder="0812…" autocapitalize="none" :disabled="busy" required />
+              <label for="identifier">{{ emailOnly ? 'Email' : 'Email atau nomor WhatsApp' }}</label>
+              <input id="identifier" v-model.trim="identifier" :type="emailOnly ? 'email' : 'text'" autocomplete="username" maxlength="254" :placeholder="emailOnly ? 'nama@contoh.id' : 'nama@contoh.id atau 0812...'" autocapitalize="none" :disabled="busy" required />
             </div>
           </template>
           <template v-else>
-            <p v-if="whatsapp">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
+            <p v-if="delivery === 'email'">Periksa email Anda, termasuk folder spam.</p>
+            <p v-else-if="delivery === 'whatsapp'">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
             <div class="field">
               <label for="otp">Kode OTP</label>
               <input id="otp" ref="otpField" v-model="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required :disabled="busy" />
@@ -194,6 +196,7 @@ async function signOut() {
         <div v-if="roles[role].publicLogin && !challenge && !busy" class="join">
           {{ registering ? 'Sudah punya akun?' : 'Belum punya akun?' }}
           <RouterLink class="text-action" :to="'/' + role + (registering ? '/login' : '/register')">{{ registering ? 'Masuk' : 'Daftar' }}</RouterLink>
+          <RouterLink v-if="role === 'customer' && !registering && !route.meta.backend" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
         </div>
         <nav v-if="!challenge && !busy" aria-label="Portal lain">
           <RouterLink v-for="other in Object.keys(roles).filter(r => r !== role)" :key="other" :to="'/' + other + '/login'">{{ roles[other].label }}</RouterLink>

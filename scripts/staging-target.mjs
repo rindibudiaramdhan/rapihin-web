@@ -9,6 +9,7 @@ export function validateWorker(config, bindingId = pinned.hyperdrive) {
     name: 'rapihin-web-staging', main: 'staging.ts', compatibility_date: '2026-12-01',
     compatibility_flags: ['nodejs_compat'], workers_dev: true, preview_urls: false,
     vars: { APP_ENV: 'staging' },
+    services: [{ binding: 'NOTIFICATIONS', service: 'rapihin-notification-staging' }],
     assets: { directory: '../dist-staging',
       run_worker_first: ['/api', '/api/*', '/customer/api', '/customer/api/*'] },
   }

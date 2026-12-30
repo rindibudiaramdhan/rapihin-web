@@ -39,11 +39,11 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 Setelah migrasi hingga 0017, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
-1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Konfigurasikan Saga terlebih dahulu dan gunakan nomor WhatsApp milik penguji yang menyetujui penerimaan pesan.
-2. Minta OTP dan masukkan enam digit dari WhatsApp dalam lima menit.
+1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Untuk WhatsApp, siapkan Saga. Untuk email, pilih **Daftar via email** di halaman login Customer atau masukkan email pada formulir Mitra. Gunakan kontak milik penguji dengan izin.
+2. Minta OTP dan masukkan enam digit dari email atau WhatsApp dalam lima menit.
 3. Setelah verifikasi, pilih **Buka Akun Saya** untuk customer. Muat ulang halaman akun untuk memeriksa sesi, lalu keluar dan masuk kembali. HR dan admin hanya bisa masuk dengan izin yang sudah diberikan di database.
 
-Formulir customer menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kata sandi. Setelah OTP valid, Worker menyimpan akun, hash sandi scrypt dan alamat utama dalam satu transaksi. Login tetap menggunakan OTP. Jika alamat tidak memuat satu nama wilayah aktif sebagai bagian tersendiri yang dipisahkan koma, wilayah belum terkonfirmasi. Perbarui alamat melalui profil sebelum memesan. Registrasi ini juga dapat diakses lewat `npm run dev` jika `npm run dev:api` berjalan, dengan akun backend di `/customer/akun`. Untuk menguji alur lengkap, gunakan `npm run db:migrate:test` lalu `node tests/integration/customer-registration.mjs`.
+Formulir Customer lewat WhatsApp menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kata sandi. Setelah OTP valid, Worker menyimpan akun, hash sandi scrypt dan alamat utama dalam satu transaksi. Login tetap menggunakan OTP. Jika alamat tidak memuat satu nama wilayah aktif sebagai bagian tersendiri yang dipisahkan koma, wilayah belum terkonfirmasi. Perbarui alamat melalui profil sebelum memesan. Registrasi ini juga dapat diakses lewat `npm run dev` jika `npm run dev:api` berjalan, dengan akun backend di `/customer/akun`. Untuk menguji alur lengkap, gunakan `npm run db:migrate:test` lalu `node tests/integration/customer-registration.mjs`.
 
 Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
 
@@ -51,7 +51,7 @@ Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo
 
 Untuk membuat akun lokal, jalankan `npm run db:migrate` lalu `npm run seed:admin`. Seeder membuat username `admin` dan kata sandi acak di `.local-db/admin.local.json`. Simpan file tersebut secara privat. Seeder tidak mengganti kata sandi atau memulihkan hak yang dicabut saat dijalankan ulang. Jika file hilang, jangan menganggap file baru otomatis cocok dengan akun lama.
 
-Di `npm run dev:auth`, buka `/admin/login` dan pilih **Kata sandi**. Login OTP tetap tersedia untuk akun admin dengan nomor WhatsApp terverifikasi. Untuk API, kirim `POST /api/auth/admin/login/password` dengan `{"username":"admin","password":"<kata sandi lokal>"}`. Respons sukses 200 langsung membuat sesi dan cookie HttpOnly. Lima kegagalan dalam sepuluh menit membatasi percobaan pada akun tersebut hingga jendela waktu berakhir.
+Di `npm run dev:auth`, buka `/admin/login` dan pilih **Kata sandi**. Login OTP tetap tersedia untuk akun admin dengan email atau nomor WhatsApp terverifikasi. Untuk API, kirim `POST /api/auth/admin/login/password` dengan `{"username":"admin","password":"<kata sandi lokal>"}`. Respons sukses 200 langsung membuat sesi dan cookie HttpOnly. Lima kegagalan dalam sepuluh menit membatasi percobaan pada akun tersebut hingga jendela waktu berakhir.
 
 #### Penerapan API Admin di staging
 
@@ -66,12 +66,18 @@ Buka `/admin/login` dalam mode `dev:auth`. API ini aktif di lingkungan lokal dan
 
 | Metode dan jalur | Contoh data JSON | Hasil |
 | --- | --- | --- |
-| `POST /api/auth/admin/login` | `{"identifier":"<nomor WhatsApp Admin>"}` | 202 beserta `challengeId` dan waktu kedaluwarsa. Belum ada sesi. |
-| `POST /api/auth/verify-otp` | `{"identifier":"<nomor WhatsApp Admin>","challengeId":"<UUID>","code":"<6 digit>"}` | 200 dan cookie sesi HttpOnly setelah OTP dan hak admin terverifikasi. |
+| `POST /api/auth/admin/login` | `{"identifier":"<email atau nomor WhatsApp Admin>"}` | 202 beserta `challengeId` dan waktu kedaluwarsa. Belum ada sesi. |
+| `POST /api/auth/verify-otp` | `{"identifier":"<email atau nomor WhatsApp Admin>","challengeId":"<UUID>","code":"<6 digit>"}` | 200 dan cookie sesi HttpOnly setelah OTP dan hak admin terverifikasi. |
 | `GET /api/auth/admin/tariffs` | Tanpa body | 200 dan daftar tarif aktif berisi `id`, `name` wilayah dan `rate` dalam rupiah per kg. |
 | `POST /api/auth/admin/tariffs` | `{"id":"<UUID tarif>","previous":"7000","rate":7500}` | 204 tanpa body. Berlaku untuk pesanan baru. |
 
 Gunakan cookie sesi yang sama untuk kedua permintaan tarif. Ambil `previous` dari nilai teks `rate` pada GET dan kirim harga baru sebagai bilangan bulat positif. Jika menerima 409, baca ulang tarif dan periksa perubahan sebelum menyimpan lagi. Permintaan tarif tanpa sesi mendapat 401 dan akun tanpa peran admin mendapat 403. Jalur lama `/api/auth/tariffs` memakai pemeriksaan yang sama.
+
+### OTP email melalui Gmail
+
+Jalankan `npm.cmd run dev:auth` lalu buka [login Customer](http://127.0.0.1:5173/customer/login). Pilih **Daftar via email** untuk membuat akun baru. Akun email dan nomor telepon yang didaftarkan terpisah tetap menjadi dua akun. Login lokal Customer, Mitra, HR dan Admin menerima email atau nomor WhatsApp terverifikasi sesuai peran.
+
+[Konfigurasi lokal](scripts/notification-mail.mjs) membaca `../kresekin-api/.env` saat startup atau berkas yang ditunjuk `RAPIHIN_MAIL_ENV`. Jalankan `node tests/integration/smtp-check.mjs` untuk memeriksa autentikasi Gmail tanpa mengirim pesan. Lihat [konfigurasi Worker dan staging](services/notification/README.md#email-dan-staging) sebelum deploy.
 
 ### OTP WhatsApp melalui Saga Gateway
 
@@ -81,7 +87,7 @@ Ikuti [panduan layanan Saga](https://api.saga-gateway.id/docs/send-message#descr
 
 Simpan hanya `SAGA_API_KEY=<api_key>` di `.local-db/saga.env` pada mesin backend. File ini dikecualikan dari Git dan akses Vite. Jangan gunakan prefiks `VITE_`, simpan kata sandi Saga di aplikasi, atau mencatat isi pesan. Mulai ulang Worker setelah perubahan. Gunakan `npm run dev:auth` untuk registrasi dan login Customer dengan backend. Jika Vite dijalankan terpisah, `npm run dev:api` melayani registrasi, sedangkan halaman login bawaan `npm run dev` tetap terpisah.
 
-OTP Customer, Mitra, HR dan Admin memerlukan nomor WhatsApp. Email ditolak (400). Jika konfigurasi hilang atau tidak valid, OTP tidak tersedia (503). Hanya Worker notifikasi yang memanggil Saga. Respons 200 menandakan antrean. Periksa `GET /message-logs` di sisi Saga untuk mengetahui hasil akhir sebelum memutuskan mengulang. Hindari pengiriman ganda karena penyedia tidak memiliki kunci idempotensi. Integrasi ini tidak mengubah deployment staging atau produksi.
+Jika konfigurasi suatu kanal hilang atau tidak valid, permintaan pada kanal itu gagal (503). Hanya Worker notifikasi yang memanggil Saga. Respons 200 menandakan antrean. Periksa `GET /message-logs` di sisi Saga untuk mengetahui hasil akhir sebelum memutuskan mengulang. Hindari pengiriman ganda karena penyedia tidak memiliki kunci idempotensi. Integrasi ini tidak mengubah deployment staging atau produksi.
 
 ### Profil dan aktivasi lokal
 
@@ -186,7 +192,7 @@ await (await fetch('/api/auth/me')).json()
 await post('logout', {})
 ```
 
-Untuk masuk kembali gunakan `post('login', { identifier, role: 'customer' })`, lalu verifikasi ID baru. Gunakan nomor WhatsApp Indonesia. Pendaftaran hanya untuk `customer` dan `mitra`. Login `hr` dan `admin` mensyaratkan keanggotaan yang telah diberikan. Semua permintaan POST memerlukan JSON, header khusus dan Origin lokal yang diizinkan.
+Untuk masuk kembali gunakan `post('login', { identifier, role: 'customer' })`, lalu verifikasi ID baru. Gunakan email atau nomor WhatsApp Indonesia. Pendaftaran hanya untuk `customer` dan `mitra`. Login `hr` dan `admin` mensyaratkan keanggotaan yang telah diberikan. Semua permintaan POST memerlukan JSON, header khusus dan Origin lokal yang diizinkan.
 
 Backend lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepuluh menit. Setiap kode berlaku lima menit dengan lima percobaan. Cookie sesi HttpOnly dan SameSite Strict berlaku delapan jam. Perintah `npm run test:auth` memakai instance tes. Pengiriman WhatsApp Customer memerlukan [konfigurasi Saga](#otp-whatsapp-customer-melalui-saga-gateway). Jangan aktifkan simulator di staging atau produksi.
 

@@ -33,8 +33,8 @@ const router = createRouter({
     ...Object.keys(roles).flatMap(role => [
       { path: '/' + role, component: authPortal, meta: { role } },
       { path: '/' + role + '/login', component: authPortal, meta: { role, login: true } },
-      ...(roles[role].publicLogin && role !== 'customer' ? [
-        { path: '/' + role + '/register', component: authPortal, meta: { role, register: true } },
+      ...(roles[role].publicLogin ? [
+        { path: role === 'customer' ? '/customer/register/email' : '/' + role + '/register', component: authPortal, meta: { role, register: true } },
       ] : []),
       { path: '/' + role + '/:pathMatch(.*)*', redirect: '/' + role },
     ]),

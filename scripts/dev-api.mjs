@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { unstable_dev } from 'wrangler'
 import { localOtpKey } from './local-otp.mjs'
+import { mailBindings } from './notification-mail.mjs'
 
 function sagaBindings() {
   const file = new URL('../.local-db/saga.env', import.meta.url)
@@ -25,17 +26,17 @@ export async function startApi({ port = 8787, bindings = localBindings(), watch 
     envFiles: [], persist: false, logLevel: 'error',
     experimental: { forceLocal: true, watch, disableExperimentalWarning: true },
   }
-  const { SAGA_API_KEY } = bindings.APP_ENV === 'local' ? sagaBindings() : {}
-  if (!SAGA_API_KEY) {
+  const providers = bindings.APP_ENV === 'local' ? { ...sagaBindings(), ...mailBindings() } : {}
+  if (!providers.SAGA_API_KEY && !providers.MAIL_USERNAME) {
     return unstable_dev('server/index.ts', {
       ...options, config: 'server/wrangler.local.jsonc', port, vars: bindings,
       experimental: { ...options.experimental, disableDevRegistry: true },
     })
   }
   const NOTIFICATION_TOKEN = randomBytes(32).toString('hex')
-  const notification = await unstable_dev('services/notification/index.ts', {
+  const notification = await unstable_dev('services/notification/worker.mjs', {
     ...options, config: 'services/notification/wrangler.jsonc',
-    vars: { NOTIFICATION_TOKEN, SAGA_API_KEY },
+    vars: { NOTIFICATION_TOKEN, ...providers },
   })
   try {
     const api = await unstable_dev('server/index.ts', {

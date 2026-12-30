@@ -76,7 +76,7 @@ function showInfo(isHelp) {
     </main>
     <footer v-if="$slots.default">
       <span>© 2026 Rapih.in</span>
-      <span>Pengembangan lokal · Gunakan nomor WhatsApp milik Anda</span>
+      <span>Pengembangan lokal · Gunakan email atau WhatsApp milik Anda</span>
     </footer>
     <footer v-else>
       <span>{{ customer || mitra ? '© 2026 Rapih.in. All rights reserved.' : '© 2026 rapih.in' }}</span>

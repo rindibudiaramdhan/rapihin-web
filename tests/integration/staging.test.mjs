@@ -14,11 +14,11 @@ validate(settings)
 // Do not initialize remote bindings or load developer database credentials in CI.
 mkdirSync('test-results', { recursive: true })
 const localConfig = mkdtempSync('test-results/staging-') + '/wrangler.json'
-writeFileSync(localConfig, JSON.stringify({ ...settings, hyperdrive: [],
+writeFileSync(localConfig, JSON.stringify({ ...settings, services: [], hyperdrive: [],
   main: resolve('server/staging.ts'), assets: { ...settings.assets, directory: resolve('dist-staging') } }))
 
 test('only the isolated staging target is allowed', () => {
-  for (const change of [{ name: 'rapihin-web' }, { vars: { APP_ENV: 'production' } },
+  for (const change of [{ services: [] },{ name: 'rapihin-web' }, { vars: { APP_ENV: 'production' } },
     { preview_urls: true }, { routes: ['example.test/*'] },
     { vars: { APP_ENV: 'staging', NEON_PROJECT_ID: 'dry-lake-10512710' } },
     { hyperdrive: [{ binding: 'HYPERDRIVE', id: '' }] }, { main: 'index.ts' }]) {

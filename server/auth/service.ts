@@ -36,8 +36,9 @@ function audit(db: Client, action: string, target: string, actor: string | null,
 
 export async function issue(env: LocalBindings, key: string, contact: Contact, role: Role, purpose: 'register' | 'login') {
   const simulated = testDelivery(env)
-  if (!simulated && (contact.channel !== 'phone' || !env.NOTIFICATIONS || !env.NOTIFICATION_TOKEN)) return 'unavailable'
-  const reference = role + (simulated ? ':' : ':saga:') + randomUUID()
+  if (!simulated && (!env.NOTIFICATIONS || !env.NOTIFICATION_TOKEN)) return 'unavailable'
+  const provider = contact.channel === 'email' ? 'smtp' : 'saga'
+  const reference = role + (simulated ? ':' : ':' + provider + ':') + randomUUID()
   const id = await transaction(env, async db => {
     const hash = destination(key, contact)
     // Serialize issuance for a destination across both endpoints and all roles.
@@ -54,13 +55,13 @@ export async function issue(env: LocalBindings, key: string, contact: Contact, r
   if (!id) return null
   if (simulated) return { challengeId: id, expiresIn: 300 }
 
-  // Commit the rate limit before contacting Saga. The private reference is not the public challenge ID.
-  if (!await sendOtp(env, contact.value, localCode(key, reference))) {
+  // Commit the rate limit before contacting the notification service. The private reference is not the public challenge ID.
+  if (!await sendOtp(env, contact.value, localCode(key, reference), contact.channel)) {
     await withDatabase(env, db => db.query(
       'UPDATE app.auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1 AND consumed_at IS NULL', [id]))
     return 'unavailable'
   }
-  return { challengeId: id, expiresIn: 300, delivery: 'whatsapp' }
+  return { challengeId: id, expiresIn: 300, delivery: contact.channel === 'email' ? 'email' : 'whatsapp' }
 }
 
 async function hashPassword(password: string) {
@@ -105,10 +106,12 @@ export function verify(env: LocalBindings, key: string, contact: Contact, id: st
        FOR UPDATE`, [id])
     const row = result.rows[0]
     if (!row) return null
-    const saga = row.provider_ref.startsWith(row.role + ':saga:')
-    const expectedSaga = !testDelivery(env)
-    if (saga !== expectedSaga || (saga && contact.channel !== 'phone') || row.destination_hash !== destination(key, contact) ||
-        !timingSafeEqual(Buffer.from(code), Buffer.from(localCode(key, saga ? row.provider_ref : id)))) {
+    const simulated = testDelivery(env)
+    const provider = contact.channel === 'email' ? 'smtp' : 'saga'
+    const prefix = row.role + (simulated ? ':' : ':' + provider + ':')
+    if (!row.provider_ref.startsWith(prefix) || row.provider_ref.length !== prefix.length + 36 ||
+        row.destination_hash !== destination(key, contact) ||
+        !timingSafeEqual(Buffer.from(code), Buffer.from(localCode(key, simulated ? id : row.provider_ref)))) {
       // Return normally so the failed attempt is committed.
       await db.query('UPDATE app.auth_challenges SET attempts=attempts+1 WHERE id=$1', [id])
       await audit(db, 'verify', id, null, true)

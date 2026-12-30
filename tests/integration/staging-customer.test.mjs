@@ -20,7 +20,14 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
     await db.query(`ALTER ROLE rapihin_staging_app SET neon.${k} = '${v}'`)
   }
   const password = encodeURIComponent(readFileSync('.local-db/test/app','utf8'))
-  const env = { APP_ENV: 'staging', HYPERDRIVE: {
+  let otp
+  const env = { APP_ENV: 'staging', NOTIFICATION_TOKEN: crypto.randomUUID(),
+    NOTIFICATIONS: { async fetch(request) {
+      const { email, code } = await request.json()
+      if (!['qa@example.invalid','manual@example.invalid'].includes(email)) return new Response(null, { status: 400 })
+      otp = code
+      return new Response(null, { status: 202 })
+    } }, HYPERDRIVE: {
     connectionString: `postgres://rapihin_staging_app:${password}@127.0.0.1:${port}/neondb`,
   } }
   const vite = await createServer({ configFile: false, envFile: false, logLevel: 'error',
@@ -48,7 +55,16 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   }
   assert.equal((await request('session',jwt,'',{},'https://example.invalid')).status,403)
   assert.equal((await request('session',jwt,'',{ role:'admin' })).status,400)
-  const first = await request('session')
+  const issued = await request('session')
+  assert.equal(issued.status, 202)
+  assert.equal(issued.headers.has('set-cookie'), false)
+  const { challengeId } = await issued.json()
+  const body = { challengeId, code: otp }
+  assert.equal((await request('session',await sign('other@example.invalid'),'',body)).status,401)
+  assert.equal((await request('session',jwt,'',{ challengeId, code: otp === '000000' ? '111111' : '000000' })).status,401)
+  const first = await request('session',jwt,'',body)
+  assert.equal((await request('session',jwt,'',body)).status,401)
+  t.diagnostic('email OTP required after Access, wrong identity, wrong code and replay rejected')
   assert.equal(first.status,200)
   const header = first.headers.get('set-cookie')
   for (const flag of ['HttpOnly','Secure','SameSite=Strict','Max-Age=1800']) assert.ok(header.includes(flag))
@@ -93,6 +109,9 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   await page.getByText('Terhubung', { exact:true }).waitFor()
   await page.getByText('Siap', { exact:true }).waitFor()
   if (manual) {
+    page.on('response', async response => {
+      if (response.status() === 202) await page.locator('#otp').fill(otp)
+    })
     console.log('Demo lokal aktif selama 30 menit. Tutup tab untuk menghapus database sementara.')
     await page.waitForEvent('close', { timeout:0 })
     return
@@ -102,8 +121,15 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   const login = page.getByText('Masuk sebagai pelanggan')
   const input = page.getByLabel('Nama panggilan')
   await login.waitFor()
-  await page.screenshot({path:resolve(dir,'login.png'),fullPage:true})
-  await login.click()
+  await page.screenshot({path:resolve(dir,'staging-login.png'),fullPage:true})
+  const enter = async () => {
+    await login.click()
+    await page.locator('#otp').waitFor()
+    await page.screenshot({path:resolve(dir,'staging-email-' + page.viewportSize().width + '.png'),fullPage:true})
+    await page.locator('#otp').fill(otp)
+    await page.getByText('Verifikasi', { exact:true }).click()
+  }
+  await enter()
   await input.fill('Nara Uji')
   await page.getByText('Simpan perubahan').click()
   await page.getByText('Nama panggilan tersimpan.').waitFor()
@@ -114,7 +140,7 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   }
   for (const step of ['reload','login']) {
     if (step === 'reload') await page.reload()
-    else await login.click()
+    else await enter()
     assert.equal(await input.inputValue(),'Nara Uji')
     await page.getByText('Keluar dari profil').click()
     await login.waitFor()
@@ -124,6 +150,7 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   assert.equal((await db.query("SELECT count(*)::int AS n FROM app.audit_logs")).rows[0].n,8)
   assert.equal((await db.query("SELECT count(*)::int AS n FROM app.users WHERE email_normalized='qa@example.invalid'")).rows[0].n,0)
   await db.query("INSERT INTO app.user_roles(user_id,role_id) SELECT u.id,r.id FROM app.users u,app.roles r WHERE r.code='admin'")
-  assert.equal((await request('session')).status,403)
+  const { openSession } = await vite.ssrLoadModule('/server/auth/staging-customer.ts')
+  assert.equal((await openSession(env,'qa@example.invalid')).error,'forbidden')
   t.diagnostic('desktop, mobile, persistence, logout, rate limit, audit and role checks passed')
 })

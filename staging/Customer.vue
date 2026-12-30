@@ -8,6 +8,8 @@ const saved = ref('')
 const name = ref('')
 const message = ref('')
 const error = ref(false)
+const challengeId = ref('')
+const code = ref('')
 async function request(action) {
   busy.value = true
   message.value = ''
@@ -18,7 +20,8 @@ async function request(action) {
       credentials: 'same-origin', cache: 'no-store', redirect: 'error',
       signal: AbortSignal.timeout(12000),
       headers: { 'Content-Type': 'application/json', 'X-Rapihin-Request': '1' },
-      body: action === 'me' ? undefined : JSON.stringify(action === 'profile' ? { name: name.value.trim() } : {}),
+      body: action === 'me' ? undefined : JSON.stringify(action === 'profile' ? { name: name.value.trim() }
+        : action === 'session' && challengeId.value ? { challengeId: challengeId.value, code: code.value } : {}),
     })
     if (response.status === 401 || response.status === 204) {
       saved.value = name.value = ''
@@ -28,13 +31,20 @@ async function request(action) {
     }
     if (!response.ok) throw new Error(String(response.status))
     const data = await response.json()
+    if (response.status === 202 && data.challengeId) {
+      challengeId.value = data.challengeId
+      code.value = ''
+      return
+    }
     if (!data.name) throw new Error()
+    challengeId.value = code.value = ''
     saved.value = name.value = data.name
     if (action === 'profile') message.value = 'Nama panggilan tersimpan.'
   } catch (e) {
     error.value = true
     message.value = e.message === '429' ? 'Batas masuk tercapai. Coba lagi dalam 10 menit.'
-      : e.message === '400' ? 'Periksa kembali nama panggilan Anda.'
+      : e.message === 'login' && challengeId.value ? 'Kode tidak valid atau sudah kedaluwarsa.'
+      : e.message === '400' ? 'Periksa kembali data Anda.'
       : 'Permintaan gagal. Muat ulang untuk memeriksa akses dan mencoba lagi.'
   } finally {
     busy.value = false
@@ -62,7 +72,14 @@ onMounted(() => request('me'))
         <ShieldCheck class="shield" :size="32" />
         <h1>Profil pelanggan uji</h1>
         <p>Gunakan akses email yang disetujui. Saat pertama masuk, kami membuat profil uji dengan nama fiktif.</p>
-        <button :disabled="busy" @click="request('session')">
+        <form v-if="challengeId" @submit.prevent="request('session')">
+          <p>Periksa email yang Anda gunakan untuk Cloudflare Access. Kode berlaku 5 menit.</p>
+          <label for="otp">Kode OTP email</label>
+          <input id="otp" v-model="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" pattern="[0-9]{6}" :disabled="busy">
+          <button :disabled="busy">Verifikasi</button>
+          <button class="leave" type="button" :disabled="busy" @click="challengeId = code = message = ''">Kembali</button>
+        </form>
+        <button v-else :disabled="busy" @click="request('session')">
           {{ busy ? 'Memeriksa…' : 'Masuk sebagai pelanggan' }} <ArrowRight :size="18" />
         </button>
       </template>

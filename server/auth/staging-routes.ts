@@ -4,6 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import { lifetime, openSession, useSession, type StagingEnv } from './staging-customer'
 import target from '../staging-target.json'
+import { consumeEmail, issueEmail } from './staging-otp'
 
 const origin = 'https://' + target.hostname
 const issuer = 'https://' + target.accessDomain
@@ -43,10 +44,19 @@ export function customerRoutes(resolveKey: JWTVerifyGetKey = keys) {
 
     const body = action === 'me' ? {} : await c.req.json().catch(() => null)
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
-        Object.keys(body).some(k => action !== 'profile' || k !== 'name')) {
+        Object.keys(body).some(k => action === 'session' ? !['challengeId','code'].includes(k)
+          : action !== 'profile' || k !== 'name')) {
       return c.json({ error: 'invalid_input' }, 400)
     }
     if (action === 'session') {
+      if (!Object.keys(body).length) {
+        const issued = await issueEmail(c.env, identity)
+        if (typeof issued === 'string') return c.json({ error: issued }, issued === 'rate_limited' ? 429 : 503)
+        return c.json(issued, 202)
+      }
+      if (!('challengeId' in body) || !('code' in body) || typeof body.challengeId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.challengeId)
+          || typeof body.code !== 'string' || !/^\d{6}$/.test(body.code)) return c.json({ error: 'invalid_input' }, 400)
+      if (!await consumeEmail(c.env, identity, body.challengeId, body.code)) return c.json({ error: 'invalid_otp' }, 401)
       const result = await openSession(c.env, identity)
       if (result.error) return c.json({ error: result.error }, result.error === 'rate_limited' ? 429 : 403)
       setCookie(c, cookie, result.token, { ...options, maxAge: lifetime })

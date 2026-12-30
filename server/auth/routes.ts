@@ -1,4 +1,4 @@
-import { testDelivery } from './notifications'
+import { mailbox } from '../../packages/contracts/mailbox.mjs'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -24,7 +24,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 function contactOf(input: unknown): Contact | null {
   if (typeof input !== 'string' || input.length > 254) return null
   const value = input.trim().toLowerCase()
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return { channel: 'email', value }
+  if (mailbox(value)) return { channel: 'email', value }
   const phone = value.replace(/[\s()-]/g, '').replace(/^(?:0|62)/, '+62')
   return /^\+628\d{7,12}$/.test(phone) ? { channel: 'phone', value: phone } : null
 }
@@ -68,7 +68,6 @@ for (const path of ['register', 'login', 'admin/login'] as const) {
   auth.post('/' + path, async c => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null)
     const contact = contactOf(body?.identifier)
-    if (contact?.channel === 'email' && !testDelivery(c.env)) return c.json({ error: 'invalid_input' }, 400)
     const purpose = path === 'register' ? 'register' : 'login'
     if (path === 'admin/login' && body?.role !== undefined && body.role !== 'admin') {
       return c.json({ error: 'invalid_input' }, 400)
@@ -97,7 +96,6 @@ auth.post('/admin/login/password', async c => {
 auth.post('/verify-otp', async c => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const contact = contactOf(body?.identifier)
-  if (contact?.channel === 'email' && !testDelivery(c.env)) return c.json({ error: 'invalid_input' }, 400)
   const name = typeof body?.displayName === 'string' ? body.displayName.trim() : ''
   if (!body || !contact || typeof body.challengeId !== 'string' || !uuid.test(body.challengeId) ||
       typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) || name.length > 100) {
