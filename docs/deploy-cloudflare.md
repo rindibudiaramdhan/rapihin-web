@@ -1,5 +1,7 @@
 # Deploy rapih.in ke Cloudflare
 
+Panduan ini khusus demo frontend. Untuk aplikasi terhubung gunakan [strategi deployment per lingkungan](strategi-deployment.md).
+
 Gunakan **Cloudflare Workers Static Assets** untuk menerbitkan build Vue/Vite dari folder `dist`. Konfigurasi SPA melayani URL seperti `/hr/login` dan `/admin` langsung. Vue Router mengatur pengalihan login setelah halaman dimuat. [Panduan SPA di Workers](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
 
 ## 1. Siapkan build

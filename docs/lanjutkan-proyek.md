@@ -34,7 +34,7 @@ Pada staging versi `04ad52b7`, operator melihat 404 di `/status`. Pemeriksaan Ne
 
 - [ ] Periksa versi aktif Worker `rapihin-web-staging`, kebijakan Access dan tujuan Hyperdrive `rapihin-staging-db`. Cocokkan dengan [target staging](../server/staging-target.json). Catat jumlah awal pengguna, profil, sesi dan audit secara baca-saja di Neon `proud-shape-36088417` / `br-aged-poetry-bs8xxfib` / `neondb`.
 - [ ] Buka [status staging](https://rapihin-web-staging.budiaramdhanrindi.workers.dev/status) sebagai operator. Pastikan API Terhubung dan Database Siap. Jika 404 muncul lagi, catat jalur tanpa parameter, status HTTP dan versi Worker sebelum mengubah konfigurasi.
-- [ ] Ikuti [login pelanggan staging](instalasi-cloudflare-neon.md#login-pelanggan-staging-m074) melalui **Buka profil pelanggan uji**. Masukkan PIN hanya di Cloudflare Access. Simpan nama fiktif, muat ulang, keluar, masuk lagi dan pastikan nama bertahan. Keluar kembali.
+- [ ] Ikuti [login pelanggan staging](instalasi-cloudflare-neon.md#login-pelanggan-staging-m074) melalui **Buka profil pelanggan uji**. Masukkan PIN Access hanya di Cloudflare. Setelah [rilis OTP email](strategi-deployment.md), masukkan kode aplikasi yang terpisah di rapih.in. Simpan nama fiktif, muat ulang, keluar, masuk lagi dan pastikan nama bertahan. Keluar kembali.
 - [ ] Cocokkan hasil browser dengan profil, sesi yang dicabut dan audit login, perubahan profil serta logout. Pastikan akses lintas akun dan peran ditolak. Pengujian identitas kedua sejauh ini memakai simulasi. Dokumentasikan keterbatasan ini sampai tersedia akun kedua.
 
 Tutup M07.4 hanya setelah bukti browser dan database cocok. Berikutnya M07.5 dimulai dengan aktivasi mitra dan HR, lalu pesanan dan pembayaran sandbox.

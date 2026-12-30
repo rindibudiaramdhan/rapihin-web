@@ -1,5 +1,7 @@
 # rapih.in
 
+[Strategi deployment frontend, API Gateway dan microservice untuk lokal, staging dan production](docs/strategi-deployment.md)
+
 Prototipe layanan setrika dengan login dan dashboard terpisah untuk Customer, Mitra, HR, dan Admin.
 
 ## Menjalankan
