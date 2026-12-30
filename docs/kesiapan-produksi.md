@@ -1,5 +1,7 @@
 # Tahapan menuju rilis produksi rapih.in
 
+**Lanjutkan dari [catatan serah terima M07.4](lanjutkan-proyek.md)** untuk diagnosis login lokal dan daftar pemeriksaan staging yang masih terbuka.
+
 **Penilaian 29 Desember 2026 · belum siap menerima transaksi nyata.** API lokal berhasil mengakses PostgreSQL. [Checkout](../README.md#checkout-lokal) dan [penugasan](../README.md#penugasan-lokal) sudah diuji lokal. [Penjemputan dan harga aktual](../README.md#penjemputan-dan-harga-aktual) telah diuji sampai status menunggu pembayaran. [Pembayaran simulasi](../README.md#pembayaran-simulasi-lokal) sudah diuji hingga kuitansi. [Penyelesaian pesanan lokal](../README.md#penyelesaian-pesanan-lokal) sudah diuji hingga pelepasan kapasitas dan pendapatan tertahan. Pembayaran nyata, integrasi cloud dan alur produksi belum diuji secara terpadu.
 
 ## M06.6 · Keputusan staging
