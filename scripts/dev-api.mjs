@@ -19,13 +19,15 @@ export function localBindings() {
   return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey() }
 }
 
-export async function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {
+export async function startApi({ port = 8787, bindings = localBindings(), watch = true, sagaMock } = {}) {
   const options = {
     local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0,
     envFiles: [], persist: false, logLevel: 'error',
     experimental: { forceLocal: true, watch, disableExperimentalWarning: true },
   }
-  const providers = bindings.APP_ENV === 'local' ? { ...sagaBindings(), ...mailBindings() } : {}
+  if (sagaMock && bindings.APP_ENV !== 'test') throw new Error('Mock Saga hanya tersedia untuk test')
+  const providers = sagaMock ? { SAGA_API_KEY: sagaMock.apiKey, MOCK_PORT: String(sagaMock.port) }
+    : bindings.APP_ENV === 'local' ? { ...sagaBindings(), ...mailBindings() } : {}
   if (!providers.SAGA_API_KEY && !providers.MAIL_USERNAME) {
     return unstable_dev('server/index.ts', {
       ...options, config: 'server/wrangler.local.jsonc', port, vars: bindings,
@@ -33,15 +35,17 @@ export async function startApi({ port = 8787, bindings = localBindings(), watch 
     })
   }
   const NOTIFICATION_TOKEN = randomBytes(32).toString('hex')
-  const notification = await unstable_dev('services/notification/worker.mjs', {
-    ...options, config: 'services/notification/wrangler.jsonc',
+  const entry = sagaMock ? 'tests/integration/fixtures/notification-loopback.mjs' : 'services/notification/worker.mjs'
+  const config = sagaMock ? 'tests/integration/fixtures/wrangler.notification.jsonc' : 'services/notification/wrangler.jsonc'
+  const notification = await unstable_dev(entry, {
+    ...options, config,
     vars: { NOTIFICATION_TOKEN, ...providers },
   })
   try {
     const api = await unstable_dev('server/index.ts', {
       ...options, config: 'server/wrangler.local.jsonc', port,
       vars: { ...bindings, NOTIFICATION_TOKEN },
-      services: [{ binding: 'NOTIFICATIONS', service: 'rapihin-notification-local' }],
+      services: [{ binding: 'NOTIFICATIONS', service: sagaMock ? 'rapihin-notification-demo' : 'rapihin-notification-local' }],
     })
     return { ...api, async stop() {
       try { await api.stop() } finally { await notification.stop() }

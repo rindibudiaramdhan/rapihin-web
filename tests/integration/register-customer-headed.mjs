@@ -9,13 +9,14 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { chromium } from 'playwright-core'
 import { startAuth } from '../../scripts/dev-auth.mjs'
-import { localCode } from '../../server/auth/local-code.mjs'
+import { startSagaInbox } from './fixtures/saga-inbox.mjs'
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
 const key = () => randomBytes(32).toString('hex')
 const secrets = { admin: key(), migrator: key(), app: key() }
 const evidence = 'docs/testing/register-customer/bukti/headed-' + Date.now()
 const name = 'Laras Contoh'
+const phone = '081200000001'
 const street = 'Jl. Contoh 1, Cilandak'
 const countUsers = async db => (await db.query('SELECT count(*)::int AS n FROM app.users')).rows[0].n
 
@@ -47,7 +48,7 @@ async function prepare(db) {
   console.log('R1 Migrasi selesai, tabel app =', await tables(), 'customer tersedia, pengguna = 0')
 }
 
-async function register(page, origin, db, otpKey) {
+async function register(page, origin, db, inbox) {
   page.setDefaultTimeout(60000)
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort())
@@ -74,14 +75,17 @@ async function register(page, origin, db, otpKey) {
   await page.goto(origin + '/customer/login')
   await page.getByRole('link', { name: 'Daftar', exact: true }).click()
   await type('#name', name)
-  await type('#phone', '081200000001')
+  await type('#phone', phone)
   await type('#address', street)
   await type('#password', randomUUID().slice(0, 12))
   await page.locator('#consent').check()
   await snap('R2-form')
-  const { challengeId } = await submit('register', 202)
-  assert.ok(challengeId)
-  const otp = localCode(otpKey, challengeId)
+  const issued = await submit('register', 202)
+  assert.deepEqual(Object.keys(issued).sort(), ['challengeId', 'delivery', 'expiresIn'])
+  assert.ok(issued.challengeId)
+  assert.equal(issued.delivery, 'whatsapp')
+  const otp = inbox.takeCode()
+  console.log('Notification Service → Saga lokal, 1 pesan WhatsApp diterima, register 202 tanpa OTP')
   await type('#otp', otp === '000000' ? '111111' : '000000')
   await submit('verify-otp', 401)
   await page.getByRole('alert').filter({ hasText: 'Kode salah' }).waitFor()
@@ -107,6 +111,7 @@ async function register(page, origin, db, otpKey) {
     WHERE u.display_name=$1 AND u.status='active' AND u.phone_verified_at IS NOT NULL
       AND r.code='customer' AND a.is_main AND a.street=$2`, [name, street])
   assert.equal(result.rowCount, 1)
+  assert.equal(inbox.deliveries, 1)
   console.log('R3 verify 200, customer aktif = 1, alamat utama cocok, sesi bertahan')
   await snap('R3-dashboard')
   await pause(3000)
@@ -114,7 +119,7 @@ async function register(page, origin, db, otpKey) {
 
 mkdirSync('.local-db', { recursive: true })
 const dir = mkdtempSync(resolve('.local-db/register-'))
-let id, db, server, browser
+let id, db, server, browser, inbox
 try {
   for (const [role, value] of Object.entries(secrets)) writeFileSync(resolve(dir, role), value, { mode: 0o600 })
   console.log(process.version, evidence)
@@ -133,15 +138,16 @@ try {
   await prepare(db)
   const bindings = { APP_ENV: 'test', LOCAL_TEST_DB_PORT: String(port), LOCAL_DB_PASSWORD: secrets.app,
     LOCAL_OTP_KEY: key(), LOCAL_PAYMENT_KEY: key() }
-  server = await startAuth({ bindings, watch: false })
+  inbox = await startSagaInbox('62' + phone.slice(1))
+  server = await startAuth({ bindings, watch: false, sagaMock: inbox.provider })
   assert.equal((await (await fetch(server.origin + '/api/health')).json()).status, 'ok')
   console.log('R1 Vite', server.origin, 'API health ok')
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: false, slowMo: 350, timeout: 90000 })
   console.log('Headed', browser.version())
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
-  await register(page, server.origin, db, bindings.LOCAL_OTP_KEY)
+  await register(page, server.origin, db, inbox)
 } finally {
-  const closed = await Promise.allSettled([browser?.close(), server?.stop(), db?.end()])
+  const closed = await Promise.allSettled([browser?.close(), server?.stop(), inbox?.stop(), db?.end()])
   if (id && /^[a-f0-9]{64}$/.test(id)) docker('stop', id)
   for (const role of Object.keys(secrets)) {
     const file = resolve(dir, role)
@@ -150,4 +156,4 @@ try {
   rmdirSync(dir)
   for (const result of closed) if (result.status === 'rejected') throw result.reason
 }
-console.log('LULUS. Browser, frontend, API dan database sementara sudah dihentikan.')
+console.log('LULUS. Browser, frontend, API, Notification Service, Saga lokal dan database sementara sudah dihentikan.')

@@ -40,7 +40,7 @@ mkdir -p docs/testing/register-customer "$work/docs" "$work/tests/integration"
 ln -s "$PWD/docs/testing" "$work/docs/testing"
 ln -s "$cache/node_modules" "$work/node_modules"
 tar --exclude='.wrangler' --exclude='.dev.vars*' --exclude='.env*' --exclude='test-results' \
-  -cf - db/local db/migrations packages public scripts server src tests/integration \
+  -cf - db/local db/migrations packages public scripts server services/notification src tests/integration \
   package.json index.html vite.config.js tsconfig.json | tar -xf - -C "$work"
 cd "$work"
 node tests/integration/register-customer-headed.mjs

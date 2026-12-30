@@ -8,7 +8,7 @@ Prototipe layanan setrika dengan login dan dashboard terpisah untuk Customer, Mi
 
 ## Menjalankan
 
-Untuk melihat Playwright mengetik dan mendaftarkan Customer dari database kosong, ikuti [panduan demo registrasi lokal](tests/register-customer.md). Di terminal WSL2 atau Linux, jalankan `bash scripts/register-customer.sh` setelah persiapan awal. Runner menyiapkan PostgreSQL sementara, API dan frontend sendiri.
+Untuk melihat Playwright mengetik dan mendaftarkan Customer dari database kosong, ikuti [panduan demo registrasi lokal](tests/register-customer.md). Di terminal WSL2 atau Linux, jalankan `bash scripts/register-customer.sh` setelah persiapan awal. Runner menyiapkan PostgreSQL sementara, API, frontend dan Notification Service. Playwright membaca OTP dari pesan WhatsApp yang diterima provider Saga simulasi di komputer lokal.
 
 Gunakan Node.js 22.12+ yang masih didukung. Dari folder proyek di Linux atau macOS:
 
