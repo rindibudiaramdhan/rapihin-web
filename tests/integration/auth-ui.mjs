@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { randomUUID, randomInt } from 'node:crypto'
 import { existsSync, mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { createServer } from 'vite'
 import { startAuth } from '../../scripts/dev-auth.mjs'
 import { localCode } from '../../server/auth/local-code.mjs'
 import { authFixture } from './auth-fixture.mjs'
@@ -11,7 +10,7 @@ const ids = []
 const fixture = await authFixture(ids)
 const dir = process.env.QA_DIR || 'docs/testing/m06-6/bukti/' + Date.now()
 mkdirSync(dir, { recursive: true })
-let browser, demo, server
+let browser, server
 try {
   const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ||
@@ -54,15 +53,6 @@ try {
     } else await page.getByText('Halo, ' + name + '!', { exact: true }).waitFor()
     assert.ok((await page.context().cookies()).some(c => c.name === 'rapihin_session' && c.httpOnly))
   }
-
-  demo = await createServer({ server: { host: '127.0.0.1', port: 0 } })
-  await demo.listen()
-  await page.goto(new URL('/customer/login', demo.resolvedUrls.local[0]).href)
-  await page.locator('.login-form').waitFor()
-  assert.equal(await page.locator('.local-auth').count(), 0)
-  await snap('U1-demo')
-  await demo.close()
-  demo = null
 
   server = await startAuth({ watch: false, bindings: fixture.bindings })
   const base = server.origin
@@ -397,7 +387,7 @@ try {
   await snap('handover')
   await button('Konfirmasi serah terima').click()
   await page.getByText('Pendapatan tertahan Rp7.000').waitFor()
-  await page.getByText('Setelah serah terima, coba pencairan di dompet simulasi.').waitFor()
+  await page.getByText('Pantau pendapatan dari tugas yang selesai.').waitFor()
   assert.equal(await page.getByText(/cair langsung ke rekening/).count(),0)
   await page.getByText('Siap di Cilandak').waitFor()
   assert.ok(!(await page.locator('.dispatch').innerText()).includes('Jl. Fiktif'))
@@ -635,7 +625,6 @@ try {
   console.log('U4 revoked cookie, offline, recovery ok')
 } finally {
   await browser?.close()
-  await demo?.close()
   await server?.stop()
   await fixture.cleanup()
 }

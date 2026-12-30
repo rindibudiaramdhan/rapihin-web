@@ -106,6 +106,7 @@ export function qualityRoutes(guard: typeof requireRoles) {
       : action==='refund' ? ['version','key','amount','note']
       : ['version',action==='resolve'?'resolution':'note']
     routes.post('/'+action,guard(staff ? 'admin':'customer'),async c => {
+      if (action === 'refund' && c.env.APP_ENV !== 'test') return c.notFound()
       const { code,score,category,detail,resolution,photo,version,note,key,amount } = await input(c,['code',...keys])
       const message = text(action==='report'?detail:action==='resolve'?resolution:note,500)
       if ((staff || action==='reopen') && (!message || !Number.isSafeInteger(version)))

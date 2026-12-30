@@ -93,7 +93,7 @@ npm.cmd run test:staging-recovery
 npx.cmd wrangler deploy --dry-run --config services/notification/wrangler.jsonc --env staging
 ~~~
 
-Jalankan setelah bootstrap lokal dan hentikan aplikasi interaktif terlebih dahulu. test:staging mencakup dry-run Worker web. Untuk latihan manual, jalankan npm.cmd run demo:staging-local. Browser memakai Access sintetis, PostgreSQL sementara dan OTP otomatis. Tutup tab untuk mengakhiri demo. Hasil ini tidak memverifikasi Access, Hyperdrive atau pengiriman email cloud.
+Jalankan setelah bootstrap lokal dan hentikan aplikasi interaktif terlebih dahulu. test:staging mencakup dry-run Worker web.
 
 ## 4. Tata cara rilis staging cloud
 

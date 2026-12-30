@@ -16,8 +16,7 @@ function sagaBindings() {
 export function localBindings() {
   const password = readFileSync(new URL('../.local-db/dev/app', import.meta.url), 'utf8')
   if (!/^[a-f0-9]{64}$/.test(password)) throw new Error('Invalid local database credential')
-  return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey(),
-    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex') }
+  return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey() }
 }
 
 export async function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {

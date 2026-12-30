@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { demoOrders } from '../src/orders.js'
+import { sampleOrders } from './order-fixtures.mjs'
 import { payoutFriday, payoutSummary } from '../src/partner/payouts.js'
 
 test('SAL-01 • jadwal Jumat berdasarkan WIB', () => {
@@ -13,7 +13,7 @@ test('SAL-01 • jadwal Jumat berdasarkan WIB', () => {
 
 test('SAL-02 • saldo, pengecualian transaksi dan komisi per pesanan', () => {
   assert.deepEqual(payoutSummary([]), { orders: [], service: 0, commission: 0, net: 0 })
-  const orders = demoOrders().filter(o => o.status === 'delivered')
+  const orders = sampleOrders().filter(o => o.status === 'delivered')
   assert.deepEqual(payoutSummary(orders), { orders, service: 69000, commission: 8280, net: 60720 })
   orders.find(o => o.id === 'RPH-1042').payoutId = 'TEST'
   assert.equal(payoutSummary(orders).net, 36080)

@@ -13,8 +13,6 @@ export const roles = {
       [Banknote, 'Harga Transparan', 'Tinjau berat dan harga sebelum membayar.'],
       [Headset, 'Status Pesanan', 'Ikuti proses dari pemesanan hingga selesai disetrika.'],
     ],
-    name: 'Rindi Budiaramdhan',
-    email: 'customer@rapih.in.test',
   },
   mitra: {
     label: 'Mitra',
@@ -28,8 +26,6 @@ export const roles = {
       [Wallet, 'Pendapatan transparan', 'Cek estimasi pendapatan, saldo, dan riwayat tugas.'],
       [Headset, 'Dukungan mitra', 'Ikuti pelatihan dan lihat catatan dari tim HR.'],
     ],
-    name: 'Ramadhani',
-    email: 'mitra@rapih.in.test',
   },
   hr: {
     label: 'HR',
@@ -42,8 +38,6 @@ export const roles = {
       [BadgeCheck, 'Verifikasi', 'Tinjau pengalaman dan kirim catatan revisi.'],
       [GraduationCap, 'Pelatihan', 'Pantau kemajuan dan status aktivasi.'],
     ],
-    name: 'Sandi Yudha',
-    email: 'hr@rapih.in.test',
   },
   admin: {
     label: 'Admin',
@@ -56,7 +50,5 @@ export const roles = {
       [Users, 'Customer dan mitra', 'Lihat pihak yang terlibat dalam setiap pesanan.'],
       [ReceiptText, 'Transaksi', 'Periksa rincian biaya dan status pembayaran.'],
     ],
-    name: 'Rizkia Miftah',
-    email: 'admin@rapih.in.test',
   },
 }

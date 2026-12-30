@@ -2,11 +2,14 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { dispatch } from '../api/auth'
 import Pricing from './Pricing.vue'
-import Wallet from './Wallet.vue'
+import { defineAsyncComponent } from 'vue'
 import Conversation from './Conversation.vue'
 import RatingStats from './RatingStats.vue'
 
 const earnings = { held:'tertahan',available:'tersedia',reserved:'dalam pencairan',paid:'sudah dicairkan' }
+
+const Wallet = import.meta.env.DEV && import.meta.env.MODE === 'test'
+  ? defineAsyncComponent(() => import('../../tests/integration/Wallet.vue')) : null
 
 const props = defineProps({ version: Number })
 const emit = defineEmits(['assigned'])
@@ -140,7 +143,7 @@ onUnmounted(() => {
     </article>
     <button :disabled="busy" @click="sync()">Perbarui tugas</button>
     <template v-if="completed.length">
-      <Wallet :revision="completed.map(i => i.code + i.status + i.disputed).join()" @refresh="sync()" />
+      <Wallet v-if="Wallet" :revision="completed.map(i => i.code + i.status + i.disputed).join()" @refresh="sync()" />
       <h2>Tugas selesai terbaru</h2>
       <article v-for="item in completed" :key="item.code">
         <strong>{{ item.name }} · {{ item.code }}</strong>

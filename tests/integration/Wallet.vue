@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { wallet } from '../api/auth'
+import { wallet } from '../../src/api/auth'
 
 const props = defineProps({ revision: String })
 const emit = defineEmits(['refresh'])

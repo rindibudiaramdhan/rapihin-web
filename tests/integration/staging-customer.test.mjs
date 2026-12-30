@@ -24,7 +24,7 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   const env = { APP_ENV: 'staging', NOTIFICATION_TOKEN: crypto.randomUUID(),
     NOTIFICATIONS: { async fetch(request) {
       const { email, code } = await request.json()
-      if (!['qa@example.invalid','manual@example.invalid'].includes(email)) return new Response(null, { status: 400 })
+      if (email !== 'qa@example.invalid') return new Response(null, { status: 400 })
       otp = code
       return new Response(null, { status: 202 })
     } }, HYPERDRIVE: {
@@ -77,11 +77,9 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
 
   const dir = process.env.QA_DIR || 'test-results/customer'
   mkdirSync(dir,{recursive:true})
-  const manual = process.argv.includes('--manual')
   const services = (await vite.ssrLoadModule('/server/staging.ts')).default
   const local = 'https://rapihin.localhost'
-  const assertion = manual ? await sign('manual@example.invalid',target.customerAudience,'30m') : jwt
-  const browser = await chromium.launch({ headless: !manual, executablePath: process.env.CHROMIUM_PATH ||
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH ||
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' })
   t.after(() => browser.close())
   const page = await browser.newPage({ serviceWorkers:'block' })
@@ -95,7 +93,7 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
       const headers = await req.allHeaders()
       if (headers.origin === local) headers.origin = origin
       const response = await handler.request(origin + url.pathname, { method:req.method(), body:req.postData(),
-        headers:{ ...headers, 'Cf-Access-Jwt-Assertion':assertion } }, env)
+        headers:{ ...headers, 'Cf-Access-Jwt-Assertion':jwt } }, env)
       return route.fulfill({ status:response.status, headers:Object.fromEntries(response.headers),
         body:await response.text() })
     }
@@ -108,14 +106,6 @@ test('customer API and UI with local PostgreSQL and synthetic Access assertions'
   await page.goto(local + '/status')
   await page.getByText('Terhubung', { exact:true }).waitFor()
   await page.getByText('Siap', { exact:true }).waitFor()
-  if (manual) {
-    page.on('response', async response => {
-      if (response.status() === 202) await page.locator('#otp').fill(otp)
-    })
-    console.log('Demo lokal aktif selama 30 menit. Tutup tab untuk menghapus database sementara.')
-    await page.waitForEvent('close', { timeout:0 })
-    return
-  }
   await page.screenshot({path:resolve(dir,'status-local.png'),fullPage:true})
   await page.getByText('Buka profil pelanggan uji').click()
   const login = page.getByText('Masuk sebagai pelanggan')

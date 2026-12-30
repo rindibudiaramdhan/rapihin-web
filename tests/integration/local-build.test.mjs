@@ -12,7 +12,11 @@ function files(dir) {
 test('Local database credentials stay out of dist and Vite responses', async t => {
   const paths = files('.local-db')
   const values = paths.map(path => readFileSync(path, 'utf8'))
-  assert.equal(values.length, existsSync('.local-db/otp.key') ? 7 : 6)
+  for (const target of ['dev', 'test']) {
+    for (const role of ['admin', 'app', 'migrator']) {
+      assert.ok(existsSync('.local-db/' + target + '/' + role))
+    }
+  }
   for (const backup of ['.env.neon-production.backup', '.env.neon.local']) {
     if (!existsSync(backup)) continue
     paths.push(backup)
@@ -26,10 +30,7 @@ test('Local database credentials stay out of dist and Vite responses', async t =
   for (const path of assets) {
     const data = readFileSync(path)
     assert.equal(values.some(value => value && data.includes(value)), false)
-    // The standalone demo also has generic simulation buttons. Match the local portal specifically.
-    for (const marker of ['LOCAL_PAYMENT_KEY','Simulasi lokal · Tanpa uang nyata','/api/auth/payments/simulate','Referensi simulasi ','Catatan akan terlihat oleh pelanggan.','Alasan moderasi','SIM-LOCAL','/api/auth/wallet/simulate',
-      'Simulasikan refund penuh','Foto sebelumnya tetap dipilih.','Menunggu tindak lanjut eskalasi',
-      '50 pesan terakhir dalam 30 hari. Hindari data pribadi.']) {
+    for (const marker of ['LOCAL_PAYMENT_KEY','login-demo','Gunakan akun demo','Simulasikan berhasil','Simulasikan refund penuh','Dompet simulasi']) {
       assert.equal(data.includes(marker),false,marker)
     }
   }

@@ -11,7 +11,7 @@ const caption = computed(() => ({
   disputed: 'Harga Ditinjau', ready: 'Siap Diantar', returning: 'Dalam Pengantaran',
 }[status.value] ?? props.label))
 const action = computed(() => ({
-  review: 'Tinjau Harga', payment: 'Bayar Sekarang', pickup: 'Lacak', ready: 'Lacak', returning: 'Lacak',
+  review: 'Tinjau Harga', payment: 'Lihat Pesanan', pickup: 'Lacak', ready: 'Lacak', returning: 'Lacak',
 }[status.value] ?? 'Lihat Pesanan'))
 const progress = computed(() => {
   if (status.value === 'ironing') return 2

@@ -2,10 +2,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { order } from '../api/auth'
 import Pricing from './Pricing.vue'
-import Payment from './Payment.vue'
+import { defineAsyncComponent } from 'vue'
 import Quality from './Quality.vue'
 import Conversation from './Conversation.vue'
 import { isoDay } from '../orders'
+
+const Payment = import.meta.env.DEV && import.meta.env.MODE === 'test'
+  ? defineAsyncComponent(() => import('../../tests/integration/Payment.vue')) : null
 
 const props = defineProps({ addresses: Array })
 const catalog = ref({ services: [], perfumes: [], slots: [] })
@@ -182,7 +185,8 @@ function cancelOrder() {
         <p v-for="event in item.history" :key="event.version">{{ date(event.at) }} WIB · {{ status[event.status] }}</p>
       </details>
       <Pricing v-if="item.quotes.length" :key="item.version" :item="item" :busy="busy" @refresh="refreshOrders" />
-      <Payment v-if="item.status === 'payment' || item.payments.length" :item="item" :busy="busy" @refresh="refreshOrders" />
+      <p v-if="!Payment && item.status === 'payment'">Pembayaran belum tersedia.</p>
+      <Payment v-if="Payment && (item.status === 'payment' || item.payments.length)" :item="item" :busy="busy" @refresh="refreshOrders" />
       <template v-if="['requested','accepted'].includes(item.status)">
         <template v-if="cancel === item.code">
           <p>Batalkan pesanan ini?</p>

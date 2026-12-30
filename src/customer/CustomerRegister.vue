@@ -10,7 +10,7 @@ const { state, locating, locationNotice, cancelLocation, detectLocation,
   busy, challenge, whatsapp, existingAccount, sendRegistration } = useCustomerRegister()
 const code = ref('')
 const otp = ref(null)
-const loginPath = import.meta.env.MODE === 'auth' ? '/customer/login' : '/customer/akun/masuk'
+const loginPath = '/customer/login'
 const visible = ref(false)
 const form = ref(null)
 

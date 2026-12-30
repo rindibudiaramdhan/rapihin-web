@@ -23,7 +23,7 @@ export async function startAuth(options = {}) {
   }
   try {
     vite = await createServer({
-      mode: 'auth',
+      mode: options.bindings?.APP_ENV === 'test' ? 'test' : 'development',
       server: { host: '127.0.0.1', port, strictPort: true,
         proxy: { '^/api(?:/|\\?|$)': 'http://127.0.0.1:' + worker.port } },
     })

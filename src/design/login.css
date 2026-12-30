@@ -68,7 +68,7 @@
 .login-form { display: grid; gap: 16px; margin-top: var(--space-6); }
 .login-form > * { min-width: 0; }
 .login-form .button { margin: 0; line-height: 1.35; }
-.login-form small, .demo-hint { font-size: var(--caption); color: var(--muted); }
+.login-form small { font-size: var(--caption); color: var(--muted); }
 .phone-field { position: relative; }
 .phone-field span { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); border-radius: 6px; background: var(--role-soft); padding: 4px 9px; font-weight: 600; font-size: var(--label); pointer-events: none; }
 .field .phone-field input { padding-left: 68px; }
@@ -87,7 +87,6 @@
 .text-action:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 .join { justify-content: center; margin-top: 12px; font-size: var(--label); }
 .join a.text-action { display: inline-flex; align-items: center; }
-.demo-hint { text-align: center; margin-top: 12px; }
 .code-hint { background: var(--role-soft); border-radius: 8px; padding: 12px; }
 .code-hint b, #otp { letter-spacing: .15em; }
 .portal footer {

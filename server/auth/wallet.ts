@@ -99,6 +99,7 @@ async function simulate(db: Client, partner: string, id: string, outcome: string
 
 export function walletRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
+  routes.use('*', async (c, next) => c.env.APP_ENV === 'test' ? next() : c.notFound())
   routes.use('*',guard('mitra'))
   routes.get('/summary',async c => {
     const partner = c.get('account').id

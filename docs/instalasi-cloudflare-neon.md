@@ -101,15 +101,9 @@ Staging sudah aktif sejak 30 Desember 2026. Buka [halaman status operator](https
 4. Hubungkan `checkCloudTarget` dari [skrip validasi](../scripts/staging-target.mjs) ke proses migrasi dan deploy. Gunakan metadata aktual dari layanan terkait. Jangan menyalin nilai target sebagai hasil observasi atau menetapkan `accessVerified` hanya karena konfigurasi ada. Uji proteksi sebelum mengaktifkan koneksi aplikasi. Perintah Wrangler langsung tidak menjalankan pemeriksaan ini.
 5. Bandingkan versi dan persentase trafik produksi sebelum dan sesudah. Simulasikan gangguan pada staging saja. Periksa bahwa operator menerima 503 tanpa rincian koneksi, kemudian 200 setelah pemulihan.
 
-### Demo pelanggan lokal
+### Pengujian pelanggan lokal
 
-Dari akar repositori dengan Docker Desktop aktif, Node 22.17, dependensi terpasang dan Edge, jalankan `npm run demo:staging-local`. Skrip membuat kredensial lokal yang belum tersedia, membangun halaman dan membuka browser terisolasi dengan PostgreSQL sementara. Pada sistem selain Windows, atur `CHROMIUM_PATH` ke Chrome atau Chromium. Jangan membuka URL di browser lain. Hanya jendela yang dibuka skrip yang meneruskan permintaan ke Hono lokal.
-
-1. Di `https://rapihin.localhost/status` pastikan API **Terhubung** dan Database **Siap**. Klik **Periksa ulang**.
-2. Klik **Buka profil pelanggan uji** lalu **Masuk sebagai pelanggan**. Identitas Access disimulasikan selama 30 menit. Tidak perlu PIN Access. Demo lokal mengisi OTP aplikasi secara otomatis. Label STAGING berasal dari build yang sedang diuji.
-3. Isi **Nama panggilan** dengan `Nara Uji`. Klik **Simpan perubahan**. Harus muncul **Nama panggilan tersimpan.**
-4. Tekan F5, pastikan nama sama. Klik **Keluar dari profil**, tekan F5 dan pastikan tombol masuk muncul. Masuk kembali untuk memeriksa nama, lalu keluar.
-5. Tutup tab dan tunggu perintah selesai agar kontainer dihapus. Menjalankan ulang demo akan memakai database kosong. Untuk pemeriksaan otomatis, jalankan `npm run test:staging-customer` setelah build.
+Jalankan npm run build:staging lalu npm run test:staging-customer dengan Docker aktif.
 
 ### Login pelanggan staging M07.4
 

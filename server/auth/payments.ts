@@ -100,7 +100,7 @@ async function receive(env: LocalBindings, raw: string, signature: string) {
 export function paymentRoutes(guard: typeof requireRoles) {
   const routes = new Hono<AuthEnv>()
   routes.use('*',async (c,next) => {
-    if (!['local','test'].includes(c.env.APP_ENV) || !/^[a-f0-9]{64}$/.test(c.env.LOCAL_PAYMENT_KEY ?? '')) {
+    if (c.env.APP_ENV !== 'test' || !/^[a-f0-9]{64}$/.test(c.env.LOCAL_PAYMENT_KEY ?? '')) {
       return c.notFound()
     }
     await next()

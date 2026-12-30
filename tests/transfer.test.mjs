@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { demoOrders } from '../src/orders.js'
-import { startTransfer, settleTransfer, payoutSummary } from '../src/partner/payouts.js'
+import { sampleOrders } from './order-fixtures.mjs'
+import { startTransfer, settleTransfer } from './transfer-fixtures.mjs'
+import { payoutSummary } from '../src/partner/payouts.js'
 
-const orders = demoOrders().filter(order => order.status === 'delivered')
+const orders = sampleOrders().filter(order => order.status === 'delivered')
 const friday = new Date('2026-12-18T10:00:00+07:00')
 const later = new Date(friday.getTime() + 5000)
 const extra = { id: 'NEW', total: 38000 }

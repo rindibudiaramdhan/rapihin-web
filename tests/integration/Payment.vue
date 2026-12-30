@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { payment } from '../api/auth'
+import { payment } from '../../src/api/auth'
 
 const props = defineProps({ item: Object, busy: Boolean })
 const emit = defineEmits(['refresh'])

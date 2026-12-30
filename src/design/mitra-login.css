@@ -67,9 +67,7 @@ html[data-role="mitra"] .portal {
   & footer { gap: 0 20px; }
   & footer button { color: var(--muted); font-size: inherit; font-weight: 500; }
   & .partner-tools { display: grid; gap: 8px; margin-top: 16px; }
-  & .demo-notice { text-align: center; padding: 8px; font-size: 13px; color: var(--muted); }
   @media (min-width: 1200px) {
-    & .demo-notice { position: absolute; width: 100%; top: 24px; }
     & .login-panel { position: relative; bottom: 12px; }
   }
 }

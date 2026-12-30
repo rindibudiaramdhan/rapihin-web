@@ -106,7 +106,7 @@ flowchart TB
 
 ## 5. Model data awal [Usulan]
 
-Lihat [rancangan database](docs/rencana-database.md) untuk relasi, kelompok migrasi dan pemetaan status ke frontend. Bagian 6 menyimpan usulan awal. Demo saat ini sudah memodelkan peninjauan harga, antar balik dan serah terima. Sepakati cakupan produksi melalui [tahapan rilis](docs/kesiapan-produksi.md).
+Lihat [rancangan database](docs/rencana-database.md) untuk relasi, kelompok migrasi dan pemetaan status ke frontend. Bagian 6 menyimpan usulan awal. Portal API sudah memodelkan peninjauan harga, antar balik dan serah terima. Sepakati cakupan produksi melalui [tahapan rilis](docs/kesiapan-produksi.md).
 
 | Domain | Tabel utama |
 |---|---|

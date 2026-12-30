@@ -91,7 +91,6 @@ html[data-role="customer"] .portal {
   & .login-form .primary:disabled { background: #e5e8ef; }
   & .join { font-size: 1rem; gap: 0 8px; }
   & .join button { font-size: inherit; }
-  & .demo-hint { margin-top: 0; line-height: 18px; }
   & .methods button:focus-visible { position: relative; z-index: 1; }
   & .methods svg, & .login-form .primary svg { flex-shrink: 0; }
   & .login-form .field { min-width: 0; }

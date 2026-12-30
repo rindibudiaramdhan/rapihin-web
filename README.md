@@ -12,18 +12,20 @@ Gunakan Node.js 22.12+ yang masih didukung. Dari folder proyek di Linux atau mac
 
 ```bash
 npm ci
-npm run dev
+npm run db:up
+npm run db:migrate
+npm run dev:auth
 ```
 
-Di PowerShell, gunakan `npm.cmd ci` dan `npm.cmd run dev`. Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`. Untuk build produksi frontend, jalankan `npm run build`.
+Di PowerShell, gunakan npm.cmd untuk setiap perintah npm di atas. Buka URL yang ditampilkan Vite, biasanya `http://127.0.0.1:5173`. Untuk build produksi frontend, jalankan `npm run build`.
 
 ## PostgreSQL lokal
 
-Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Frontend demo masih berjalan mandiri. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
+Setelah `npm ci`, nyalakan Docker Desktop dengan kontainer Linux lalu jalankan `npm run db:up` dan `npm run test:db`. Database development tersedia di `127.0.0.1:5432/rapihin_dev` dan database tes di `127.0.0.1:5433/rapihin_test`. Hentikan keduanya dengan `npm run db:stop` tanpa menghapus volume. Lihat [panduan lokal](docs/instalasi-cloudflare-neon.md#development-sepenuhnya-lokal) dan [laporan pengujian](docs/testing/postgres-local/README.md).
 
 ## Migrasi database lokal
 
-Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 41 tabel M01–M06 dan empat peran tanpa membuat akun. Mode default memakai akun demo. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
+Setelah `npm run db:up`, jalankan `npm run db:check`, lalu `npm run test:identity`. Jika lulus, jalankan `npm run db:migrate` untuk development. Migrasi menyiapkan 41 tabel M01–M06 dan empat peran tanpa membuat akun. Lihat [panduan migrasi lokal](docs/instalasi-cloudflare-neon.md#5-migrasi-dan-pengembangan-lokal).
 
 ### Reset sebelum menguji registrasi ulang
 
@@ -35,7 +37,7 @@ Untuk melihat ringkasan tanpa mengubah data, jalankan `npm run db:reset -- --dry
 
 ## Backend lokal
 
-Setelah PostgreSQL aktif, jalankan `npm run dev:api` dan `npm run dev` di terminal terpisah. Buka `/api/health` dan `/api/ready` melalui alamat Vite. Worker memakai role aplikasi lokal. Login dan pesanan masih menggunakan data demo.
+Setelah PostgreSQL aktif, jalankan `npm run dev:api` dan `npm run dev` di terminal terpisah. Buka `/api/health` dan `/api/ready` melalui alamat Vite. Worker memakai role aplikasi lokal. Login dan pesanan memerlukan API dan PostgreSQL.
 
 Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8787 tersedia. Jalankan `npm run typecheck`, `npm run db:check` dan `npm run test:api`. Pengujian ini terpisah dari `test:all`. Lihat [laporan backend](docs/testing/backend-local/README.md).
 
@@ -49,7 +51,7 @@ Setelah migrasi hingga 0017, kosongkan port 5173 dan 8787. Jalankan `npm run dev
 
 Formulir Customer lewat WhatsApp menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kata sandi. Setelah OTP valid, Worker menyimpan akun, hash sandi scrypt dan alamat utama dalam satu transaksi. Login tetap menggunakan OTP. Jika alamat tidak memuat satu nama wilayah aktif sebagai bagian tersendiri yang dipisahkan koma, wilayah belum terkonfirmasi. Perbarui alamat melalui profil sebelum memesan. Registrasi ini juga dapat diakses lewat `npm run dev` jika `npm run dev:api` berjalan, dengan akun backend di `/customer/akun`. Untuk menguji alur lengkap, gunakan `npm run db:migrate:test` lalu `node tests/integration/customer-registration.mjs`.
 
-Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
+Setelah login, fitur profil mengikuti peran akun. Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
 
 ### API login Admin dan tarif Setrika Reguler
 
@@ -123,25 +125,9 @@ Di `/mitra` pilih **Mulai penjemputan** setelah menerima tugas. Pembatalan custo
 
 Di `/customer` periksa rincian jasa dan ongkir. Untuk koreksi pilih **Minta tinjauan ulang** dan isi alasan. Mitra melihat alasan itu dan mengirim hasil baru. Customer dapat membuka riwayat harga lalu menyetujui total terbaru. Setelah disetujui, status berubah menjadi **Menunggu pembayaran**. Tugas menempati kapasitas mitra sampai serah terima selesai.
 
-### Pembayaran simulasi lokal
+### Pembayaran dan pencairan
 
-Gunakan `npm run dev:auth`. Setelah menyetujui harga di `/customer`, pilih **Buat tagihan QRIS** atau **Buat tagihan Virtual Account**. Server membuat referensi fiktif yang berlaku 15 menit. Simulasi tidak menghasilkan kode yang dapat dibayar, menghubungi bank, atau memindahkan uang.
-
-- Pilih **Simulasikan gagal** untuk mencoba lagi dengan metode lain. Setelah tenggat lewat, perbarui pesanan untuk membuat tagihan baru.
-- Pilih **Simulasikan berhasil** untuk melihat kuitansi dan riwayat pembayaran. Perbarui tugas di `/mitra` untuk memeriksa status lunas simulasi.
-- Jika koneksi terputus, perbarui pesanan sebelum mencoba lagi. Setelah status lunas, mitra dapat melanjutkan tugas.
-
-### Penyelesaian pesanan lokal
-
-Sesudah pembayaran simulasi terkonfirmasi, di `/mitra` pilih **Mulai menyetrika**, **Selesai menyetrika**, lalu **Mulai pengantaran**. Setelah pakaian diserahkan, isi nama penerima dan catatan opsional. Pilih **Konfirmasi serah terima**. Gunakan data fiktif.
-
-Di `/customer`, perbarui pesanan untuk melihat status **Selesai**, penerima, waktu, catatan, riwayat dan kuitansi. Di sisi mitra, kapasitas kembali tersedia sesuai pengaturan wilayah dan kesiapan. Lima tugas selesai terbaru menampilkan pendapatan bersih beserta status terbarunya.
-
-### Dompet simulasi lokal
-
-Setelah serah terima pertama, buka **Dompet simulasi** di akun mitra aktif. Pilih **Lepas dana** untuk memindahkan seluruh pendapatan tertahan yang belum diajukan ke saldo tersedia. Pilih **Cairkan** untuk mengajukan seluruh saldo ke tujuan fiktif `SIM-LOCAL`. Tidak ada uang yang dikirim.
-
-Pilih **Hasil belum pasti** untuk menahan dana sampai ada konfirmasi. **Transfer gagal** mengembalikan saldo agar bisa diajukan ulang. **Transfer berhasil** menyelesaikan pencairan. Periksa **Mutasi terbaru** dan **Perbarui dompet** jika koneksi terputus. Lihat [aturan M05](docs/rencana-database.md#m05--pendapatan-dan-pencairan).
+Integrasi transaksi nyata belum tersedia. Pesanan berhenti di tahap menunggu pembayaran. Simulasi pembayaran, pencairan dan refund hanya tersedia dalam pengujian otomatis.
 
 ### Rating dan komplain lokal
 
@@ -164,10 +150,6 @@ Saat mengajukan komplain, pilih satu JPEG atau PNG opsional hingga 5 MiB. Tinjau
 ### Riwayat komplain lokal
 
 Admin dapat mengisi catatan lalu memilih **Eskalasi komplain** atau **Selesaikan komplain**. Pelanggan dapat mengisi alasan dan memilih **Buka kembali komplain** setelah kasus ditutup. Buka **Riwayat komplain** untuk membaca catatan dari awal.
-
-### Refund simulasi lokal
-
-Setelah mitra menerima pencairan simulasi, pelanggan dapat membuka kembali kasus. Admin independen mengisi catatan, memilih **Simulasikan refund penuh** dan memeriksa jumlah sebelum konfirmasi. Pelanggan melihat pengembalian termasuk ongkir setelah memperbarui pesanan. Simulasi mengasumsikan platform menanggung seluruh biaya. Tidak ada uang yang berpindah.
 
 ### Percakapan lokal
 
@@ -202,17 +184,17 @@ Backend lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepul
 
 ## Pengujian
 
-Setelah `npm ci`, jalankan `npx playwright-core install chromium` untuk tes browser. Jalankan `npm run test:all` untuk seluruh kelompok regresi atau pilih `test:unit`, `test:mitra`, `test:customer` dan `test:integration` secara terpisah. Lihat [cakupan dan contoh perintah](tests/e2e/README.md) serta [laporan skrip npm](docs/testing/skrip/npm.md).
+Jalankan npm run test:unit dan npm run test:portal (Edge atau Chromium). Untuk test:all siapkan juga PostgreSQL tes karena rangkaian ini mencakup test:auth-ui.
 
 ## Dokumentasi
+
+[Panduan login setiap peran](docs/login.md)
 
 Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing/README.md). Siapkan skenario sebelum pengujian dan catat hasil aktual saat menjalankannya.
 
 | Panduan | Isi |
 |---|---|
 | [Sistem desain Mitra](docs/desain-mitra.md) | Warna, tipografi, komponen dan pratinjau interaktif di `/mitra/desain`. |
-| [Login setiap role](docs/login.md) | URL, akun demo, sesi, dan pengalihan setelah masuk. |
-| [Pendaftaran Mitra](docs/register-mitra.md) | Formulir dua langkah, simulasi gagal kirim, login dan keputusan HR lintas tab. |
 | [Pendaftaran Customer](#login-dengan-postgresql-lokal) | Deteksi lokasi, verifikasi OTP, penyimpanan akun dan alamat utama. |
 | [Dashboard Customer](docs/dashboard-customer.md) | Checkout, pesanan aktif, harga final, pembayaran, riwayat, dan bantuan. |
 | [Dashboard Mitra](docs/dashboard-mitra.md) | Ketersediaan, tawaran, pengerjaan, serah terima, pendapatan, dan training. |
@@ -224,5 +206,3 @@ Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing
 | [Rancangan database](docs/rencana-database.md) | Diagram relasi, kamus data, migrasi M01–M06, transaksi dan indeks. |
 | [M07 · Persiapan staging](docs/kesiapan-produksi.md#m07--rencana-staging-setelah-m06) | Pemisahan build, lingkungan uji, migrasi dan login sebelum pilot. |
 | [Kesiapan produksi](docs/kesiapan-produksi.md) | Keputusan bisnis, urutan implementasi, syarat pilot dan pemulihan. |
-
-Untuk demo lintas role, buka masing-masing URL login di tab tersendiri pada browser dan alamat aplikasi yang sama. Login dan pembayaran disimulasikan. Data pesanan dan verifikasi tersimpan di browser.

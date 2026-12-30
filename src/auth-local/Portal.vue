@@ -15,8 +15,8 @@ import { issue, loginAdmin, logout, session, verify } from '../api/auth'
 const route = useRoute()
 const router = useRouter()
 const role = route.meta.role
-const accountPath = route.meta.backend ? '/customer/beranda' : '/' + role
-const loginPath = route.meta.backend ? '/customer/akun/masuk' : '/' + role + '/login'
+const accountPath = '/' + role
+const loginPath = '/' + role + '/login'
 const label = roles[role].label
 const registering = Boolean(route.meta.register)
 const home = !registering && !route.meta.login
@@ -196,7 +196,7 @@ async function signOut() {
         <div v-if="roles[role].publicLogin && !challenge && !busy" class="join">
           {{ registering ? 'Sudah punya akun?' : 'Belum punya akun?' }}
           <RouterLink class="text-action" :to="'/' + role + (registering ? '/login' : '/register')">{{ registering ? 'Masuk' : 'Daftar' }}</RouterLink>
-          <RouterLink v-if="role === 'customer' && !registering && !route.meta.backend" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
+          <RouterLink v-if="role === 'customer' && !registering" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
         </div>
         <nav v-if="!challenge && !busy" aria-label="Portal lain">
           <RouterLink v-for="other in Object.keys(roles).filter(r => r !== role)" :key="other" :to="'/' + other + '/login'">{{ roles[other].label }}</RouterLink>

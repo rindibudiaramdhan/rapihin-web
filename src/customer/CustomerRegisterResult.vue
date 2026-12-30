@@ -5,7 +5,7 @@ import { normalizePhone } from '../auth'
 import CustomerSupport from './CustomerSupport.vue'
 
 const { state } = defineProps({ state: { type: Object, required: true } })
-const accountPath = import.meta.env.MODE === 'auth' ? '/customer' : '/customer/akun'
+const accountPath = '/customer'
 defineEmits(['retry'])
 const failed = computed(() => state.result === 'failed')
 const heading = ref(null)

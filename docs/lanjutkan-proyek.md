@@ -28,7 +28,6 @@ npm.cmd run dev:auth
 
 ## 2. Verifikasi M07.4 di staging
 
-Untuk latihan terpisah, `npm.cmd run demo:staging-local` membuka [demo lokal](instalasi-cloudflare-neon.md#demo-pelanggan-lokal) dengan identitas simulasi dan database sementara. Data hilang ketika tab ditutup dan proses selesai. Tes otomatis lokal lulus. Mode interaktif belum dikonfirmasi pengguna.
 
 Pada staging versi `04ad52b7`, operator melihat 404 di `/status`. Pemeriksaan Neon menemukan nol pengguna, profil, sesi dan audit. Versi `f96f755e` menambahkan HTML langsung untuk kedua halaman. Enam jalur anonim dialihkan ke Access. Hasil setelah autentikasi masih belum diketahui.
 

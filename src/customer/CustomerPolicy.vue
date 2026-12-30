@@ -5,15 +5,11 @@ import {
   Banknote, ChevronRight, CircleCheck, FileText, Headset, Info, Landmark, List,
   LockKeyhole, QrCode, Scale, ShieldCheck, UserCheck,
 } from '@lucide/vue'
-import { activeRole } from '../auth'
 import CustomerSupport from './CustomerSupport.vue'
 
-const { from, doc, demo } = useRoute().query
+const { from, doc } = useRoute().query
 const dashboard = from === 'beranda'
-const home = computed(() => dashboard ? (import.meta.env.MODE === 'auth' ? '/customer' : '/customer/beranda')
-  : activeRole.value === 'customer' && demo === 'kosong' ? '/customer?demo=kosong'
-  : activeRole.value ? '/' + activeRole.value
-  : from === 'email' ? '/customer/login?method=email' : '/customer/login')
+const home = dashboard ? '/customer' : '/customer/login'
 const filters = ['Semua Dokumen', 'Syarat & Ketentuan', 'Kebijakan Privasi']
 const sections = [
   {
@@ -95,8 +91,8 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
   <div class="policy">
     <main>
       <nav aria-label="Jejak halaman">
-        <RouterLink :to="home">{{ dashboard || activeRole ? 'Beranda' : 'Masuk' }}</RouterLink>
-        <template v-if="from === 'register' && !activeRole">
+        <RouterLink :to="home">{{ dashboard ? 'Beranda' : 'Masuk' }}</RouterLink>
+        <template v-if="from === 'register'">
           <ChevronRight /><RouterLink to="/customer/register">Registrasi</RouterLink>
         </template>
         <ChevronRight /><strong aria-current="page">Syarat &amp; Kebijakan</strong>
@@ -162,13 +158,13 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
               </div>
             </article>
           </template>
-          <p class="demo"><strong>Privasi akun.</strong> Jangan bagikan kode OTP Anda. Keluar dari akun setelah menggunakan perangkat bersama.</p>
+          <p class="privacy"><strong>Privasi akun.</strong> Jangan bagikan kode OTP Anda. Keluar dari akun setelah menggunakan perangkat bersama.</p>
         </div>
       </div>
     </main>
     <footer>
       <span>© 2026 Rapih.in. All rights reserved.</span>
-      <RouterLink :to="home">{{ dashboard || activeRole ? 'Beranda' : 'Kembali ke login' }}</RouterLink>
+      <RouterLink :to="home">{{ dashboard ? 'Beranda' : 'Kembali ke login' }}</RouterLink>
       <button @click="jump('support')">Bantuan</button>
       <button @click="selectFilter(1); jump('bagian-1')">Syarat &amp; Ketentuan</button>
     </footer>

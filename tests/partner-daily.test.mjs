@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { demoOrders, isoDay } from '../src/orders.js'
+import { sampleOrders } from './order-fixtures.mjs'
+import { isoDay } from '../src/orders.js'
 import { incomingByDay, ironedKg } from '../src/partner/daily.js'
 
 const event = at => ({ label: 'Pesanan dibuat', at })
 
 test('U01 three offers survive status changes, duplicate events and WIB boundary', () => {
-  const orders = demoOrders()
+  const orders = sampleOrders()
   const today = isoDay()
   assert.equal(incomingByDay(orders).get(today).size, 3)
   const offers = orders.filter(o => o.status === 'requested')
@@ -25,7 +26,7 @@ test('U01 three offers survive status changes, duplicate events and WIB boundary
 
 test('U02 kg 4 → 5.5 through delivery, excluding pieces and estimates', () => {
   const today = isoDay()
-  const orders = [...demoOrders(), { unit: 'pcs', actual: 3, ironedDay: today }, { weight: 5 }]
+  const orders = [...sampleOrders(), { unit: 'pcs', actual: 3, ironedDay: today }, { weight: 5 }]
   assert.equal(ironedKg(orders, today), 4)
   const order = { actual: 1.5, ironedDay: today }
   orders.push(order)

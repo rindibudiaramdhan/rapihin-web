@@ -1,4 +1,6 @@
 ﻿<script setup>
+import '../customer/customer.css'
+import '../customer/orders.css'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Check } from '@lucide/vue'
@@ -59,7 +61,7 @@ function createOrder() {
 
 <template>
   <div id="beranda" tabindex="-1" class="customer-home dashboard">
-    <CustomerHeader backend :name="name" :busy="busy" @logout="$emit('logout')" @profile="show('#profil')">
+    <CustomerHeader :name="name" :busy="busy" @logout="$emit('logout')" @profile="show('#profil')">
       <div class="brand-space" aria-hidden="true"></div>
       <nav class="customer-nav" aria-label="Navigasi beranda">
         <button :aria-current="!route.hash ? 'page' : null" @click="show()">Beranda</button>
