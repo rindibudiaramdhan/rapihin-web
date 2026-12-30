@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomInt, randomUUID } from 'node:crypto'
+import { createHmac, randomInt, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
 import { chromium } from 'playwright-core'
@@ -10,6 +10,26 @@ import { unstable_dev } from 'wrangler'
 
 const dir = process.env.QA_DIR || 'test-results/saga-otp'
 mkdirSync(dir, { recursive: true })
+
+test('OTP crosses the local Worker service binding', async t => {
+  const options = {
+    local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0, envFiles: [], persist: false, logLevel: 'error',
+    experimental: { forceLocal: true, watch: false, disableExperimentalWarning: true },
+  }
+  const token = randomUUID()
+  const notification = await unstable_dev('tests/integration/fixtures/notification-stub.mjs', {
+    ...options, config: 'services/notification/wrangler.jsonc',
+    vars: { NOTIFICATION_TOKEN: token, SAGA_API_KEY: randomUUID() },
+  })
+  t.after(() => notification.stop())
+  assert.equal((await notification.fetch('/v1/otp')).status, 403)
+  const client = await unstable_dev('tests/integration/fixtures/notification-client.mjs', {
+    ...options, config: 'server/wrangler.local.jsonc', vars: { NOTIFICATION_TOKEN: token },
+    services: [{ binding: 'NOTIFICATIONS', service: 'rapihin-notification-local' }],
+  })
+  t.after(() => client.stop())
+  assert.deepEqual(await (await client.fetch('/')).json(), { sent: true })
+})
 
 test('workerd accepts the Saga POST and never follows redirects', async t => {
   const calls = []
@@ -46,7 +66,16 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
   await server.listen()
   const app = (await server.ssrLoadModule('/server/index.ts')).default
   const apiKey = randomUUID()
-  const env = { ...bindings, SAGA_API_KEY: apiKey }
+  const worker = (await server.ssrLoadModule('/services/notification/index.ts')).default
+  const secrets = { SAGA_API_KEY: apiKey, NOTIFICATION_TOKEN: randomUUID() }
+  const env = { ...bindings, NOTIFICATION_TOKEN: secrets.NOTIFICATION_TOKEN,
+    NOTIFICATIONS: { fetch: request => worker.fetch(request, secrets) } }
+  const url = 'https://notification.internal/v1/otp'
+  assert.equal((await worker.fetch(new Request(url), secrets)).status, 403)
+  assert.equal((await worker.fetch(new Request(url, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + secrets.NOTIFICATION_TOKEN,
+      'Content-Type': 'application/json' }, body: '{}',
+  }), secrets)).status, 400)
   const identifier = '08' + randomInt(100000000, 999999999)
   const origin = 'http://127.0.0.1:5173'
   const post = async (path, body) => {
@@ -102,16 +131,49 @@ test('Customer OTP through Hono with intercepted Saga transport', async t => {
     assert.equal(calls.length, 1)
     calls.pop()
   }
-  env.SAGA_API_KEY = ''
-  assert.equal((await post('register', { identifier, role: 'customer' })).status, 503)
+  for (const path of ['login', 'register', 'admin/login']) {
+    assert.equal((await post(path, { identifier: 'qa@example.test', role: path === 'admin/login' ? 'admin' : 'customer' })).status, 400)
+  }
+  mode = 'queued'
+  for (const role of ['mitra', 'hr', 'admin']) {
+    const phone = '08' + randomInt(100000000, 999999999)
+    const registration = await post('register', { identifier: phone, role: 'customer' })
+    assert.equal(registration.status, 202)
+    const verifyPhone = async ticket => {
+      ids.push(ticket.challengeId)
+      assert.equal(ticket.delivery, 'whatsapp')
+      assert.equal(calls.length, 1)
+      const code = JSON.parse(calls.pop().options.body).text.match(/\b\d{6}\b/)?.[0]
+      const verified = await post('verify-otp', { identifier: phone, challengeId: ticket.challengeId, code, displayName: 'Uji Peran' })
+      assert.equal(verified.status, 200)
+    }
+    await verifyPhone(registration.json)
+    await db.query(`INSERT INTO app.user_roles(user_id,role_id)
+      SELECT actor_id,r.id FROM app.audit_logs a CROSS JOIN app.roles r
+      WHERE a.action='register' AND a.object_id=$1 AND r.code=$2`, [registration.json.challengeId, role])
+    const result = await post(role === 'admin' ? 'admin/login' : 'login', { identifier: phone, role })
+    assert.equal(result.status, 202)
+    await verifyPhone(result.json)
+  }
+  t.diagnostic('WhatsApp enabled for all roles, email rejected')
+  secrets.SAGA_API_KEY = ''
+  const missing = '08' + randomInt(100000000, 999999999)
+  assert.equal((await post('register', { identifier: missing, role: 'customer' })).status, 503)
+  const failed = await db.query('SELECT id FROM app.auth_challenges WHERE destination_hash=$1 AND consumed_at IS NOT NULL',
+    [createHmac('sha256', bindings.LOCAL_OTP_KEY).update('contact:+62' + missing.slice(1)).digest('hex')])
+  assert.equal(failed.rows.length, 1)
+  ids.push(failed.rows[0].id)
   assert.equal(calls.length, 0)
   const { rows } = await db.query(`SELECT id, consumed_at IS NOT NULL AS closed FROM app.auth_challenges
-    WHERE destination_hash=$1`, [(await import('node:crypto')).createHmac('sha256', bindings.LOCAL_OTP_KEY)
+    WHERE destination_hash=$1`, [createHmac('sha256', bindings.LOCAL_OTP_KEY)
       .update('contact:+62' + second.slice(1)).digest('hex')])
   ids.push(...rows.map(row => row.id))
   assert.equal(rows.length, 3)
   assert.ok(rows.every(row => row.closed))
   t.diagnostic('401, timeout and redirect closed all challenges, no retry or fallback, missing key failed closed')
+  delete env.NOTIFICATIONS
+  assert.equal((await post('login', { identifier, role: 'customer' })).status, 503)
+  assert.equal(calls.length, 0)
   t.mock.restoreAll()
 
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' })

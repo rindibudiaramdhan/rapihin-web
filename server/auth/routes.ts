@@ -1,3 +1,4 @@
+import { testDelivery } from './notifications'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -67,6 +68,7 @@ for (const path of ['register', 'login', 'admin/login'] as const) {
   auth.post('/' + path, async c => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null)
     const contact = contactOf(body?.identifier)
+    if (contact?.channel === 'email' && !testDelivery(c.env)) return c.json({ error: 'invalid_input' }, 400)
     const purpose = path === 'register' ? 'register' : 'login'
     if (path === 'admin/login' && body?.role !== undefined && body.role !== 'admin') {
       return c.json({ error: 'invalid_input' }, 400)
@@ -95,6 +97,7 @@ auth.post('/admin/login/password', async c => {
 auth.post('/verify-otp', async c => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const contact = contactOf(body?.identifier)
+  if (contact?.channel === 'email' && !testDelivery(c.env)) return c.json({ error: 'invalid_input' }, 400)
   const name = typeof body?.displayName === 'string' ? body.displayName.trim() : ''
   if (!body || !contact || typeof body.challengeId !== 'string' || !uuid.test(body.challengeId) ||
       typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) || name.length > 100) {

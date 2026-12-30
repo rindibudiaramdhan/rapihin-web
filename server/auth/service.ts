@@ -3,7 +3,7 @@ import type { Client } from 'pg'
 import { scryptAsync } from '@noble/hashes/scrypt.js'
 import { withDatabase, type LocalBindings } from '../db/local'
 import { localCode } from './local-code.mjs'
-import { queueOtp } from './saga'
+import { sendOtp, testDelivery } from './notifications'
 
 export const roles = ['customer', 'mitra', 'hr', 'admin'] as const
 export type Role = typeof roles[number]
@@ -34,14 +34,10 @@ function audit(db: Client, action: string, target: string, actor: string | null,
     target, randomUUID(), denied ? 'denied' : 'success'])
 }
 
-const usesSaga = (env: LocalBindings, contact: Contact, role: Role) =>
-  role === 'customer' && contact.channel === 'phone' && env.SAGA_API_KEY !== undefined
-
 export async function issue(env: LocalBindings, key: string, contact: Contact, role: Role, purpose: 'register' | 'login') {
-  const saga = usesSaga(env, contact, role)
-  const apiKey = env.SAGA_API_KEY ?? ''
-  if (saga && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(apiKey)) return 'unavailable'
-  const reference = role + (saga ? ':saga:' : ':') + randomUUID()
+  const simulated = testDelivery(env)
+  if (!simulated && (contact.channel !== 'phone' || !env.NOTIFICATIONS || !env.NOTIFICATION_TOKEN)) return 'unavailable'
+  const reference = role + (simulated ? ':' : ':saga:') + randomUUID()
   const id = await transaction(env, async db => {
     const hash = destination(key, contact)
     // Serialize issuance for a destination across both endpoints and all roles.
@@ -56,10 +52,10 @@ export async function issue(env: LocalBindings, key: string, contact: Contact, r
     return result.rows[0].id
   })
   if (!id) return null
-  if (!saga) return { challengeId: id, expiresIn: 300 }
+  if (simulated) return { challengeId: id, expiresIn: 300 }
 
   // Commit the rate limit before contacting Saga. The private reference is not the public challenge ID.
-  if (!await queueOtp(apiKey, contact.value, localCode(key, reference))) {
+  if (!await sendOtp(env, contact.value, localCode(key, reference))) {
     await withDatabase(env, db => db.query(
       'UPDATE app.auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1 AND consumed_at IS NULL', [id]))
     return 'unavailable'
@@ -109,8 +105,9 @@ export function verify(env: LocalBindings, key: string, contact: Contact, id: st
        FOR UPDATE`, [id])
     const row = result.rows[0]
     if (!row) return null
-    const saga = row.provider_ref.startsWith('customer:saga:')
-    if (saga !== usesSaga(env, contact, row.role) || row.destination_hash !== destination(key, contact) ||
+    const saga = row.provider_ref.startsWith(row.role + ':saga:')
+    const expectedSaga = !testDelivery(env)
+    if (saga !== expectedSaga || (saga && contact.channel !== 'phone') || row.destination_hash !== destination(key, contact) ||
         !timingSafeEqual(Buffer.from(code), Buffer.from(localCode(key, saga ? row.provider_ref : id)))) {
       // Return normally so the failed attempt is committed.
       await db.query('UPDATE app.auth_challenges SET attempts=attempts+1 WHERE id=$1', [id])

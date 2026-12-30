@@ -3,7 +3,7 @@
     "_postman_id": "e96e5072-436b-4300-8029-535ac2ecd401",
     "name": "rapih.in | Admin · Tarif Setrika",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Pilih Local atau Staging. Login lewat OTP lokal atau alternatif username dan kata sandi. Staging memerlukan deployment dan Cloudflare Access Admin. Tarif hanya tersedia lokal."
+    "description": "Pilih Local atau Staging. Login lewat OTP WhatsApp atau alternatif username dan kata sandi. Staging memerlukan deployment dan Cloudflare Access Admin. Tarif hanya tersedia lokal."
   },
   "item": [
     {
@@ -126,7 +126,7 @@
                 "login"
               ]
             },
-            "description": "Isi admin_identifier dengan email atau nomor HP admin terverifikasi. Untuk lokal, jalankan npm run auth:otp -- <challengeId> di akar proyek.",
+            "description": "Isi admin_identifier dengan nomor WhatsApp admin terverifikasi dan periksa pesan WhatsApp.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"identifier\": \"{{admin_identifier}}\"\n}",

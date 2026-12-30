@@ -10,8 +10,8 @@ Untuk login dengan kata sandi, jalankan `npm run seed:admin`. Isi `admin_usernam
 
 Kirim request dalam folder **Admin** satu per satu. Langkah 05 mengubah harga untuk pesanan baru.
 
-1. Isi `admin_identifier` dengan email atau nomor HP admin. Kirim **01**. Koleksi menyimpan `challenge_id`.
-2. Di terminal proyek, jalankan `npm run auth:otp -- <challengeId>` dengan ID dari respons 01. Isi `otp` dengan enam digit termasuk nol di awal. Kirim **02**. Postman menyimpan cookie sesi dan skrip mengosongkan OTP.
+1. Isi `admin_identifier` dengan nomor WhatsApp admin terverifikasi. Kirim **01**. Koleksi menyimpan `challenge_id`.
+2. Baca WhatsApp dan isi `otp` dengan enam digit termasuk nol di awal. Kirim **02**. Postman menyimpan cookie sesi dan skrip mengosongkan OTP.
 3. Kirim **03** untuk memastikan sesi memiliki peran admin.
 4. Kirim **04** untuk melihat daftar tarif. Isi `area_name` persis seperti nama wilayah, misalnya `Cilandak`, lalu kirim **04** lagi. Pastikan `selected_area`, `tariff_id` dan `previous_rate` sesuai.
 5. Jika ingin mengubah harga, isi `new_rate` dengan angka rupiah bulat tanpa pemisah, misalnya `7500`, lalu kirim **05**. Respons 204 menandakan berhasil. Kirim **04** untuk memeriksa harga terbaru. Bila menerima 409, baca ulang tarif dan periksa perubahan sebelum mengisi harga baru.

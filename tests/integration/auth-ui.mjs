@@ -29,7 +29,7 @@ try {
     assert.equal(await target.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
     await target.screenshot({
       path: dir + '/' + name + '.png', fullPage: true, animations: 'disabled',
-      mask: [target.locator('.terminal code'), target.locator('#otp')], maskColor: '#b6c8cb',
+      mask: [target.locator('#password'), target.locator('#otp')], maskColor: '#b6c8cb',
     })
   }
   const issue = async identifier => {
@@ -40,7 +40,7 @@ try {
     assert.ok(challengeId)
     ids.push(challengeId)
     await page.locator('#otp').waitFor()
-    assert.ok((await page.locator('.terminal code').innerText()).endsWith(challengeId))
+    assert.equal(await page.locator('.terminal').count(), 0)
     return localCode(fixture.bindings.LOCAL_OTP_KEY, challengeId)
   }
   const verify = async code => {
@@ -74,15 +74,27 @@ try {
   await snap('U1-login')
   console.log('U1 demo isolation ok')
 
-  await page.getByRole('link', { name: 'Daftar via email', exact: true }).click()
-  await page.locator('#display-name').fill('Laras Contoh')
-  const email = 'laras-' + randomUUID().slice(0, 8) + '@example.test'
+  await page.getByRole('link', { name: 'Daftar', exact: true }).click()
+  const phone = '0812' + randomInt(10000000, 99999999)
   await snap('U2-register')
-  const otp = await issue(email)
-  await verify(otp === '000000' ? '111111' : '000000')
+  await page.fill('#name', 'Laras Contoh')
+  await page.fill('#phone', phone)
+  await page.fill('#address', 'Jl. Contoh 1')
+  await page.fill('#password', randomUUID())
+  await page.check('#consent')
+  const issued = page.waitForResponse(r => r.url().endsWith('/api/auth/register'))
+  const submit = () => page.click('.signup button[type=submit]')
+  await submit()
+  const { challengeId: registrationId } = await (await issued).json()
+  ids.push(registrationId)
+  const otp = localCode(fixture.bindings.LOCAL_OTP_KEY, registrationId)
+  await page.fill('#otp', otp === '000000' ? '111111' : '000000')
+  await submit()
   await page.getByRole('alert').waitFor()
   await snap('U2-invalid')
-  await verify(otp)
+  await page.fill('#otp', otp)
+  await submit()
+  await page.getByText('Buka Akun Saya').click()
   await signedIn('Laras Contoh')
   await page.reload()
   await signedIn('Laras Contoh')
@@ -98,10 +110,11 @@ try {
   await page.getByLabel('Nama panggilan').waitFor()
   assert.equal(await page.getByLabel('Nama panggilan').inputValue(), 'Laras')
   await snap('U2-account')
-  await button('Tambah alamat').click()
+  await button('Ubah').click()
   await page.getByLabel('Label alamat').fill('Rumah')
   await page.getByLabel('Penerima', { exact: true }).fill('Laras')
   await page.getByLabel('Nomor HP penerima').fill('081200000001')
+  await page.getByLabel('Wilayah').selectOption({ label: 'Cilandak' })
   await page.getByLabel('Alamat lengkap').fill('Jl. Contoh 1')
   await snap('alamat-form')
   await button('Simpan alamat').click()
@@ -159,7 +172,7 @@ try {
   assert.equal((await page.request.get(base + '/api/auth/me')).status(), 401)
   console.log('U2 registration, wrong OTP, refresh, role redirect, logout ok')
 
-  await verify(await issue(email))
+  await verify(await issue(phone))
   await signedIn('Laras Contoh')
   const { id: customerId } = await (await page.request.get(base + '/api/auth/me')).json()
   const revoked = await page.request.post(base + '/api/auth/logout', {
@@ -178,7 +191,7 @@ try {
   // Provision one staff role on this test account only. No public staff registration.
   await fixture.db.query(`INSERT INTO app.user_roles(user_id,role_id)
     SELECT $1,id FROM app.roles WHERE code='admin'`, [customerId])
-  await verify(await issue(email))
+  await verify(await issue(phone))
   await signedIn('Laras Contoh')
   assert.equal(page.url(), base + '/admin')
   await button('Keluar').click()

@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server/**/*.ts", "drizzle.config.ts"]
+  "include": ["server/**/*.ts", "services/**/*.ts", "drizzle.config.ts"]
 }

@@ -9,7 +9,6 @@ function sagaBindings() {
   const file = new URL('../.local-db/saga.env', import.meta.url)
   if (!existsSync(file)) return {}
   const { SAGA_API_KEY } = parseEnv(readFileSync(file, 'utf8'))
-  // A present but incomplete file must never silently enable terminal OTP.
   return { SAGA_API_KEY: SAGA_API_KEY?.trim() || '' }
 }
 
@@ -17,16 +16,40 @@ export function localBindings() {
   const password = readFileSync(new URL('../.local-db/dev/app', import.meta.url), 'utf8')
   if (!/^[a-f0-9]{64}$/.test(password)) throw new Error('Invalid local database credential')
   return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey(),
-    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex'), ...sagaBindings() }
+    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex') }
 }
 
-export function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {
-  return unstable_dev('server/index.ts', {
-    config: 'server/wrangler.local.jsonc',
-    local: true, ip: '127.0.0.1', port, inspectorPort: 0,
-    vars: bindings, envFiles: [], persist: false, logLevel: 'error',
-    experimental: { forceLocal: true, watch, disableDevRegistry: true, disableExperimentalWarning: true },
+export async function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {
+  const options = {
+    local: true, ip: '127.0.0.1', port: 0, inspectorPort: 0,
+    envFiles: [], persist: false, logLevel: 'error',
+    experimental: { forceLocal: true, watch, disableExperimentalWarning: true },
+  }
+  const { SAGA_API_KEY } = bindings.APP_ENV === 'local' ? sagaBindings() : {}
+  if (!SAGA_API_KEY) {
+    return unstable_dev('server/index.ts', {
+      ...options, config: 'server/wrangler.local.jsonc', port, vars: bindings,
+      experimental: { ...options.experimental, disableDevRegistry: true },
+    })
+  }
+  const NOTIFICATION_TOKEN = randomBytes(32).toString('hex')
+  const notification = await unstable_dev('services/notification/index.ts', {
+    ...options, config: 'services/notification/wrangler.jsonc',
+    vars: { NOTIFICATION_TOKEN, SAGA_API_KEY },
   })
+  try {
+    const api = await unstable_dev('server/index.ts', {
+      ...options, config: 'server/wrangler.local.jsonc', port,
+      vars: { ...bindings, NOTIFICATION_TOKEN },
+      services: [{ binding: 'NOTIFICATIONS', service: 'rapihin-notification-local' }],
+    })
+    return { ...api, async stop() {
+      try { await api.stop() } finally { await notification.stop() }
+    } }
+  } catch (error) {
+    await notification.stop()
+    throw error
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

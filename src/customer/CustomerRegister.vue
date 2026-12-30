@@ -10,7 +10,6 @@ const { state, locating, locationNotice, cancelLocation, detectLocation,
   busy, challenge, whatsapp, existingAccount, sendRegistration } = useCustomerRegister()
 const code = ref('')
 const otp = ref(null)
-const local = import.meta.env.DEV
 const loginPath = import.meta.env.MODE === 'auth' ? '/customer/login' : '/customer/akun/masuk'
 const visible = ref(false)
 const form = ref(null)
@@ -73,9 +72,6 @@ const benefits = [
       <h1>Verifikasi nomor WhatsApp</h1>
       <p>Masukkan kode enam digit untuk +62 {{ normalizePhone(state.data.phone) }}. Kode berlaku 5 menit.</p>
       <p v-if="whatsapp">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
-      <p v-else-if="local" class="terminal">Jalankan di terminal proyek
-        <code>npm run auth:otp -- {{ challenge }}</code>
-      </p>
       <div class="signup-field">
         <label for="otp">Kode OTP</label>
         <div class="signup-control">

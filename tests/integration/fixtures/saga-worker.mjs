@@ -1,4 +1,4 @@
-import { queueOtp } from '../../../server/auth/saga'
+import { queueOtp } from '../../../services/notification/saga'
 
 // Keep the native workerd fetch implementation, but only contact the loopback fixture.
 const nativeFetch = globalThis.fetch

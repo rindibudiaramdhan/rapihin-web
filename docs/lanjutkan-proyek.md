@@ -8,21 +8,21 @@ Mulai dari registrasi Customer lokal, lalu verifikasi staging setelah login oper
 
 Pada percobaan terakhir, OTP benar dan sudah terpakai. API menolak login karena nomor yang diuji belum terdaftar di PostgreSQL development. [Layanan autentikasi](../server/auth/service.ts) memerlukan akun aktif, kontak terverifikasi dan peran yang sesuai. Registrasi dan login ulang pengguna ini belum dikonfirmasi.
 
-Di mesin kerja yang sama, aktifkan Docker Desktop. Buka dua terminal PowerShell di akar repositori. Jalankan blok ini di keduanya jika Node dan npm belum ada di PATH. Perubahan hanya berlaku pada terminal tersebut.
+Di mesin kerja yang sama, aktifkan Docker Desktop. Buka PowerShell di akar repositori. Jalankan blok ini jika Node dan npm belum ada di PATH. Perubahan hanya berlaku pada terminal tersebut.
 
 ```powershell
 $env:Path="$PWD\test-results\node-v22.17.0-win-x64;$env:Path"
 ```
 
-Database development pada mesin ini sudah dimigrasikan sampai 0014. Untuk instalasi baru, ikuti [panduan instalasi](instalasi-cloudflare-neon.md). Di terminal pertama, jalankan perintah berikut dan biarkan server aktif.
+Database development pada mesin ini sudah dimigrasikan sampai 0014. Untuk instalasi baru, ikuti [panduan instalasi](instalasi-cloudflare-neon.md). Setelah [mengatur Saga](../services/notification/README.md), jalankan perintah berikut dan biarkan server aktif.
 
 ```powershell
 npm.cmd run db:up
 npm.cmd run dev:auth
 ```
 
-1. Buka [Daftar Customer](http://127.0.0.1:5173/customer/register). Gunakan nama dan kontak fiktif. Minta OTP baru.
-2. Jalankan perintah dari halaman di terminal kedua. Di PowerShell gunakan `npm.cmd run auth:otp -- <challengeId>` dengan ID terbaru dari halaman. Masukkan enam digit dalam lima menit. Batasnya tiga permintaan per kontak dalam sepuluh menit, termasuk registrasi dan login.
+1. Buka [Daftar Customer](http://127.0.0.1:5173/customer/register). Gunakan nama fiktif dan nomor WhatsApp penguji dengan izin. Minta OTP baru.
+2. Masukkan enam digit dari WhatsApp dalam lima menit. Batasnya tiga permintaan per kontak dalam sepuluh menit, termasuk registrasi dan login.
 3. Setelah masuk, tekan F5 untuk memeriksa sesi. Keluar lalu buka [Login Customer](http://127.0.0.1:5173/customer/login). Gunakan kontak yang sama dan OTP baru. Pastikan akun yang sama terbuka.
 4. Jika gagal, periksa status challenge dan hasil audit secara baca-saja di `rapihin_dev`. Jangan simpan kontak, OTP, ID challenge atau token dalam laporan. Usulan UX yang belum diterapkan adalah memperjelas pilihan daftar dan permintaan kode baru tanpa mengungkap apakah akun terdaftar.
 

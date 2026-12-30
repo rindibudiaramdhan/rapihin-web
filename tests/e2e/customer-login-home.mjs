@@ -69,7 +69,7 @@ try {
         }).observe(document, { childList: true, subtree: true })
       })
       const guestPaths = local
-        ? [login, '/customer/register', '/customer/register/email']
+        ? [login, '/customer/register']
         : [login, '/customer/login', '/customer/login?step=register', '/customer/register']
       for (const path of guestPaths) {
         await page.goto(base + path)

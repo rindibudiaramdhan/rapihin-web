@@ -9,7 +9,8 @@ export type LocalBindings = {
   LOCAL_TEST_ORIGIN?: string
   LOCAL_DB_PASSWORD: string
   LOCAL_OTP_KEY?: string
-  SAGA_API_KEY?: string
+  NOTIFICATIONS?: { fetch(request: Request): Promise<Response> }
+  NOTIFICATION_TOKEN?: string
   LOCAL_PAYMENT_KEY?: string
 }
 
