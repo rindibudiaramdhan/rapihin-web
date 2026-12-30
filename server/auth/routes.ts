@@ -62,11 +62,15 @@ auth.use('*', (c,next) => bodyLimit({
   onError:c => c.json({ error:'too_large' },413),
 })(c,next))
 
-for (const purpose of ['register', 'login'] as const) {
-  auth.post('/' + purpose, async c => {
+for (const path of ['register', 'login', 'admin/login'] as const) {
+  auth.post('/' + path, async c => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null)
     const contact = contactOf(body?.identifier)
-    const role: unknown = body?.role
+    const purpose = path === 'register' ? 'register' : 'login'
+    if (path === 'admin/login' && body?.role !== undefined && body.role !== 'admin') {
+      return c.json({ error: 'invalid_input' }, 400)
+    }
+    const role = path === 'admin/login' ? 'admin' : body?.role
     if (!contact || !isRole(role)) return c.json({ error: 'invalid_input' }, 400)
     if (purpose === 'register' && role !== 'customer' && role !== 'mitra') {
       return c.json({ error: 'forbidden' }, 403)
@@ -103,7 +107,9 @@ auth.post('/verify-otp', async c => {
 
 auth.route('/profiles', profileRoutes(requireRoles))
 auth.route('/orders', orderRoutes(requireRoles))
-auth.route('/tariffs', tariffRoutes(requireRoles))
+const tariffs = tariffRoutes(requireRoles)
+auth.route('/admin/tariffs', tariffs)
+auth.route('/tariffs', tariffs)
 auth.route('/dispatch', dispatchRoutes(requireRoles))
 auth.route('/wallet', walletRoutes(requireRoles))
 auth.route('/quality', qualityRoutes(requireRoles))

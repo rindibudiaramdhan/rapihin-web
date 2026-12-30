@@ -37,7 +37,7 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0015, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0016, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
 1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif untuk mode terminal. Jika Saga aktif, gunakan nomor WhatsApp milik penguji yang menyetujui penerimaan pesan.
 2. Minta OTP. Jika layar menampilkan perintah `npm run auth:otp -- <challengeId>`, jalankan di terminal kedua di akar proyek. Jika layar meminta pemeriksaan WhatsApp, gunakan kode dari pesan tersebut.
@@ -46,6 +46,19 @@ Setelah migrasi hingga 0015, kosongkan port 5173 dan 8787. Jalankan `npm run dev
 Formulir customer menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kata sandi. Setelah OTP valid, Worker menyimpan akun, hash sandi scrypt dan alamat utama dalam satu transaksi. Login tetap menggunakan OTP. Jika alamat tidak memuat satu nama wilayah aktif sebagai bagian tersendiri yang dipisahkan koma, wilayah belum terkonfirmasi. Perbarui alamat melalui profil sebelum memesan. Registrasi ini juga dapat diakses lewat `npm run dev` jika `npm run dev:api` berjalan, dengan akun backend di `/customer/akun`. Untuk menguji alur lengkap, gunakan `npm run db:migrate:test` lalu `node tests/integration/customer-registration.mjs`.
 
 Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
+
+### API login Admin dan tarif Setrika Reguler
+
+Buka `/admin/login` dalam mode `dev:auth`. API ini aktif di lingkungan lokal dan tes. Gunakan akun terverifikasi yang sudah memiliki peran admin. Kirim POST dengan `Content-Type: application/json`, `X-Rapihin-Request: 1` dan Origin aplikasi lokal seperti `http://127.0.0.1:5173`.
+
+| Metode dan jalur | Contoh data JSON | Hasil |
+| --- | --- | --- |
+| `POST /api/auth/admin/login` | `{"identifier":"admin@example.test"}` | 202 beserta `challengeId` dan waktu kedaluwarsa. Belum ada sesi. |
+| `POST /api/auth/verify-otp` | `{"identifier":"admin@example.test","challengeId":"<UUID>","code":"<6 digit>"}` | 200 dan cookie sesi HttpOnly setelah OTP dan hak admin terverifikasi. |
+| `GET /api/auth/admin/tariffs` | Tanpa body | 200 dan daftar tarif aktif berisi `id`, `name` wilayah dan `rate` dalam rupiah per kg. |
+| `POST /api/auth/admin/tariffs` | `{"id":"<UUID tarif>","previous":"7000","rate":7500}` | 204 tanpa body. Berlaku untuk pesanan baru. |
+
+Gunakan cookie sesi yang sama untuk kedua permintaan tarif. Ambil `previous` dari nilai teks `rate` pada GET dan kirim harga baru sebagai bilangan bulat positif. Jika menerima 409, baca ulang tarif dan periksa perubahan sebelum menyimpan lagi. Permintaan tarif tanpa sesi mendapat 401 dan akun tanpa peran admin mendapat 403. Jalur lama `/api/auth/tariffs` memakai pemeriksaan yang sama.
 
 ### OTP WhatsApp Customer melalui Saga Gateway
 

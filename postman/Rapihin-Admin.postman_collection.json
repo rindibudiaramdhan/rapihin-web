@@ -1,0 +1,489 @@
+{
+  "info": {
+    "_postman_id": "e96e5072-436b-4300-8029-535ac2ecd401",
+    "name": "rapih.in | Admin · Tarif Setrika",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pilih Local atau Staging. Kirim permintaan secara berurutan dan isi variabel secara lokal. Staging dilindungi Cloudflare Access dan belum menyediakan API Admin. Gunakan cookie jar Postman. Permintaan 05 mengubah tarif."
+  },
+  "item": [
+    {
+      "name": "Koneksi",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Periksa layanan. Staging memerlukan sesi Cloudflare Access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.test('Status layanan', () => pm.expect(pm.response.json().status).to.equal('ok'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Ready",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ready"
+              ]
+            },
+            "description": "Periksa layanan. Staging memerlukan sesi Cloudflare Access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.test('Status layanan', () => pm.expect(pm.response.json().status).to.equal('ready'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "01 • Minta OTP Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Rapihin-Request",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/admin/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Isi admin_identifier dengan email atau nomor HP admin terverifikasi. Untuk lokal, jalankan npm run auth:otp -- <challengeId> di akar proyek.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{admin_identifier}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('admin_identifier')?.trim()) throw Error('Isi admin_identifier terlebih dahulu.');",
+                  "pm.environment.set('challenge_id','');",
+                  "pm.environment.set('otp','');",
+                  "['tariff_id','selected_area','previous_rate'].forEach(k => pm.environment.set(k,''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "if (pm.response.code === 202) {",
+                  "  const id = pm.response.json().challengeId;",
+                  "  pm.test('ID verifikasi tersedia', () => pm.expect(id).to.be.a('string').and.not.empty);",
+                  "  if (id) pm.environment.set('challenge_id', id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 • Verifikasi OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Rapihin-Request",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/verify-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verify-otp"
+              ]
+            },
+            "description": "Isi otp dengan enam digit. Cookie sesi disimpan oleh Postman. Aktifkan cookie jar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{admin_identifier}}\",\n  \"challengeId\": \"{{challenge_id}}\",\n  \"code\": \"{{otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('challenge_id') || !/^\\d{6}$/.test(pm.environment.get('otp'))) throw Error('Minta OTP lalu isi otp dengan enam digit.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('otp','');",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Sesi dibuat', () => pm.expect(pm.response.json().authenticated).to.equal(true));",
+                  "  pm.environment.set('challenge_id','');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 • Periksa sesi Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Pastikan sesi memiliki peran admin."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.test('Peran admin', () => pm.expect(pm.response.json().roles).to.include('admin'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 • Daftar dan pilih tarif",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/admin/tariffs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "tariffs"
+              ]
+            },
+            "description": "Kirim tanpa area_name untuk melihat daftar. Isi area_name persis seperti nama wilayah dan kirim ulang untuk memilih tarif."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "['tariff_id','selected_area','previous_rate'].forEach(k => pm.environment.set(k,''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const rows = pm.response.json();",
+                  "  pm.test('Daftar tarif', () => pm.expect(rows).to.be.an('array'));",
+                  "  const area = (pm.environment.get('area_name') || '').trim();",
+                  "  if (area) {",
+                  "    const matches = rows.filter(r => r.name === area);",
+                  "    pm.test('Satu wilayah cocok', () => pm.expect(matches.length).to.equal(1));",
+                  "    if (matches.length === 1) {",
+                  "      pm.environment.set('tariff_id', matches[0].id);",
+                  "      pm.environment.set('selected_area', area);",
+                  "      pm.environment.set('previous_rate', String(matches[0].rate));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 • Ubah tarif Setrika Reguler",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Rapihin-Request",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/admin/tariffs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "tariffs"
+              ]
+            },
+            "description": "Mengubah harga wilayah terpilih untuk pesanan baru. Isi new_rate dengan rupiah bulat positif. Bila 409, periksa ulang di langkah 04.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{tariff_id}}\",\n  \"previous\": \"{{previous_rate}}\",\n  \"rate\": {{new_rate}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rate = pm.environment.get('new_rate');",
+                  "if (!pm.environment.get('tariff_id') || !pm.environment.get('previous_rate') || pm.environment.get('selected_area') !== (pm.environment.get('area_name') || '').trim()) throw Error('Pilih wilayah melalui langkah 04.');",
+                  "if (!/^[1-9]\\d*$/.test(rate) || !Number.isSafeInteger(Number(rate))) throw Error('Isi new_rate dengan rupiah bulat positif.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "if ([204,409].includes(pm.response.code)) {",
+                  "  pm.environment.set('new_rate','');",
+                  "  ['tariff_id','selected_area','previous_rate'].forEach(k => pm.environment.set(k,''));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 • Keluar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Rapihin-Request",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Mengakhiri sesi aplikasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) {",
+                  "  ['tariff_id','selected_area','previous_rate'].forEach(k => pm.environment.set(k,''));",
+                  "  ['new_rate','otp','challenge_id'].forEach(k => pm.environment.set(k,''));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

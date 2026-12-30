@@ -21,11 +21,13 @@ export const payment = (path, data) => request('payments/' + path, data)
 export const pricing = (path, data) => request('quotes/' + path, data)
 export const dispatch = (path, data = {}) => request('dispatch/' + path, data)
 export const order = (path, data) => request('orders/' + path, data)
-export const tariffs = data => request('tariffs', data)
+export const tariffs = data => request('admin/tariffs', data)
 export const profile = (role, data) => request('profiles/' + role, data)
 export const session = () => request('me')
 export const logout = () => request('logout', {})
-export const issue = (register, identifier, role) =>
-  request(register ? 'register' : 'login', { identifier, role })
+export function issue(register, identifier, role) {
+  if (!register && role === 'admin') return request('admin/login', { identifier })
+  return request(register ? 'register' : 'login', { identifier, role })
+}
 export const verify = (identifier, challengeId, code, displayName, address) =>
   request('verify-otp', { identifier, challengeId, code, displayName, ...address })

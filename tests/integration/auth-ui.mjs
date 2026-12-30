@@ -34,7 +34,7 @@ try {
   }
   const issue = async identifier => {
     await page.locator('#identifier').fill(identifier)
-    const response = page.waitForResponse(r => /\/api\/auth\/(login|register)$/.test(r.url()))
+    const response = page.waitForResponse(r => /\/api\/auth\/(admin\/login|login|register)$/.test(r.url()))
     await button('Minta kode OTP').click()
     const { challengeId } = await (await response).json()
     assert.ok(challengeId)
