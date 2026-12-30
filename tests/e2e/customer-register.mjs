@@ -21,7 +21,7 @@ const dimensions = async selector => el(selector).evaluateAll(nodes => nodes.map
 async function capture(label) {
   const { width, height } = page.viewportSize()
   const file = row.id + '-' + label + '-' + width + 'x' + height + '.png'
-  await page.screenshot({ path: dir + '/' + file, fullPage: true, mask: [el('#password:not(:placeholder-shown), #otp, #code-hint, .customer-home')] })
+  await page.screenshot({ path: dir + '/' + file, fullPage: true, mask: [el('#password:not(:placeholder-shown), #otp, .terminal code, #code-hint, .customer-home')] })
   row.files.push(file)
 }
 async function openForm() {
@@ -34,6 +34,10 @@ async function checkSizes(height, label) {
     await page.setViewportSize({ width, height: h })
     await capture(label)
     if (label === 'form') {
+      if (width >= 375) {
+        const tops = await el('form footer span').evaluateAll(nodes => nodes.map(n => n.offsetTop))
+        assert.equal(tops[0], tops[1], 'Footer sejajar pada ' + width)
+      }
       const address = el('#address')
       await address.focus()
       if (width === 551) await capture('alamat')
@@ -84,6 +88,8 @@ async function test(n, run) {
       outside.push(url.hostname)
       return route.abort()
     })
+    await page.route('**/api/auth/register', route => route.fulfill({ status: 202, json: { challengeId: crypto.randomUUID() } }))
+    await page.route('**/api/auth/verify-otp', route => route.fulfill({ json: { authenticated: true } }))
     row.actual = await run()
     assert.deepEqual(errors, [])
     assert.deepEqual(outside, [])
@@ -115,9 +121,13 @@ async function enterData(name = 'Budi Santoso', phone = '81234567890') {
   await el('#password').fill(crypto.randomUUID())
   await el('#consent').check()
 }
-async function setting(label) {
-  await el('.signup summary').click()
-  await page.getByLabel(label).check()
+async function failNext() {
+  await page.route('**/api/auth/register', route => route.fulfill({ status: 503 }), { times: 1 })
+}
+async function verifyOtp() {
+  await el('#otp').fill('123456')
+  await send()
+  await el('.signup-result ol').waitFor()
 }
 
 async function locate(accept = true) {
@@ -139,12 +149,10 @@ async function mockLocation() {
   })
 }
 
-const accountPending = () => page.evaluate(async () =>
-  (await import('/src/auth.js')).customerAccount('81234567890')?.pending)
 async function success() {
   await fillForm()
   await send()
-  await el('.signup-result ol').waitFor()
+  await verifyOtp()
 }
 const support = () => el('.signup-actions button:last-child')
 
@@ -166,6 +174,8 @@ try {
     await test(2, async () => {
       await openForm()
       const layout = await dimensions('.signup-grid > *')
+      assert.deepEqual(await el('.signup footer span').allInnerTexts(), ['Data Aman & Terenkripsi', 'Gratis Biaya Pendaftaran'])
+      assert.doesNotMatch(await el('.signup').innerText(), /demo|simulasi|fiktif/i)
       assert.equal(await el('.signup-field:has(#phone) small').innerText(), 'Notifikasi status via WhatsApp.')
       const gap = await el('.signup-grid').evaluate(n => getComputedStyle(n).columnGap)
       const fields = await dimensions('.signup-control')
@@ -306,11 +316,10 @@ if (stage === 2) {
 if (stage === 3) {
     await test(1, async () => {
       await success()
-      assert.equal(await el('.result-label').innerText(), 'Menunggu Verifikasi Akun')
-      assert.equal(await accountPending(), true)
+      assert.equal(await el('.result-label').innerText(), 'Akun Terverifikasi')
       assert.equal(await page.evaluate(() => sessionStorage.getItem('rapih.in.login-demo')), null)
       await capture('berhasil')
-      return 'Menunggu verifikasi, sesi kosong'
+      return 'Terverifikasi tanpa sesi demo'
     })
     await test(2, async () => {
       await page.setViewportSize({ width: 1280, height: 977 })
@@ -326,6 +335,7 @@ if (stage === 3) {
       await fillForm('Dara Contoh', '081234561234')
       const password = await el('#password').inputValue()
       await send()
+      await verifyOtp()
       await el('.signup-summary').waitFor()
       assert.deepEqual(await el('dd').allTextContents(), ['Dara Contoh', '+62 812-3456-1234'])
       assert.ok(!(await el('main').innerText()).includes(password))
@@ -334,28 +344,26 @@ if (stage === 3) {
     })
     await test(4, async () => {
       await fillForm()
+      let requests = 0
+      page.on('request', r => { if (r.url().endsWith('/api/auth/register')) requests++ })
       await el('.signup form').evaluate(form => {
         form.requestSubmit()
         form.requestSubmit()
       })
-      await el('.signup-result').waitFor()
-      assert.equal(await accountPending(), true)
+      await verifyOtp()
+      assert.equal(requests, 1)
       assert.equal(await el('.signup-result').count(), 1)
       await capture('ganda')
-      return 'Dua submit menghasilkan satu akun menunggu dan satu hasil'
+      return 'Dua submit menghasilkan satu permintaan dan satu hasil'
     })
     await test(5, async () => {
-      await success()
-      await el('.signup-actions a').click()
-      await el('.login-form #phone').fill('81234567890')
-      await capture('login')
-      await el('.login-form .primary').click()
-      await el('#otp').fill(await el('#code-hint b').innerText())
-      await el('.login-form .primary').click()
-      await el('.customer-home').waitFor()
-      assert.equal(await accountPending(), false)
-      await capture('dashboard')
-      return 'OTP demo membuka dashboard dan akun aktif'
+      await fillForm()
+      await send()
+      await el('#otp').waitFor()
+      await el('.signup-otp button[type=button]').click()
+      assert.equal(await el('#name').inputValue(), 'Budi Santoso')
+      await capture('ubah')
+      return 'Ubah data mempertahankan nama'
     })
     await test(6, async () => {
       await success()
@@ -369,17 +377,15 @@ if (stage === 3) {
     })
   }
 if (stage === 4) {
-    async function fail(cs = false) {
+    async function fail() {
       await fillForm()
-      await setting('Gagalkan pendaftaran sekali')
-      if (cs) await page.getByLabel('Simulasikan CS gagal').check()
+      await failNext()
       await send()
       await el('article.failed').waitFor()
     }
     const retry = () => page.getByRole('button', { name: 'Coba Daftar Ulang' }).click()
     await test(1, async () => {
       await fail()
-      assert.equal(await accountPending(), undefined)
       assert.equal(await el('.failed dd').first().innerText(), 'Budi Santoso')
       await capture('gagal')
       return 'Hasil gagal, ringkasan Budi, akun belum dibuat'
@@ -405,21 +411,17 @@ if (stage === 4) {
       await fail()
       await retry()
       await send()
-      await el('.signup-result ol').waitFor()
-      assert.equal(await accountPending(), true)
+      await verifyOtp()
       assert.equal(await el('.signup-result').count(), 1)
       await capture('pulih')
       return 'Satu hasil berhasil setelah gagal sekali'
     })
     await test(5, async () => {
-      await fail(true)
+      await fail()
       await support().click()
-      await el('dialog [role=alert]').waitFor()
-      await capture('cs-gagal')
-      await el('dialog button').first().click()
       await el('dialog').getByText(/Nomor resmi/).waitFor()
-      await capture('cs-pulih')
-      return 'Pesan CS gagal lalu bantuan tersedia'
+      await capture('cs')
+      return 'Bantuan tersedia pada kegagalan'
     })
     await test(6, async () => {
       await fail()
@@ -433,9 +435,8 @@ if (stage === 4) {
   }
 if (stage === 5) {
     const reset = async () => {
-      await page.getByRole('button', { name: 'Reset demo' }).click()
+      await page.reload()
       await el('.signup form').waitFor()
-      assert.equal(await accountPending(), undefined)
       assert.equal(await el('.signup-control input').evaluateAll(nodes => nodes.some(n => n.value)), false)
       assert.ok(!await el('#consent').isChecked())
     }
@@ -444,11 +445,11 @@ if (stage === 5) {
       await checkSizes(960, 'form')
       await enterData()
       await send()
-      await el('.signup-result ol').waitFor()
+      await verifyOtp()
       await checkSizes(977, 'sukses')
       await reset()
       await enterData()
-      await setting('Gagalkan pendaftaran sekali')
+      await failNext()
       await send()
       await el('.failed').waitFor()
       await checkSizes(991, 'gagal')
@@ -465,6 +466,8 @@ if (stage === 5) {
       await back.focus()
       await key('Enter')
       await el('.signup button[type=submit]').focus()
+      await key('Enter')
+      await el('#otp').fill('123456')
       await key('Enter')
       await el('.signup-result h1:focus').waitFor()
       await key('Tab')
@@ -483,10 +486,10 @@ if (stage === 5) {
       await openForm()
       for (const failed of [false,true,false,true]) {
         await enterData()
-        if (failed) await setting('Gagalkan pendaftaran sekali')
+        if (failed) await failNext()
         await send()
-        await el(failed ? '.failed' : '.signup-result ol').waitFor()
-        assert.equal(await accountPending(), failed ? undefined : true)
+        if (failed) await el('.failed').waitFor()
+        else await verifyOtp()
         await reset()
       }
       await capture('reset')
@@ -494,23 +497,22 @@ if (stage === 5) {
     })
     await test(4, async () => {
       await fillForm()
-      await setting('Simulasikan lokasi gagal')
-      await el('#address + button').click()
-      await page.getByLabel('Simulasikan lokasi gagal').uncheck()
+      await page.context().grantPermissions([])
+      await locate()
+      await page.getByText(/Izin lokasi ditolak/).waitFor()
       await mockLocation()
       await locate()
       await page.getByText(/Periksa kembali alamat/).waitFor()
-      await page.getByLabel('Gagalkan pendaftaran sekali').check()
-      await page.getByLabel('Simulasikan CS gagal').check()
+      await failNext()
       await send()
       await support().click()
       await el('dialog button').first().click()
       await page.keyboard.press('Escape')
       await el('.signup-actions button').first().click()
       await send()
-      await el('.signup-result ol').waitFor()
+      await verifyOtp()
       await capture('lokal')
-      return 'Lokasi, CS dan pengiriman gagal lalu pulih, nol HTTP eksternal'
+      return 'Lokasi dan pengiriman gagal lalu pulih, nol HTTP eksternal'
     })
   }
 } finally {

@@ -101,9 +101,9 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
       </nav>
       <header>
         <div>
-          <span><ShieldCheck /> Dokumen Pelanggan · Demo</span>
+          <span><ShieldCheck /> Dokumen Pelanggan</span>
           <h1>Syarat &amp; Ketentuan serta Kebijakan Privasi Pelanggan</h1>
-          <p>Terakhir diperbarui Desember 2026. Ketentuan ini merupakan contoh untuk simulasi layanan Rapih.in.</p>
+          <p>Terakhir diperbarui Desember 2026.</p>
         </div>
         <FileText />
       </header>
@@ -155,7 +155,7 @@ onUnmounted(() => window.removeEventListener('scroll', trackSection))
               </div>
             </article>
           </template>
-          <p class="demo"><strong>Privasi demo.</strong> Gunakan data fiktif. Pesanan tersimpan di browser dan dapat terlihat di tab lain. Akun baru dan perubahan kata sandi hilang saat halaman dimuat ulang. Demo tidak mengirim pesan atau memproses transaksi, klaim maupun permintaan penghapusan data.</p>
+          <p class="demo"><strong>Privasi akun.</strong> Jangan bagikan kode OTP Anda. Keluar dari akun setelah menggunakan perangkat bersama.</p>
         </div>
       </div>
     </main>

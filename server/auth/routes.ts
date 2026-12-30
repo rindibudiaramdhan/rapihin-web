@@ -2,6 +2,7 @@ import { Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { LocalBindings } from '../db/local'
+import { text } from './profile-utils'
 import { profileRoutes } from './profiles'
 import { orderRoutes } from './orders'
 import { dispatchRoutes } from './dispatch'
@@ -70,9 +71,10 @@ for (const purpose of ['register', 'login'] as const) {
     if (purpose === 'register' && role !== 'customer' && role !== 'mitra') {
       return c.json({ error: 'forbidden' }, 403)
     }
-    const challengeId = await issue(c.env, c.env.LOCAL_OTP_KEY!, contact, role, purpose)
-    if (!challengeId) return c.json({ error: 'rate_limited' }, 429)
-    return c.json({ challengeId, expiresIn: 300 }, 202)
+    const issued = await issue(c.env, c.env.LOCAL_OTP_KEY!, contact, role, purpose)
+    if (!issued) return c.json({ error: 'rate_limited' }, 429)
+    if (issued === 'unavailable') return c.json({ error: 'otp_unavailable' }, 503)
+    return c.json(issued, 202)
   })
 }
 
@@ -84,7 +86,15 @@ auth.post('/verify-otp', async c => {
       typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) || name.length > 100) {
     return c.json({ error: 'invalid_input' }, 400)
   }
-  const token = await verify(c.env, c.env.LOCAL_OTP_KEY!, contact, body.challengeId, body.code, name || 'Pengguna')
+  const street = text(body.street, 300)
+  const password = typeof body.password === 'string' ? body.password : ''
+  const withAddress = body.street !== undefined || body.password !== undefined
+  if (withAddress && (contact.channel !== 'phone' || !name || !street || password.length < 6 ||
+      password.length > 128 || body.consent !== true)) {
+    return c.json({ error: 'invalid_input' }, 400)
+  }
+  const token = await verify(c.env, c.env.LOCAL_OTP_KEY!, contact, body.challengeId, body.code, name || 'Pengguna',
+    withAddress ? { street, password } : undefined)
   if (!token) return c.json({ error: 'verification_failed' }, 401)
   setCookie(c, cookie, token, { ...cookieOptions, maxAge: sessionSeconds, secure: c.req.url.startsWith('https:') })
   return c.json({ authenticated: true })

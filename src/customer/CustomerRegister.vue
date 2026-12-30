@@ -1,12 +1,15 @@
 <script setup>
 import { ref, nextTick } from 'vue'
 import { BadgeCheck, CircleCheck, Crosshair, Eye, EyeOff, Gift, LockKeyhole, MapPin, MessageSquareText, ShieldCheck, UserRound } from '@lucide/vue'
-import { resetRegistration, useCustomerRegister } from './useCustomerRegister'
-import { resetCustomerAccounts } from '../auth'
+import { useCustomerRegister } from './useCustomerRegister'
 import CustomerRegisterResult from './CustomerRegisterResult.vue'
 import './register.css'
 
-const { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation, sendRegistration } = useCustomerRegister()
+const { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation,
+  busy, challenge, whatsapp, sendRegistration } = useCustomerRegister()
+const code = ref('')
+const otp = ref(null)
+const local = import.meta.env.DEV
 const visible = ref(false)
 const form = ref(null)
 
@@ -15,25 +18,29 @@ function onInput(id) {
   if (id === 'address') cancelLocation()
 }
 
-async function retry(reset = false) {
-  cancelLocation()
-  if (reset) {
-    resetCustomerAccounts()
-    resetRegistration()
-  }
-  state.result = ''
+async function retry() {
   visible.value = false
+  challenge.value = code.value = state.result = state.message = ''
   await nextTick()
   form.value.querySelector('#name').focus()
   window.scrollTo(0, 0)
 }
 
 async function submit() {
-  if (!sendRegistration()) {
+  if (busy.value) return
+  if (challenge.value && !/^\d{6}$/.test(code.value)) {
+    state.message = 'Masukkan kode enam digit.'
+    otp.value.focus()
+    return
+  }
+  if (!await sendRegistration(code.value)) {
     await nextTick()
     form.value?.querySelector('[aria-invalid="true"]')?.focus()
     return
   }
+  code.value = ''
+  await nextTick()
+  otp.value?.focus()
   window.scrollTo(0, 0)
 }
 
@@ -44,14 +51,31 @@ const fields = [
   { id: 'password', label: 'Kata Sandi', type: 'password', icon: LockKeyhole, placeholder: 'Minimal 6 karakter' },
 ]
 const benefits = [
-  [ShieldCheck, 'Jaminan Keamanan Data', 'Gunakan data fiktif untuk demo ini. Nomor WhatsApp dan alamat hanya digunakan untuk simulasi di tab ini.'],
+  [ShieldCheck, 'Jaminan Keamanan Data', 'Verifikasi nomor WhatsApp Anda dengan kode sekali pakai. Jangan bagikan kode tersebut kepada siapa pun.'],
   [CircleCheck, 'Standar Kualitas Tinggi', 'Pakaian wangi, bebas kusut, dan siap pakai dengan penanganan khusus tiap jenis kain.'],
 ]
 </script>
 
 <template>
   <main class="signup">
-    <CustomerRegisterResult v-if="state.result" @retry="retry()" @reset="retry(true)" />
+    <CustomerRegisterResult v-if="state.result" :state="state" @retry="retry" />
+    <form v-else-if="challenge" class="signup-otp" @submit.prevent="submit">
+      <h1>Verifikasi nomor WhatsApp</h1>
+      <p>Masukkan kode enam digit untuk {{ state.data.phone }}. Kode berlaku 5 menit.</p>
+      <p v-if="whatsapp">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
+      <p v-else-if="local" class="terminal">Jalankan di terminal proyek
+        <code>npm run auth:otp -- {{ challenge }}</code>
+      </p>
+      <div class="signup-field">
+        <label for="otp">Kode OTP</label>
+        <div class="signup-control">
+          <input id="otp" ref="otp" v-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :disabled="busy" />
+        </div>
+      </div>
+      <small v-if="state.message" role="alert">{{ state.message }}</small>
+      <button type="submit" :disabled="busy">{{ busy ? 'Memverifikasi…' : 'Verifikasi' }}</button>
+      <button type="button" :disabled="busy" @click="retry">Ubah data atau minta kode baru</button>
+    </form>
     <div v-else class="signup-grid">
       <aside>
         <span class="signup-badge"><BadgeCheck :size="16" /> Gratis Biaya Pendaftaran</span>
@@ -71,11 +95,12 @@ const benefits = [
             <component v-if="field.icon" :is="field.icon" :size="22" aria-hidden="true" />
             <span v-else>+62</span>
             <input :id="field.id" v-model="state.data[field.id]" :placeholder="field.placeholder"
-              :type="field.id === 'password' && visible ? 'text' : field.type || 'text'"
+              :type="field.id === 'password' && visible ? 'text' : field.type || 'text'" :disabled="busy"
+              :maxlength="{ name: 100, phone: 30, address: 300, password: 128 }[field.id]"
               :aria-invalid="!!state.errors[field.id]" @input="onInput(field.id)"
               :aria-describedby="state.errors[field.id] ? field.id + '-error' : field.hint ? field.id + '-hint' : undefined"
               required autocomplete="off" />
-            <button v-if="field.id === 'address'" type="button" :disabled="locating" @click="detectLocation">
+            <button v-if="field.id === 'address'" type="button" :disabled="busy || locating" @click="detectLocation">
               <Crosshair :size="16" /> {{ locating ? 'Mencari…' : 'Deteksi Lokasi' }}
             </button>
             <button v-if="field.id === 'password'" type="button" @click="visible = !visible"
@@ -92,7 +117,7 @@ const benefits = [
           <small v-if="field.id === 'phone'"><MessageSquareText :size="14" /> Notifikasi status via WhatsApp.</small>
         </div>
         <div class="signup-consent">
-          <input id="consent" v-model="state.data.consent" type="checkbox" required aria-labelledby="consent-copy"
+          <input id="consent" :disabled="busy" v-model="state.data.consent" type="checkbox" required aria-labelledby="consent-copy"
             :aria-invalid="!!state.errors.consent" :aria-describedby="state.errors.consent ? 'consent-error' : undefined"
             @change="state.errors.consent = ''" />
           <span id="consent-copy"><label for="consent">Saya menyetujui </label>
@@ -101,17 +126,9 @@ const benefits = [
           </span>
         </div>
         <small v-if="state.errors.consent" id="consent-error" role="alert">{{ state.errors.consent }}</small>
-        <button type="submit">Daftar &amp; Buat Akun</button>
+        <button type="submit" :disabled="busy">{{ busy ? 'Memproses…' : 'Daftar & Buat Akun' }}</button>
         <footer>
-          <details>
-            <summary><ShieldCheck :size="16" /> Pengaturan demo</summary>
-            <div class="signup-settings">
-              <label><input type="checkbox" v-model="state.locationFailed" /> Simulasikan lokasi gagal</label>
-              <label><input type="checkbox" v-model="state.failOnce" /> Gagalkan pendaftaran sekali</label>
-              <label><input type="checkbox" v-model="state.supportFailed" /> Simulasikan CS gagal</label>
-              <button type="button" @click="retry(true)">Reset demo</button>
-            </div>
-          </details>
+          <span><ShieldCheck :size="16" /> Data Aman &amp; Terenkripsi</span>
           <span><Gift :size="16" /> Gratis Biaya Pendaftaran</span>
         </footer>
       </form>

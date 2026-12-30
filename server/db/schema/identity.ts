@@ -15,6 +15,7 @@ export const users = appSchema.table('users', {
   phoneVerifiedAt: time('phone_verified_at'),
   emailVerifiedAt: time('email_verified_at'),
   displayName: text('display_name').notNull(),
+  passwordHash: text('password_hash'),
   status: text('status').notNull().default('pending'),
   version: integer('version').notNull().default(1),
   createdAt: created(),

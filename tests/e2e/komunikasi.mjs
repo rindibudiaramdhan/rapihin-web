@@ -267,6 +267,7 @@ for(const {id} of cases){
    await goto('/customer/syarat-kebijakan');await l('footer button').first().click();await see('#support');await snap('kebijakan')
    await seed('guest');await goto('/customer/login');await click('Hubungi Customer Support');await see('dialog[open]');await snap('login')
    await p.goto('/customer/register')
+   await p.route('**/api/auth/register',r=>r.fulfill({status:503}),{times:1})
    for(const [name,value] of Object.entries({name:'Budi Demo',phone:'81234567890',address:'Jl. Contoh 12',password:crypto.randomUUID()}))await l('#'+name).fill(value)
    await l('#consent').check();await l('.signup button[type=submit]').click();await l('.signup-actions button:last-child').click();await see('dialog[open]')
    actual+=' · Bantuan pelacakan, pembayaran, kebijakan, login dan pendaftaran terbuka.';break

@@ -29,13 +29,23 @@ Untuk pengujian otomatis, hentikan Worker interaktif terlebih dahulu agar port 8
 
 ### Login dengan PostgreSQL lokal
 
-Setelah migrasi hingga 0014, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
+Setelah migrasi hingga 0015, kosongkan port 5173 dan 8787. Jalankan `npm run dev:auth` untuk memulai Vue dan Worker sekaligus.
 
-1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif.
-2. Minta OTP. Jalankan perintah `npm run auth:otp -- <challengeId>` yang tampil di layar pada terminal kedua di akar proyek. Masukkan enam digit hasilnya. Tidak ada pesan yang dikirim.
-3. Muat ulang halaman akun untuk memeriksa sesi, lalu keluar dan masuk kembali. HR dan admin hanya bisa masuk dengan izin yang sudah diberikan di database.
+1. Buka [registrasi customer](http://127.0.0.1:5173/customer/register) atau [registrasi mitra](http://127.0.0.1:5173/mitra/register). Gunakan kontak fiktif untuk mode terminal. Jika Saga aktif, gunakan nomor WhatsApp milik penguji yang menyetujui penerimaan pesan.
+2. Minta OTP. Jika layar menampilkan perintah `npm run auth:otp -- <challengeId>`, jalankan di terminal kedua di akar proyek. Jika layar meminta pemeriksaan WhatsApp, gunakan kode dari pesan tersebut.
+3. Setelah verifikasi, pilih **Buka Akun Saya** untuk customer. Muat ulang halaman akun untuk memeriksa sesi, lalu keluar dan masuk kembali. HR dan admin hanya bisa masuk dengan izin yang sudah diberikan di database.
+
+Formulir customer menggunakan nama lengkap, nomor WhatsApp, alamat utama dan kata sandi. Setelah OTP valid, Worker menyimpan akun, hash sandi scrypt dan alamat utama dalam satu transaksi. Login tetap menggunakan OTP. Jika alamat tidak memuat satu nama wilayah aktif sebagai bagian tersendiri yang dipisahkan koma, wilayah belum terkonfirmasi. Perbarui alamat melalui profil sebelum memesan. Registrasi ini juga dapat diakses lewat `npm run dev` jika `npm run dev:api` berjalan, dengan akun backend di `/customer/akun`. Untuk menguji alur lengkap, gunakan `npm run db:migrate:test` lalu `node tests/integration/customer-registration.mjs`.
 
 Setelah login, fitur profil mengikuti peran akun. Dashboard bisnis tetap di demo (`npm run dev` dan `npm run build`). Hentikan kedua server dengan Ctrl+C sebelum menjalankan `npm run test:auth-ui` dengan Edge dan PostgreSQL tes.
+
+### OTP WhatsApp Customer melalui Saga Gateway
+
+Ikuti [panduan layanan Saga](https://api.saga-gateway.id/docs/send-message#description/introduction). Ambil `api_key` UUID dari `POST /auth/login` menggunakan akun Saga. Pastikan akun dan langganan aktif, kuota mencukupi dan `GET /whatsapp/statistic` mengembalikan `data.status_device` bernilai `open`. Bila belum tertaut, gunakan QR atau pairing pada akun Saga.
+
+Simpan hanya `SAGA_API_KEY=<api_key>` di `.local-db/saga.env` pada mesin backend. File ini dikecualikan dari Git dan akses Vite. Jangan gunakan prefiks `VITE_`, simpan kata sandi Saga di aplikasi, atau mencatat isi pesan. Mulai ulang Worker setelah perubahan. Gunakan `npm run dev:auth` untuk registrasi dan login Customer dengan backend. Jika Vite dijalankan terpisah, `npm run dev:api` melayani registrasi, sedangkan halaman login bawaan `npm run dev` tetap terpisah.
+
+Tanpa file ini, mode terminal lokal tetap berlaku. File kosong atau kunci tidak valid menyebabkan kegagalan permintaan OTP WhatsApp. Email dan peran lain tetap memakai terminal. Hanya Worker yang mengirim `POST /whatsapp/send`. Respons 200 menandakan antrean. Periksa `GET /message-logs` di sisi Saga untuk mengetahui hasil akhir sebelum memutuskan mengulang. Hindari pengiriman ganda karena penyedia tidak memiliki kunci idempotensi. Integrasi ini tidak mengubah deployment staging atau produksi.
 
 ### Profil dan aktivasi lokal
 
@@ -142,7 +152,7 @@ await post('logout', {})
 
 Untuk masuk kembali gunakan `post('login', { identifier, role: 'customer' })`, lalu verifikasi ID baru. Kontak berupa email atau nomor seluler Indonesia. Pendaftaran hanya untuk `customer` dan `mitra`. Login `hr` dan `admin` mensyaratkan keanggotaan yang telah diberikan. Semua permintaan POST memerlukan JSON, header khusus dan Origin lokal yang diizinkan.
 
-Simulasi lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepuluh menit. Setiap kode berlaku lima menit dengan lima percobaan. Cookie sesi HttpOnly dan SameSite Strict berlaku delapan jam. Perintah `npm run test:auth` memakai instance tes. Penyedia OTP nyata dan alur pemberian izin staf masih menunggu implementasi. Jangan aktifkan simulator di staging atau produksi.
+Backend lokal membatasi penerbitan menjadi tiga tantangan per kontak dalam sepuluh menit. Setiap kode berlaku lima menit dengan lima percobaan. Cookie sesi HttpOnly dan SameSite Strict berlaku delapan jam. Perintah `npm run test:auth` memakai instance tes. Pengiriman WhatsApp Customer memerlukan [konfigurasi Saga](#otp-whatsapp-customer-melalui-saga-gateway). Jangan aktifkan simulator di staging atau produksi.
 
 ## Pengujian
 
@@ -157,7 +167,7 @@ Setiap pengembangan wajib menyertakan [laporan pengujian dan bukti](docs/testing
 | [Sistem desain Mitra](docs/desain-mitra.md) | Warna, tipografi, komponen dan pratinjau interaktif di `/mitra/desain`. |
 | [Login setiap role](docs/login.md) | URL, akun demo, sesi, dan pengalihan setelah masuk. |
 | [Pendaftaran Mitra](docs/register-mitra.md) | Formulir dua langkah, simulasi gagal kirim, login dan keputusan HR lintas tab. |
-| [Pendaftaran Customer](docs/analisis-register-customer.md) | Formulir, simulasi lokasi, hasil berhasil atau gagal, dan login OTP demo. |
+| [Pendaftaran Customer](#login-dengan-postgresql-lokal) | Deteksi lokasi, verifikasi OTP, penyimpanan akun dan alamat utama. |
 | [Dashboard Customer](docs/dashboard-customer.md) | Checkout, pesanan aktif, harga final, pembayaran, riwayat, dan bantuan. |
 | [Dashboard Mitra](docs/dashboard-mitra.md) | Ketersediaan, tawaran, pengerjaan, serah terima, pendapatan, dan training. |
 | [Dashboard HR](docs/dashboard-hr.md) | Ide dashboard, verifikasi, revisi, dan pemantauan training. |

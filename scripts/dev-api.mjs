@@ -1,14 +1,23 @@
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { unstable_dev } from 'wrangler'
 import { localOtpKey } from './local-otp.mjs'
+
+function sagaBindings() {
+  const file = new URL('../.local-db/saga.env', import.meta.url)
+  if (!existsSync(file)) return {}
+  const { SAGA_API_KEY } = parseEnv(readFileSync(file, 'utf8'))
+  // A present but incomplete file must never silently enable terminal OTP.
+  return { SAGA_API_KEY: SAGA_API_KEY?.trim() || '' }
+}
 
 export function localBindings() {
   const password = readFileSync(new URL('../.local-db/dev/app', import.meta.url), 'utf8')
   if (!/^[a-f0-9]{64}$/.test(password)) throw new Error('Invalid local database credential')
   return { APP_ENV: 'local', LOCAL_DB_PASSWORD: password, LOCAL_OTP_KEY: localOtpKey(),
-    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex') }
+    LOCAL_PAYMENT_KEY: randomBytes(32).toString('hex'), ...sagaBindings() }
 }
 
 export function startApi({ port = 8787, bindings = localBindings(), watch = true } = {}) {

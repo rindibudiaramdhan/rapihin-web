@@ -10,7 +10,7 @@
   & p, & small, & footer { color: #3f4850; }
   & a { color: #00714d; font-weight: 700; text-decoration: none; }
   & a:hover { text-decoration: underline; }
-  & button, & small, & footer, & footer span, & summary, & .signup-badge {
+  & button, & small, & footer, & footer span, & .signup-badge {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -39,10 +39,13 @@
   & footer svg, & small svg { color: #00714d; }
   & small[role=alert] { color: #ba1a1a; }
   & .signup-control:has([aria-invalid=true]) { border-color: #ba1a1a; }
-  & details[open] { width: 100%; }
-  & summary { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-  & .signup-settings { padding: 8px 12px; font-size: 14px; }
-  & details label { display: block; margin-top: 8px; }
+  & form footer svg { color: #10b8a5; }
+  & form footer span:first-child svg { fill: #10b8a5; stroke: white; }
+  & button:disabled { opacity: .7; cursor: wait; }
+  & .signup-otp { width: min(100%, 500px); }
+  & .signup-otp .terminal { padding: 16px; background: #f2f3ff; border-radius: 8px; font-size: 14px; }
+  & .signup-otp code { display: block; overflow-wrap: anywhere; margin-top: 8px; user-select: all; }
+  & .signup-otp button[type=button] { margin: 20px auto 0; color: #00714d; }
 }
 .signup-grid { display: grid; width: min(976px, 100%); grid-template-columns: minmax(0, 388px) minmax(470px, 556px); gap: 32px; align-items: start; }
 .signup-badge { width: fit-content; background: #a7fbd6; color: #006c49; padding: 4px 14px; font-size: 12px; line-height: 20px; font-weight: 600; gap: 8px; border-radius: 20px; }
@@ -92,6 +95,8 @@
 @media (max-width: 550px) {
   .signup { padding: 20px 12px; }
   .signup form { padding: 20px 16px; }
+  .signup form footer { column-gap: 12px; font-size: 11px; }
+  .signup form footer span { gap: 4px; }
   .signup h2 { font-size: 28px; }
   .signup-control { gap: 8px; padding: 0 10px; }
   .signup-control span { margin-left: -10px; }

@@ -2,19 +2,19 @@
 import { computed, onMounted, ref } from 'vue'
 import { Check, CircleAlert, CircleCheck, Clock, LogIn, MessageCircle, UserRound, ShoppingBag, PencilLine, WifiOff, RefreshCw } from '@lucide/vue'
 import { normalizePhone } from '../auth'
-import { useCustomerRegister } from './useCustomerRegister'
 import CustomerSupport from './CustomerSupport.vue'
 
-const { state } = useCustomerRegister()
-defineEmits(['retry', 'reset'])
+const { state } = defineProps({ state: { type: Object, required: true } })
+const accountPath = import.meta.env.MODE === 'auth' ? '/customer' : '/customer/akun'
+defineEmits(['retry'])
 const failed = computed(() => state.result === 'failed')
 const heading = ref(null)
 const help = ref(null)
 const phone = computed(() => '+62 ' + normalizePhone(state.data.phone).replace(/^(\d{3})(\d{3,4})(\d+)$/, '$1-$2-$3'))
 const steps = [
   [Check, 'Data Diterima', 'Selesai'],
-  [Clock, 'Proses Verifikasi Akun', 'Via OTP WhatsApp demo'],
-  [ShoppingBag, 'Akun Aktif & Siap Pesan', 'Menunggu'],
+  [Clock, 'Proses Verifikasi Akun', 'Selesai'],
+  [ShoppingBag, 'Akun Aktif & Siap Pesan', 'Aktif'],
 ]
 onMounted(() => heading.value.focus({ preventScroll: true }))
 </script>
@@ -23,10 +23,10 @@ onMounted(() => heading.value.focus({ preventScroll: true }))
   <div class="signup-result">
     <article :class="{ failed }">
       <span class="result-icon"><component :is="failed ? CircleAlert : CircleCheck" :size="40" /></span>
-      <span class="result-label">{{ failed ? 'Pendaftaran Belum Berhasil' : 'Menunggu Verifikasi Akun' }}</span>
+      <span class="result-label">{{ failed ? 'Pendaftaran Belum Berhasil' : 'Akun Terverifikasi' }}</span>
       <h1 ref="heading" tabindex="-1">{{ failed ? 'Pendaftaran Akun Gagal Diproses' : 'Pendaftaran Akun Berhasil!' }}</h1>
       <template v-if="failed">
-        <p role="alert">Maaf, data pendaftaran Anda belum dapat kami kirimkan. Periksa kembali data yang Anda masukkan atau coba beberapa saat lagi.</p>
+        <p role="alert">{{ state.message }}</p>
         <h2>Kemungkinan Penyebab &amp; Solusi</h2>
         <div class="solutions">
           <section>
@@ -39,9 +39,9 @@ onMounted(() => heading.value.focus({ preventScroll: true }))
           </section>
         </div>
       </template>
-      <p v-else>Terima kasih telah mendaftar di Rapih.in. Masuk dengan nomor WhatsApp Anda dan verifikasi kode demo untuk mengaktifkan akun.</p>
+      <p v-else>Terima kasih telah mendaftar di Rapih.in. Nomor Anda sudah terverifikasi dan alamat utama telah disimpan.</p>
       <ol v-if="!failed" aria-label="Progres pendaftaran">
-        <li v-for="([icon, title, detail], i) in steps" :key="title" :aria-current="i === 1 ? 'step' : undefined">
+        <li v-for="([icon, title, detail], i) in steps" :key="title" :aria-current="i === 2 ? 'step' : undefined">
           <span><component :is="icon" :size="20" /></span>
           <strong>{{ title }}</strong>
           <small>{{ detail }}</small>
@@ -53,28 +53,22 @@ onMounted(() => heading.value.focus({ preventScroll: true }))
           <div><dt>Nama Lengkap</dt><dd>{{ state.data.name.trim() }}</dd></div>
           <div><dt>Nomor WhatsApp</dt><dd>{{ phone }}</dd></div>
         </dl>
-        <p v-if="!failed"><MessageCircle :size="20" /> Kode aktivasi hanya ditampilkan di halaman login. Tidak ada pesan WhatsApp yang dikirim.</p>
+        <p v-if="!failed"><MessageCircle :size="20" /> Anda dapat mengubah alamat utama melalui halaman akun.</p>
       </section>
       <div class="signup-actions">
         <button v-if="failed" type="button" @click="$emit('retry')"><RefreshCw :size="19" /> Coba Daftar Ulang</button>
-        <RouterLink v-else to="/customer/login"><LogIn :size="19" /> Kembali ke Halaman Login</RouterLink>
-        <button type="button" @click="help.showModal()"><MessageCircle :size="19" /> Hubungi CS via WhatsApp</button>
+        <RouterLink v-else :to="accountPath"><LogIn :size="19" /> Buka Akun Saya</RouterLink>
+        <button type="button" @click="help.showModal()"><MessageCircle :size="19" /> Bantuan Pendaftaran</button>
       </div>
     </article>
     <footer>
       <span>© 2026 Rapih.in. All rights reserved.</span>
       <RouterLink to="/customer/syarat-kebijakan?from=register&doc=terms">Syarat &amp; Ketentuan</RouterLink>
       <RouterLink to="/customer/syarat-kebijakan?from=register&doc=privacy">Kebijakan Privasi</RouterLink>
-      <button type="button" @click="$emit('reset')">Reset demo</button>
     </footer>
     <dialog ref="help" aria-labelledby="support-title">
       <h2 id="support-title">Bantuan pendaftaran</h2>
-      <template v-if="state.supportFailed">
-        <p role="alert">CS belum tersedia. Silakan coba lagi.</p>
-        <button type="button" @click="state.supportFailed = false">Coba lagi</button>
-      </template>
-      <CustomerSupport v-else />
-      <p>Simulasi lokal. Tidak ada pesan yang dikirim.</p>
+      <CustomerSupport />
       <button type="button" @click="help.close()">Tutup</button>
     </dialog>
   </div>
@@ -101,9 +95,7 @@ onMounted(() => heading.value.focus({ preventScroll: true }))
   & ol { display: flex; margin: 36px -8px; padding: 0; list-style: none; }
   & li { width: 33.333%; position: relative; font-size: 14px; padding: 0 4px; }
   & li:not(:last-child)::after { content: ''; position: absolute; height: 2px; background: #16b8a6; top: 19px; left: calc(50% + 20px); width: calc(100% - 40px); }
-  & li:nth-child(2)::after { background: #d9dfea; }
   & li span { display: grid; place-items: center; background: #16b8a6; color: white; border-radius: 50%; width: 40px; height: 40px; margin: 0 auto 12px; }
-  & li:last-child span { background: #e2e7ff; color: #596470; }
   & li small { justify-content: center; }
   & section { background: #f2f3ff; border: 1px solid #bfc7d266; border-radius: 12px; padding: 24px; text-align: left; }
   & section svg { color: #00714d; }

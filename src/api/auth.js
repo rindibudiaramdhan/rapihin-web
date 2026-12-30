@@ -26,5 +26,5 @@ export const session = () => request('me')
 export const logout = () => request('logout', {})
 export const issue = (register, identifier, role) =>
   request(register ? 'register' : 'login', { identifier, role })
-export const verify = (identifier, challengeId, code, displayName) =>
-  request('verify-otp', { identifier, challengeId, code, displayName })
+export const verify = (identifier, challengeId, code, displayName, address) =>
+  request('verify-otp', { identifier, challengeId, code, displayName, ...address })

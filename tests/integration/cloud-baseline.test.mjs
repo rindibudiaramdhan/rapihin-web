@@ -26,7 +26,9 @@ test('clean baseline, local comparison, permissions, replay and restore', async 
   const excluded = ['complaint_files','refunds']
   const localColumns = (await local.query(columns)).rows
   assert.equal(new Set(localColumns.map(r => r.table_name)).size, 41)
-  assert.deepEqual((await db.query(columns)).rows, localColumns.filter(r => !excluded.includes(r.table_name)))
+  // Local OTP registration adds a credential that is absent from the immutable Access-only baseline.
+  assert.deepEqual((await db.query(columns)).rows, localColumns.filter(r => !excluded.includes(r.table_name)
+    && !(r.table_name === 'users' && r.column_name === 'password_hash')))
   assert.deepEqual((await db.query(constraints)).rows,
     (await local.query(constraints)).rows.filter(r => !excluded.includes(r.tab.replace('app.', ''))))
   t.diagnostic('41 local -> 39 cloud, matching names/types/nullability and PK, FK, unique, exclusion constraints')

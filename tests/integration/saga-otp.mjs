@@ -1,0 +1,119 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomInt, randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { createServer } from 'vite'
+import { chromium } from 'playwright-core'
+import { authFixture } from './auth-fixture.mjs'
+
+const dir = process.env.QA_DIR || 'test-results/saga-otp'
+mkdirSync(dir, { recursive: true })
+
+test('Customer OTP through Hono with intercepted Saga transport', async t => {
+  const ids = []
+  const { db, bindings, cleanup } = await authFixture(ids)
+  t.after(cleanup)
+  const server = await createServer({ mode: 'auth', server: { host: '127.0.0.1', port: 0 } })
+  t.after(() => server.close())
+  await server.listen()
+  const app = (await server.ssrLoadModule('/server/index.ts')).default
+  const apiKey = randomUUID()
+  const env = { ...bindings, SAGA_API_KEY: apiKey }
+  const identifier = '08' + randomInt(100000000, 999999999)
+  const origin = 'http://127.0.0.1:5173'
+  const post = async (path, body) => {
+    const response = await app.request('/api/auth/' + path, {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Rapihin-Request': '1' },
+      body: JSON.stringify(body),
+    }, env)
+    return { status: response.status, json: await response.json() }
+  }
+  const calls = []
+  let mode = 'queued'
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, options })
+    if (mode === 'timeout') throw new Error('timeout')
+    if (mode === 'reject') return Response.json({ message: 'Invalid Token' }, { status: 401 })
+    return Response.json({ message: 'Message sent successfully' })
+  })
+  for (const path of ['register', 'login']) {
+    const result = await post(path, { identifier, role: 'customer' })
+    assert.equal(result.status, 202)
+    const { challengeId } = result.json
+    ids.push(challengeId)
+    assert.deepEqual(Object.keys(result.json).sort(), ['challengeId', 'delivery', 'expiresIn'])
+    assert.equal(result.json.delivery, 'whatsapp')
+    assert.equal(calls.length, 1)
+    const { url, options } = calls.pop()
+    assert.equal(url, 'https://api.saga-gateway.id/whatsapp/send')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.redirect, 'error')
+    assert.ok(options.headers.Authorization === 'Bearer ' + apiKey)
+    const payload = JSON.parse(options.body)
+    assert.deepEqual(Object.keys(payload).sort(), ['text', 'to', 'type'])
+    assert.equal(payload.to, '62' + identifier.slice(1))
+    assert.equal(payload.type, 'text')
+    const code = payload.text.match(/\b\d{6}\b/)?.[0]
+    assert.ok(code)
+    const verify = () => post('verify-otp', { identifier, challengeId, code, displayName: 'Nama Uji' })
+    assert.equal((await verify()).status, 200)
+    assert.equal((await verify()).status, 401)
+    t.diagnostic(path + ' queued once, verification 200, replay 401')
+  }
+  const second = '089' + randomInt(100000000, 999999999)
+  for (mode of ['reject', 'timeout']) {
+    const result = await post('register', { identifier: second, role: 'customer' })
+    assert.deepEqual(result, { status: 503, json: { error: 'otp_unavailable' } })
+    assert.equal(calls.length, 1)
+    calls.pop()
+  }
+  env.SAGA_API_KEY = ''
+  assert.equal((await post('register', { identifier, role: 'customer' })).status, 503)
+  assert.equal(calls.length, 0)
+  const { rows } = await db.query(`SELECT id, consumed_at IS NOT NULL AS closed FROM app.auth_challenges
+    WHERE destination_hash=$1`, [(await import('node:crypto')).createHmac('sha256', bindings.LOCAL_OTP_KEY)
+      .update('contact:+62' + second.slice(1)).digest('hex')])
+  ids.push(...rows.map(row => row.id))
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every(row => row.closed))
+  t.diagnostic('401 and timeout closed both challenges, no retry or fallback, missing key failed closed')
+  t.mock.restoreAll()
+
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  page.setDefaultTimeout(10000)
+  const base = server.resolvedUrls.local[0]
+  const external = []
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== new URL(base).origin) {
+      external.push(url.hostname)
+      return route.abort()
+    }
+    if (url.pathname === '/api/auth/me') return route.fulfill({ status: 401 })
+    if (url.pathname.startsWith('/api/auth/')) return route.fulfill({
+      status: 202, json: { challengeId: randomUUID(), delivery: 'whatsapp', expiresIn: 300 },
+    })
+    return route.continue()
+  })
+  for (const path of ['register', 'login']) {
+    await page.goto(base + 'customer/' + path)
+    if (path === 'register') {
+      await page.fill('#name', 'Nama Uji')
+      await page.fill('#phone', identifier)
+      await page.fill('#address', 'Jalan Uji 5')
+      await page.fill('#password', randomUUID())
+      await page.check('#consent')
+      await page.click('.signup button[type=submit]')
+    } else {
+      await page.fill('#identifier', identifier)
+      await page.getByRole('button', { name: 'Minta kode OTP' }).click()
+    }
+    await page.getByText(/Periksa WhatsApp Anda/).waitFor()
+    assert.equal(await page.locator('.terminal').count(), 0)
+    await page.screenshot({ path: dir + '/' + path + '.png', fullPage: true, mask: [page.locator('#otp')] })
+  }
+  assert.deepEqual(external, [])
+  t.diagnostic('Edge ' + browser.version() + ' register/login, no terminal and no external browser requests')
+})

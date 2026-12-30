@@ -71,7 +71,7 @@ try {
   await snap('U1-login')
   console.log('U1 demo isolation ok')
 
-  await page.getByRole('link', { name: 'Daftar', exact: true }).click()
+  await page.getByRole('link', { name: 'Daftar via email', exact: true }).click()
   await page.locator('#display-name').fill('Laras Contoh')
   const email = 'laras-' + randomUUID().slice(0, 8) + '@example.test'
   await snap('U2-register')

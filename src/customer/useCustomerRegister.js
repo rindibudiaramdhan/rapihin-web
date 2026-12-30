@@ -1,10 +1,11 @@
 import { onUnmounted, reactive, ref } from 'vue'
-import { customerAccount, normalizePhone, registerCustomer } from '../auth'
+import { normalizePhone } from '../auth'
+import { issue, verify } from '../api/auth'
 
 function initial() {
   return {
     data: { name: '', phone: '', address: '', password: '', consent: false },
-    errors: {}, locationFailed: false, result: '', failOnce: false, supportFailed: false,
+    errors: {}, result: '', message: '',
   }
 }
 
@@ -49,10 +50,6 @@ export function useCustomerRegister() {
 
   async function detectLocation() {
     if (locating.value) return
-    if (state.locationFailed) {
-      locationNotice.value = 'Lokasi tidak ditemukan. Masukkan alamat secara manual.'
-      return
-    }
     if (!window.isSecureContext || !navigator.geolocation) {
       locationNotice.value = 'Lokasi tidak tersedia. Gunakan HTTPS atau localhost, atau ketik alamat Anda.'
       return
@@ -97,12 +94,17 @@ export function useCustomerRegister() {
     }
   }
 
+  const busy = ref(false)
+  const challenge = ref('')
+  const whatsapp = ref(false)
+  let disposed = false
+  onUnmounted(() => { disposed = true })
+
   function validate() {
     const { name, phone, address, password, consent } = state.data
     state.errors = {
       name: name.trim() ? '' : 'Isi nama lengkap Anda.',
-      phone: !/^8\d{8,11}$/.test(normalizePhone(phone)) ? 'Masukkan nomor WhatsApp yang valid, misalnya 81234567890.'
-        : customerAccount(phone) ? 'Nomor sudah terdaftar. Silakan masuk.' : '',
+      phone: /^8\d{8,11}$/.test(normalizePhone(phone)) ? '' : 'Masukkan nomor WhatsApp yang valid, misalnya 81234567890.',
       address: address.trim() ? '' : 'Isi alamat utama Anda.',
       password: password.length >= 6 ? '' : 'Gunakan minimal 6 karakter.',
       consent: consent ? '' : 'Setujui syarat dan kebijakan untuk melanjutkan.',
@@ -110,19 +112,44 @@ export function useCustomerRegister() {
     return !Object.values(state.errors).some(Boolean)
   }
 
-  function sendRegistration() {
-    if (state.result || !validate()) return false
+  async function sendRegistration(code) {
+    if (busy.value || state.result || !validate()) return false
     cancelLocation()
-    if (state.failOnce) {
-      state.failOnce = false
-      state.result = 'failed'
-      return true
+    busy.value = true
+    state.message = ''
+    const { phone, name, address, password, consent } = state.data
+    const identifier = '+62' + normalizePhone(phone)
+    try {
+      if (!challenge.value) {
+        const result = await issue(true, identifier, 'customer')
+        if (!result?.challengeId) throw new Error()
+        whatsapp.value = result.delivery === 'whatsapp'
+        challenge.value = result.challengeId
+      } else {
+        const result = await verify(identifier, challenge.value, code, name.trim(), {
+          street: address.trim(), password, consent,
+        })
+        if (!result?.authenticated) throw new Error()
+        if (!disposed) {
+          state.data.password = ''
+          state.result = 'success'
+        }
+      }
+    } catch (error) {
+      if (disposed) return false
+      state.message = ({
+        400: 'Periksa kembali data dan kode enam digit Anda.',
+        401: 'Verifikasi gagal. Periksa kode atau masuk jika nomor sudah terdaftar.',
+        429: 'Terlalu banyak permintaan. Coba lagi dalam 10 menit.',
+        503: 'Permintaan OTP belum berhasil. Tunggu sebentar sebelum mencoba lagi.',
+      })[error.status] || 'Layanan belum dapat dihubungi. Periksa koneksi dan coba lagi.'
+      if (!challenge.value) state.result = 'failed'
+    } finally {
+      busy.value = false
     }
-    if (!registerCustomer(state.data.phone)) return false
-    state.data.password = ''
-    state.result = 'success'
     return true
   }
 
-  return { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation, sendRegistration }
+  return { state, locating, addressFromMap, locationNotice, cancelLocation, detectLocation,
+    busy, challenge, whatsapp, sendRegistration }
 }

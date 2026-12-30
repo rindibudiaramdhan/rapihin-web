@@ -20,6 +20,7 @@ const user = ref(null)
 const identifier = ref('')
 const displayName = ref('')
 const challenge = ref('')
+const whatsapp = ref(false)
 const code = ref('')
 const otpField = ref(null)
 const busy = ref(false)
@@ -80,6 +81,7 @@ async function submit() {
   try {
     if (!challenge.value) {
       const result = await issue(registering, identifier.value, role)
+      whatsapp.value = result.delivery === 'whatsapp'
       challenge.value = result.challengeId
     } else {
       await verify(identifier.value, challenge.value, code.value, displayName.value)
@@ -92,6 +94,7 @@ async function submit() {
       401: 'Verifikasi gagal. Periksa kode, akun, dan peran Anda atau minta kode baru.',
       403: 'Akses ditolak. Pastikan Anda membuka portal lokal di port 5173.',
       429: 'Batas permintaan tercapai. Coba lagi dalam 10 menit.',
+      503: 'Permintaan OTP belum berhasil. Tunggu sebentar sebelum mencoba lagi.',
     })[e.status] || 'Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.'
   } finally {
     busy.value = false
@@ -145,7 +148,7 @@ async function copy() {
       </template>
       <template v-else>
         <h1 id="login-title">{{ challenge ? 'Verifikasi kode OTP' : (registering ? 'Daftar sebagai ' : 'Masuk sebagai ') + label }}</h1>
-        <p class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan email atau nomor HP Anda. OTP disimulasikan secara lokal.' }}</p>
+        <p class="description">{{ challenge ? 'Masukkan kode 6 digit untuk ' + identifier + '. Kode berlaku 5 menit.' : 'Gunakan email atau nomor HP Anda.' }}</p>
         <form class="login-form" @submit.prevent="submit">
           <template v-if="!challenge">
             <div v-if="registering" class="field">
@@ -158,7 +161,8 @@ async function copy() {
             </div>
           </template>
           <template v-else>
-            <div class="terminal">
+            <p v-if="whatsapp">Periksa WhatsApp Anda. Kode sedang dalam antrean pengiriman.</p>
+            <div v-else class="terminal">
               <strong>Jalankan di terminal proyek</strong>
               <code>{{ command }}</code>
               <button class="text-action" type="button" @click="copy"><Copy :size="15" /> {{ copyStatus || 'Salin perintah' }}</button>
@@ -177,6 +181,7 @@ async function copy() {
         <div v-if="roles[role].publicLogin && !challenge && !busy" class="join">
           {{ registering ? 'Sudah punya akun?' : 'Belum punya akun?' }}
           <RouterLink class="text-action" :to="'/' + role + (registering ? '/login' : '/register')">{{ registering ? 'Masuk' : 'Daftar' }}</RouterLink>
+          <RouterLink v-if="role === 'customer' && !registering" class="text-action" to="/customer/register/email">Daftar via email</RouterLink>
         </div>
         <nav v-if="!challenge && !busy" aria-label="Portal lain">
           <RouterLink v-for="other in Object.keys(roles).filter(r => r !== role)" :key="other" :to="'/' + other + '/login'">{{ roles[other].label }}</RouterLink>

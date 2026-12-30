@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { Client } from 'pg'
+import { scryptAsync } from '@noble/hashes/scrypt.js'
 import { withDatabase, type LocalBindings } from '../db/local'
 import { localCode } from './local-code.mjs'
+import { queueOtp } from './saga'
 
 export const roles = ['customer', 'mitra', 'hr', 'admin'] as const
 export type Role = typeof roles[number]
@@ -32,8 +34,15 @@ function audit(db: Client, action: string, target: string, actor: string | null,
     target, randomUUID(), denied ? 'denied' : 'success'])
 }
 
-export function issue(env: LocalBindings, key: string, contact: Contact, role: Role, purpose: 'register' | 'login') {
-  return transaction(env, async db => {
+const usesSaga = (env: LocalBindings, contact: Contact, role: Role) =>
+  role === 'customer' && contact.channel === 'phone' && env.SAGA_API_KEY !== undefined
+
+export async function issue(env: LocalBindings, key: string, contact: Contact, role: Role, purpose: 'register' | 'login') {
+  const saga = usesSaga(env, contact, role)
+  const apiKey = env.SAGA_API_KEY ?? ''
+  if (saga && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(apiKey)) return 'unavailable'
+  const reference = role + (saga ? ':saga:' : ':') + randomUUID()
+  const id = await transaction(env, async db => {
     const hash = destination(key, contact)
     // Serialize issuance for a destination across both endpoints and all roles.
     await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [hash])
@@ -43,18 +52,34 @@ export function issue(env: LocalBindings, key: string, contact: Contact, role: R
     const result = await db.query<{ id: string }>(`
       INSERT INTO app.auth_challenges(purpose,channel,destination_hash,provider_ref,max_attempts,expires_at)
       VALUES ($1,$2,$3,$4,5,now()+interval '5 minutes') RETURNING id`,
-    [purpose, contact.channel, hash, role + ':' + randomUUID()])
+    [purpose, contact.channel, hash, reference])
     return result.rows[0].id
   })
+  if (!id) return null
+  if (!saga) return { challengeId: id, expiresIn: 300 }
+
+  // Commit the rate limit before contacting Saga. The private reference is not the public challenge ID.
+  if (!await queueOtp(apiKey, contact.value, localCode(key, reference))) {
+    await withDatabase(env, db => db.query(
+      'UPDATE app.auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1 AND consumed_at IS NULL', [id]))
+    return 'unavailable'
+  }
+  return { challengeId: id, expiresIn: 300, delivery: 'whatsapp' }
 }
 
-async function register(db: Client, contact: Contact, role: Role, name: string) {
+async function hashPassword(password: string) {
+  const salt = randomBytes(16)
+  const hash = await scryptAsync(password, salt, { N: 32768, r: 8, p: 3, dkLen: 32 })
+  return ['scrypt', 32768, 8, 3, salt.toString('base64'), Buffer.from(hash).toString('base64')].join('$')
+}
+
+async function register(db: Client, contact: Contact, role: Role, name: string, password?: string) {
   if (role !== 'customer' && role !== 'mitra') return null
   const phone = contact.channel === 'phone'
   const created = await db.query<{ id: string }>(`
-    INSERT INTO app.users(phone_e164,email_normalized,display_name)
-    VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`,
-  [phone ? contact.value : null, phone ? null : contact.value, name])
+    INSERT INTO app.users(phone_e164,email_normalized,display_name,password_hash)
+    VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`,
+  [phone ? contact.value : null, phone ? null : contact.value, name, password ? await hashPassword(password) : null])
   const id = created.rows[0]?.id
   if (!id) return null
   await db.query(`UPDATE app.users SET status='active',
@@ -74,29 +99,41 @@ async function login(db: Client, contact: Contact, role: Role) {
   return result.rows[0]?.id
 }
 
-export function verify(env: LocalBindings, key: string, contact: Contact, id: string, code: string, name: string) {
+export function verify(env: LocalBindings, key: string, contact: Contact, id: string, code: string, name: string,
+  address?: { street: string, password: string }) {
   return transaction(env, async db => {
-    const result = await db.query<{ purpose: 'register' | 'login', role: Role, destination_hash: string }>(
-      `SELECT purpose, split_part(provider_ref, ':', 1) AS role, destination_hash
+    const result = await db.query<{ purpose: 'register' | 'login', role: Role, destination_hash: string, provider_ref: string }>(
+      `SELECT purpose, split_part(provider_ref, ':', 1) AS role, destination_hash, provider_ref
        FROM app.auth_challenges WHERE id=$1 AND purpose IN ('login','register')
        AND consumed_at IS NULL AND attempts < max_attempts AND expires_at > clock_timestamp()
        FOR UPDATE`, [id])
     const row = result.rows[0]
     if (!row) return null
-    if (row.destination_hash !== destination(key, contact) ||
-        !timingSafeEqual(Buffer.from(code), Buffer.from(localCode(key, id)))) {
+    const saga = row.provider_ref.startsWith('customer:saga:')
+    if (saga !== usesSaga(env, contact, row.role) || row.destination_hash !== destination(key, contact) ||
+        !timingSafeEqual(Buffer.from(code), Buffer.from(localCode(key, saga ? row.provider_ref : id)))) {
       // Return normally so the failed attempt is committed.
       await db.query('UPDATE app.auth_challenges SET attempts=attempts+1 WHERE id=$1', [id])
       await audit(db, 'verify', id, null, true)
       return null
     }
+    if (address && (row.purpose !== 'register' || row.role !== 'customer' || contact.channel !== 'phone')) return null
     await db.query('UPDATE app.auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1', [id])
     const userId = row.purpose === 'register'
-      ? await register(db, contact, row.role, name)
+      ? await register(db, contact, row.role, name, address?.password)
       : await login(db, contact, row.role)
     if (!userId) {
       await audit(db, row.purpose, id, null, true)
       return null
+    }
+    if (address) {
+      // Only match a unique, complete district segment. Never infer coverage from a street name.
+      const parts = address.street.split(',').map(part => part.trim().toLowerCase())
+      await db.query(`INSERT INTO app.addresses(customer_id,area_id,label,recipient,phone,street,is_main)
+        VALUES ($1, COALESCE(
+          (SELECT (array_agg(id))[1] FROM app.service_areas WHERE active AND lower(name)=ANY($2::text[]) HAVING count(*)=1),
+          (SELECT id FROM app.service_areas WHERE code='UNASSIGNED' AND NOT active)
+        ),'Rumah',$3,$4,$5,true)`, [userId, parts, name, contact.value, address.street])
     }
     const token = randomBytes(32).toString('hex')
     await db.query(`INSERT INTO app.sessions(user_id,token_hash,expires_at)

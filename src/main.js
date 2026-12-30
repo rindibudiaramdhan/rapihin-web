@@ -15,6 +15,10 @@ import './design/mitra.css'
 const dashboards = { customer: CustomerHome, mitra: PartnerHome, hr: HrHome, admin: AdminHome }
 const localAuth = import.meta.env.DEV && import.meta.env.MODE === 'auth'
 const authPortal = () => import('./auth-local/Portal.vue')
+const registration = { path: '/customer/register', component: () => import('./customer/CustomerRegister.vue'),
+  meta: { role: 'customer', register: true } }
+const policy = { path: '/customer/syarat-kebijakan', name: 'customer-policy',
+  component: () => import('./customer/CustomerPolicy.vue'), meta: { role: 'customer', policy: true } }
 
 const router = createRouter({
   history: createWebHistory(),
@@ -24,11 +28,12 @@ const router = createRouter({
     if (to.meta.orderPage || from.meta.orderPage || to.meta.account || from.meta.account || to.meta.policy || from.meta.policy) return { top: 0 }
   },
   routes: localAuth ? [
+    registration, policy,
     ...Object.keys(roles).flatMap(role => [
       { path: '/' + role, component: authPortal, meta: { role } },
       { path: '/' + role + '/login', component: authPortal, meta: { role, login: true } },
       ...(roles[role].publicLogin ? [
-        { path: '/' + role + '/register', component: authPortal, meta: { role, register: true } },
+        { path: role === 'customer' ? '/customer/register/email' : '/' + role + '/register', component: authPortal, meta: { role, register: true } },
       ] : []),
       { path: '/' + role + '/:pathMatch(.*)*', redirect: '/' + role },
     ]),
@@ -60,17 +65,8 @@ const router = createRouter({
       meta: { role: 'customer', account: 'Profil & Alamat Saya' },
     },
     { path: '/', redirect: '/customer/login' },
-    {
-      path: '/customer/register',
-      component: () => import('./customer/CustomerRegister.vue'),
-      meta: { role: 'customer', register: true },
-    },
-    {
-      path: '/customer/syarat-kebijakan',
-      name: 'customer-policy',
-      component: () => import('./customer/CustomerPolicy.vue'),
-      meta: { role: 'customer', policy: true },
-    },
+    registration, policy,
+    { path: '/customer/akun', component: authPortal, meta: { role: 'customer', backend: true } },
     {
       path: '/mitra/register',
       component: () => import('./partner/register/RegisterPage.vue'),
@@ -90,7 +86,7 @@ const router = createRouter({
 })
 
 router.beforeEach(({ path, meta, query }) => {
-  if (localAuth) return
+  if (localAuth || meta.backend) return
   if (path === '/customer' && query.aksi === 'help') {
     return { path: '/customer/bantuan', query: { demo: query.demo }, replace: true }
   }
@@ -104,7 +100,7 @@ router.beforeEach(({ path, meta, query }) => {
 
 router.afterEach(({ meta, query }, from, failure) => {
   if (failure) return
-  if (!localAuth && from.meta.role === 'customer' && (from.meta.register || from.meta.policy)
+  if (from.meta.role === 'customer' && (from.meta.register || from.meta.policy)
       && !(meta.role === 'customer' && (meta.register || (meta.policy && query.from === 'register')))) {
     resetRegistration()
   }

@@ -2,7 +2,7 @@
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, BadgeCheck, Eye, EyeOff, KeyRound, MessageCircle, ShieldCheck, X } from '@lucide/vue'
-import { customerAccount, demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
+import { demoAccount, normalizePhone, phoneAccount, registerDemo, startDemoSession } from '../auth'
 import { roles } from '../roles'
 import LoginMethod from './LoginMethod.vue'
 
@@ -133,8 +133,7 @@ function submit() {
       }
       clearInterval(timer)
       if (purpose === 'phone') {
-        const registered = customer ? customerAccount(phone.value) : phoneAccount(phone.value)
-        if (customer && registered) registered.pending = false
+        const registered = customer ? null : phoneAccount(phone.value)
         return enter(registered || demoAccount(role))
       }
       if (purpose === 'recover') return go('reset')
