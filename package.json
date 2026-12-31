@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "demo:register-customer": "bash scripts/register-customer.sh",
+    "demo:login-customer": "bash scripts/login-customer.sh",
     "dev:api": "node scripts/dev-api.mjs",
     "dev:auth": "node scripts/dev-auth.mjs",
     "seed:admin": "node scripts/seed-admin.mjs local",
