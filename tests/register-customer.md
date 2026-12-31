@@ -37,8 +37,24 @@ Skrip memakai `${XDG_CACHE_HOME:-$HOME/.cache}/rapihin-register` untuk dependens
 2. db/local/init.sql menyiapkan role PostgreSQL dan skema app kosong. Runner memastikan nol tabel aplikasi, menjalankan migrasi Drizzle proyek dan memeriksa role customer tersedia serta pengguna masih nol.
 3. Runner membuka [provider Saga simulasi](integration/fixtures/saga-inbox.mjs) di port acak 127.0.0.1. Wrangler menjalankan [Notification Service](../services/notification/worker.mjs) dan Worker API Hono dengan binding NOTIFICATIONS. Vite memulai frontend Vue dan meneruskan /api ke Worker. Runner memeriksa /api/health melalui Vite.
 4. Browser membuka login Customer, mengeklik Daftar dan mengisi formulir Laras Contoh. API membuat OTP dan mengirimkannya ke Notification Service. [Adapter khusus pengujian](integration/fixtures/notification-loopback.mjs) meneruskan POST WhatsApp ke provider lokal. Provider memeriksa otorisasi, tujuan dan isi pesan. Playwright membaca kode sekali dari pesan di memori, mencoba kode salah lalu memasukkan kode yang diterima. Tidak ada pesan WhatsApp sungguhan atau kunci Saga produksi. Respons registrasi hanya boleh berisi challengeId, delivery dan expiresIn.
-5. Setelah Buka Akun Saya, runner memuat ulang dashboard, memeriksa sesi, akun dan alamat di PostgreSQL. Tunggu tulisan LULUS dan kode keluar 0. Screenshot dengan kolom OTP dan kata sandi ditutupi tersimpan di folder yang dicetak saat mulai.
+5. Setelah Buka Akun Saya, runner memuat ulang dashboard, memeriksa sesi, akun dan alamat di PostgreSQL. Tunggu ringkasan PASSED dan kode keluar 0. Screenshot dengan kolom OTP dan kata sandi ditutupi tersimpan di folder yang dicetak saat mulai.
 6. Setelah selesai atau terjadi kegagalan biasa, runner menutup browser, Vite, API, Notification Service dan provider simulasi, lalu membuang container beserta datanya. Jalankan kembali `bash scripts/register-customer.sh` untuk mengulang dengan nomor yang sama, database baru dan kotak masuk kosong.
+
+## Membaca laporan setiap eksekusi
+
+Buka berkas `latest.html` di folder register-customer dalam dokumentasi pengujian lokal. Dari akar proyek di WSL, buka folder tersebut di File Explorer dengan perintah berikut.
+
+```bash
+explorer.exe docs\\testing\\register-customer
+```
+
+Terminal juga mencetak lokasi HTML untuk run tersebut. Setiap run mempunyai folder unik `bukti/run-YYYYMMDD-HHMMSS-xxxxxx/` dengan waktu mulai WIB. Riwayat ditambahkan ke indeks lokal pengujian. Cleanup mempertahankan laporan dan gambar.
+
+- `index.html` menampilkan status skrip, siklus layanan, kasus Playwright dan screenshot. Buka dengan browser tanpa menjalankan server.
+- `report.md` berisi tabel dan gambar yang sama untuk pratinjau Markdown.
+- `results.json` menyimpan ID, status, waktu dan hasil untuk pengolahan otomatis. `events.tsv` mencatat tahap yang sudah selesai saat proses berjalan.
+
+PASSED berarti pemeriksaan berhasil. FAILED berarti proses atau pemeriksaan gagal. SKIPPED berarti langkah tidak dijalankan. Durasi skrip mencakup kasus Playwright dan cleanup internal sehingga tidak perlu dijumlahkan dengan durasi langkahnya. Laporan akhir dibuat ketika Bash keluar secara normal atau karena galat. Jika proses dimatikan paksa, laporan bisa belum terbentuk. Periksa folder yang tercetak saat mulai.
 
 ## Jika terhambat
 
